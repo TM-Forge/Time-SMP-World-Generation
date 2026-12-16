@@ -169,6 +169,11 @@ public final class ClaimMapConfig {
 	public int handPriceActionbarShowSeconds = 3;
 	/** Combat tagging: leaving a fight (disconnect or any dimension change) kills the player. */
 	public boolean combatTagEnabled = true;
+	/**
+	 * Tag on player-vs-player damage only. Off would also tag a victim hit by a
+	 * mob, lava or a fall, which turns every accident into a combat-log trap.
+	 */
+	public boolean combatTagPvpOnly = true;
 	public int combatTagSeconds = 30;
 	/** Duel arena ({@code /duel}): challenge, random find arena, 60s winner loot window. */
 	public boolean duelEnabled = true;
@@ -541,6 +546,7 @@ public final class ClaimMapConfig {
 		handPriceActionbarSeconds = getInt("handPriceActionbarSeconds", handPriceActionbarSeconds, 1, 60);
 		handPriceActionbarShowSeconds = getInt("handPriceActionbarShowSeconds", handPriceActionbarShowSeconds, 1, 60);
 		combatTagEnabled = getBool("combatTagEnabled", combatTagEnabled);
+		combatTagPvpOnly = getBool("combatTagPvpOnly", combatTagPvpOnly);
 		combatTagSeconds = getInt("combatTagSeconds", combatTagSeconds, 1, 600);
 		duelEnabled = getBool("duelEnabled", duelEnabled);
 		duelReturnCountdownSeconds = getInt("duelReturnCountdownSeconds", duelReturnCountdownSeconds, 5, 600);
@@ -683,7 +689,7 @@ public final class ClaimMapConfig {
 				"itemClearEnabled", "itemClearSeconds", "itemClearWarnings", "itemClearMessage",
 				"notifySoundsEnabled", "teleportCountdownSound", "combatCountdownSound",
 				"handPriceActionbarEnabled", "handPriceActionbarSeconds", "handPriceActionbarShowSeconds",
-				"combatTagEnabled", "combatTagSeconds",
+				"combatTagEnabled", "combatTagPvpOnly", "combatTagSeconds",
 				"duelEnabled", "duelReturnCountdownSeconds", "duelChallengeTimeoutSeconds",
 				"creeperBreaksOwnClaim",
 				"statusWebEnabled", "statusWebBind", "statusWebPort", "statusWebToken",
@@ -781,6 +787,7 @@ public final class ClaimMapConfig {
 					case "handPriceActionbarSeconds" -> Integer.toString(handPriceActionbarSeconds);
 					case "handPriceActionbarShowSeconds" -> Integer.toString(handPriceActionbarShowSeconds);
 					case "combatTagEnabled" -> Boolean.toString(combatTagEnabled);
+					case "combatTagPvpOnly" -> Boolean.toString(combatTagPvpOnly);
 					case "combatTagSeconds" -> Integer.toString(combatTagSeconds);
 					case "duelEnabled" -> Boolean.toString(duelEnabled);
 					case "duelReturnCountdownSeconds" -> Integer.toString(duelReturnCountdownSeconds);
@@ -944,6 +951,7 @@ public final class ClaimMapConfig {
 		props.setProperty("handPriceActionbarSeconds", Integer.toString(handPriceActionbarSeconds));
 		props.setProperty("handPriceActionbarShowSeconds", Integer.toString(handPriceActionbarShowSeconds));
 		props.setProperty("combatTagEnabled", Boolean.toString(combatTagEnabled));
+		props.setProperty("combatTagPvpOnly", Boolean.toString(combatTagPvpOnly));
 		props.setProperty("combatTagSeconds", Integer.toString(combatTagSeconds));
 		props.setProperty("duelEnabled", Boolean.toString(duelEnabled));
 		props.setProperty("duelReturnCountdownSeconds", Integer.toString(duelReturnCountdownSeconds));
