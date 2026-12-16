@@ -8,8 +8,9 @@
 #   - Time SMP (timesmp) mod (latest build)
 #   - World generation mods for the main world (lithostitched + tectonic)
 #   - Additional mods (otterlib)
-#   - Performance/utility mods bundle (modo.zip: ferritecore, lithium,
-#     krypton, c2me, modernfix, ...)
+#   - Performance mods (ferritecore, lithium, krypton, c2me, modernfix, ...)
+#     are bundled inside timesmp.jar, so mods/ only holds timesmp.jar,
+#     fabric-api, the world-gen mods and otterlib
 #   - The lobby world (world-lobby-2026-11-17.zip), installed into
 #     worlds/lobby with all player data wiped
 #   - server.properties tuned for Time SMP:
@@ -204,20 +205,6 @@ fi
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# 3f) Performance/utility mods bundle (modo.zip; published for 26.3)
-# ---------------------------------------------------------------------------
-if [ "$MC_VERSION" = "26.3" ]; then
-  log "downloading performance mods bundle (modo.zip)"
-  curl -fL -o /tmp/timesmp-modo.zip \
-    "https://github.com/${REPO}/releases/download/${WORLDGEN_RELEASE}/modo.zip"
-  unzip -oq /tmp/timesmp-modo.zip -d mods
-  rm -f /tmp/timesmp-modo.zip
-  log "performance mods bundle installed into mods/"
-else
-  log "skipping performance mods bundle (only published for 26.3)"
-fi
-
-# ---------------------------------------------------------------------------
 # 3e) Lobby world (published on the maplobby release)
 # ---------------------------------------------------------------------------
 LOBBY_URL="${LOBBY_URL:-https://github.com/${REPO}/releases/download/maplobby/world-lobby-2026-11-17.zip}"
@@ -232,23 +219,6 @@ rm -rf worlds/lobby/players worlds/lobby/playerdata worlds/lobby/advancements wo
 rm -f worlds/lobby/session.lock
 rm -rf /tmp/timesmp-lobby.zip /tmp/timesmp-lobby-extract
 log "lobby world installed at worlds/lobby (player data wiped)"
-
-# ---------------------------------------------------------------------------
-# 3g) Find world (published on the findmap release)
-# ---------------------------------------------------------------------------
-FIND_URL="${FIND_URL:-https://github.com/${REPO}/releases/download/findmap/find.zip}"
-log "downloading find world"
-curl -fL -o /tmp/timesmp-find.zip "$FIND_URL"
-rm -rf worlds/find
-mkdir -p worlds
-rm -rf /tmp/timesmp-find-extract
-unzip -q /tmp/timesmp-find.zip -d /tmp/timesmp-find-extract
-mv /tmp/timesmp-find-extract/find worlds/find
-# Wipe player data so the find world starts clean
-rm -rf worlds/find/players worlds/find/playerdata worlds/find/advancements worlds/find/stats
-rm -f worlds/find/session.lock
-rm -rf /tmp/timesmp-find.zip /tmp/timesmp-find-extract
-log "find world installed at worlds/find (player data wiped)"
 
 # ---------------------------------------------------------------------------
 # 4) EULA
