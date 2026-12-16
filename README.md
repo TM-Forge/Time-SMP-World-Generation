@@ -95,6 +95,7 @@
 - [help.md](help.md): คู่มือใช้งานเร็ว (เปิด/หยุด/รีสตาร์ท, dashboard, คําสั่งในเกม, FAQ)
 - [docs.md](docs.md): เอกสารระบบและคู่มือผู้ดูแลฉบับเต็ม (สถาปัตยกรรม, config, deploy, troubleshooting)
 - [SYSTEMS.md](SYSTEMS.md): รายชื่อระบบทั้งหมดในม็อด แยกตามแบรนด์ (main / openworld)
+- [BRANDS.md](BRANDS.md): เทียบสองแบรนด์แบบละเอียด (ขนาด, mixin, config, คำสั่ง ที่ต่างกัน) พร้อมคำสั่งวัดซ้ำ
 - [PERF_MODS.md](PERF_MODS.md): ม็อดประสิทธิภาพที่ฝังใน `timesmp.jar` พร้อมเวอร์ชัน และวิธีอัปเดต
 - [COMMANDS.md](COMMANDS.md): คู่มือคําสั่งและระบบควบคุมทั้งหมดในเกม
 - [docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md): คู่มือแนะนําการเล่นสําหรับผู้เล่นใหม่
