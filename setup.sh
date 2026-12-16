@@ -7,10 +7,9 @@
 #   - Fabric API
 #   - Time SMP (timesmp) mod (latest build)
 #   - World generation mods for the main world (lithostitched + tectonic)
-#   - Additional mods (otterlib)
-#   - Performance mods (ferritecore, lithium, krypton, c2me, modernfix, ...)
-#     are bundled inside timesmp.jar, so mods/ only holds timesmp.jar,
-#     fabric-api, the world-gen mods and otterlib
+#   - Performance mods (ferritecore, lithium, krypton, c2me, modernfix,
+#     ResourcefulConfig, ...) are bundled inside timesmp.jar, so mods/ only
+#     holds timesmp.jar, fabric-api and the world-gen mods
 #   - The lobby world (world-lobby-2026-11-17.zip), installed into
 #     worlds/lobby with all player data wiped
 #   - server.properties tuned for Time SMP:
@@ -201,11 +200,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 3d) Additional mods (bundled inside timesmp.jar)
-# ---------------------------------------------------------------------------
-
-# ---------------------------------------------------------------------------
-# 3e) Lobby world (published on the maplobby release)
+# 3d) Lobby world (published on the maplobby release)
 # ---------------------------------------------------------------------------
 LOBBY_URL="${LOBBY_URL:-https://github.com/${REPO}/releases/download/maplobby/world-lobby-2026-11-17.zip}"
 log "downloading lobby world"
