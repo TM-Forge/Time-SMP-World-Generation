@@ -146,27 +146,6 @@ public final class ClaimMapConfig {
 	public int claimRideSweepSeconds = 5;
 	/** Warning shown (with the claim owner) when a mount is bounced back out. */
 	public String claimRideGuardMessage = "§c[เขต] §f%s§c ห้ามนำเรือ/สัตว์ขี่เข้าเขต — วาปออกให้แล้ว";
-	/** Periodically remove dropped items from every loaded world. */
-	public boolean itemClearEnabled = true;
-	public int itemClearSeconds = 600;
-	public String itemClearWarnings = "60,30,10,5";
-	public String itemClearMessage = "§e[ล้างไอเท็ม] อีก %s วินาที...";
-	/**
-	 * Mark dropped items living in a chunk that goes out of memory, and delete
-	 * them the moment that chunk is loaded again. Items in chunks nobody ever
-	 * loads are never touched (they cost nothing while unloaded), so the sweep
-	 * above and this flag together cover both cases.
-	 */
-	public boolean itemVanishOnReturn = true;
-	/**
-	 * Also clear dropped items when the server shuts down.
-	 *
-	 * <p>Reaches what is still loaded (chunks can be listed only while their
-	 * sections stay accessible), and runs before the shutdown world backup so
-	 * the zip holds the cleaned world. Chunks already gone from memory stay
-	 * {@link GroundItemVanisher}'s job.</p>
-	 */
-	public boolean itemClearOnShutdown = true;
 	/**
 	 * How long after listing or bidding the owner is still allowed to cancel.
 	 * Guards the "list it, pull it back into /mail" round trip: an auction that
@@ -580,10 +559,6 @@ public final class ClaimMapConfig {
 		claimRideGuard = getBool("claimRideGuard", claimRideGuard);
 		claimRideSweepSeconds = getInt("claimRideSweepSeconds", claimRideSweepSeconds, 1, 3600);
 		claimRideGuardMessage = props.getProperty("claimRideGuardMessage", claimRideGuardMessage);
-		itemClearEnabled = getBool("itemClearEnabled", itemClearEnabled);
-		itemClearSeconds = getInt("itemClearSeconds", itemClearSeconds, 10, 86_400);
-		itemVanishOnReturn = getBool("itemVanishOnReturn", itemVanishOnReturn);
-		itemClearOnShutdown = getBool("itemClearOnShutdown", itemClearOnShutdown);
 		marketCancelLockSeconds = getInt("marketCancelLockSeconds", marketCancelLockSeconds, 0, 604_800);
 		handPriceActionbarEnabled = getBool("handPriceActionbarEnabled", handPriceActionbarEnabled);
 		handPriceActionbarSeconds = getInt("handPriceActionbarSeconds", handPriceActionbarSeconds, 1, 60);
@@ -601,11 +576,6 @@ public final class ClaimMapConfig {
 		duelEnabled = getBool("duelEnabled", duelEnabled);
 		duelReturnCountdownSeconds = getInt("duelReturnCountdownSeconds", duelReturnCountdownSeconds, 5, 600);
 		duelChallengeTimeoutSeconds = getInt("duelChallengeTimeoutSeconds", duelChallengeTimeoutSeconds, 10, 3600);
-		itemClearWarnings = props.getProperty("itemClearWarnings", itemClearWarnings).trim();
-		itemClearMessage = props.getProperty("itemClearMessage", itemClearMessage);
-		if (itemClearMessage == null || itemClearMessage.isBlank()) {
-			itemClearMessage = "§e[ล้างไอเท็ม] อีก %s วินาที...";
-		}
 		notifySoundsEnabled = getBool("notifySoundsEnabled", notifySoundsEnabled);
 		teleportCountdownSound = getBool("teleportCountdownSound", teleportCountdownSound);
 		combatCountdownSound = getBool("combatCountdownSound", combatCountdownSound);
@@ -717,6 +687,13 @@ public final class ClaimMapConfig {
 				"antiFreecamHideFluids", "antiFreecamFillAir"}) {
 			if (props.remove(dead) != null) changed = true;
 		}
+		// Keys retired with the custom item sweeps: vanilla despawn (5 min) is
+		// the only item lifetime now, so an owner's old values would be lies.
+		for (String dead : new String[]{"itemClearEnabled", "itemClearSeconds",
+				"itemClearWarnings", "itemClearMessage",
+				"itemVanishOnReturn", "itemClearOnShutdown"}) {
+			if (props.remove(dead) != null) changed = true;
+		}
 		// Surface the new keys in the owner's file so they can edit them.
 		for (String key : new String[]{"currencyName", "startingBalance",
 				"pbkdf2Iterations", "pricesUrl", "pricesAccessKey", "priceRefreshSeconds", "sellPercent",
@@ -736,8 +713,7 @@ public final class ClaimMapConfig {
 				"zoneAnnouncements", "claimRideGuard", "claimRideSweepSeconds", "claimRideGuardMessage",
 				"resourcePackAutoPush",
 				"resourcePackUrl", "resourcePackHash", "resourcePackPrompt",
-				"itemClearEnabled", "itemClearSeconds", "itemClearWarnings", "itemClearMessage",
-				"itemVanishOnReturn", "itemClearOnShutdown", "marketCancelLockSeconds",
+				"marketCancelLockSeconds",
 				"notifySoundsEnabled", "teleportCountdownSound", "combatCountdownSound",
 				"handPriceActionbarEnabled", "handPriceActionbarSeconds", "handPriceActionbarShowSeconds",
 				"combatTagEnabled", "combatTagPvpOnly", "combatTagSeconds",
@@ -829,13 +805,7 @@ public final class ClaimMapConfig {
 					case "claimRideGuard" -> Boolean.toString(claimRideGuard);
 					case "claimRideSweepSeconds" -> Integer.toString(claimRideSweepSeconds);
 					case "claimRideGuardMessage" -> claimRideGuardMessage;
-					case "itemClearEnabled" -> Boolean.toString(itemClearEnabled);
-					case "itemVanishOnReturn" -> Boolean.toString(itemVanishOnReturn);
-					case "itemClearOnShutdown" -> Boolean.toString(itemClearOnShutdown);
 					case "marketCancelLockSeconds" -> Integer.toString(marketCancelLockSeconds);
-					case "itemClearSeconds" -> Integer.toString(itemClearSeconds);
-					case "itemClearWarnings" -> itemClearWarnings;
-					case "itemClearMessage" -> itemClearMessage;
 					case "notifySoundsEnabled" -> Boolean.toString(notifySoundsEnabled);
 					case "teleportCountdownSound" -> Boolean.toString(teleportCountdownSound);
 					case "combatCountdownSound" -> Boolean.toString(combatCountdownSound);
@@ -1002,12 +972,6 @@ public final class ClaimMapConfig {
 		props.setProperty("claimRideGuard", Boolean.toString(claimRideGuard));
 		props.setProperty("claimRideSweepSeconds", Integer.toString(claimRideSweepSeconds));
 		props.setProperty("claimRideGuardMessage", claimRideGuardMessage);
-		props.setProperty("itemClearEnabled", Boolean.toString(itemClearEnabled));
-		props.setProperty("itemClearSeconds", Integer.toString(itemClearSeconds));
-		props.setProperty("itemClearWarnings", itemClearWarnings);
-		props.setProperty("itemClearMessage", itemClearMessage);
-		props.setProperty("itemVanishOnReturn", Boolean.toString(itemVanishOnReturn));
-		props.setProperty("itemClearOnShutdown", Boolean.toString(itemClearOnShutdown));
 		props.setProperty("marketCancelLockSeconds", Integer.toString(marketCancelLockSeconds));
 		props.setProperty("notifySoundsEnabled", Boolean.toString(notifySoundsEnabled));
 		props.setProperty("teleportCountdownSound", Boolean.toString(teleportCountdownSound));

@@ -279,7 +279,6 @@ public class ClaimMap implements ModInitializer {
 	private studio.timeandtime.claimmap.world.WorldManager worldManager;
 	private studio.timeandtime.claimmap.duel.DuelManager duelManager;
 	private LandPriceService landPrices;
-	private GroundItemCleaner groundItemCleaner;
 	private TabListManager tabListManager;
 	private HeldItemPriceTicker heldPriceTicker;
 	private PlayerActivityTracker statusActivity;
@@ -488,7 +487,6 @@ public class ClaimMap implements ModInitializer {
 			if (lobbyDecorationGuard != null) lobbyDecorationGuard.tick(srv);
 			if (tabListManager != null) tabListManager.tick(srv);
 			if (worldManager != null) worldManager.tick();
-			if (groundItemCleaner != null) groundItemCleaner.tick(srv);
 			if (heldPriceTicker != null) heldPriceTicker.tick(srv);
 			if (orders != null) orders.pruneHistory(System.currentTimeMillis());
 			if (staticCombatTag != null) staticCombatTag.tick(srv);
@@ -543,8 +541,6 @@ public class ClaimMap implements ModInitializer {
 		spawnProtection.register();
 		duelManager.register();
 		new studio.timeandtime.claimmap.duel.DuelCommands(duelManager).register();
-		groundItemCleaner = new GroundItemCleaner(config);
-		new GroundItemVanisher(config).register();
 		authGate.registerHooks();
 
 		statusActivity = new PlayerActivityTracker(config);
@@ -616,9 +612,6 @@ public class ClaimMap implements ModInitializer {
 				net.minecraft.server.level.ServerLevel endLevel = server.getLevel(net.minecraft.world.level.Level.END);
 				endArena.cleanupPlacedBlocks(endLevel);
 			}
-			// Sweep before the world backup below, so the zip holds the cleaned
-			// world rather than items that will be gone on the next start.
-			if (groundItemCleaner != null) groundItemCleaner.sweepOnShutdown(server);
 			if (homeManager != null) homeManager.save();
 			if (worldManager != null) worldManager.shutdown();
 			regions.save();
