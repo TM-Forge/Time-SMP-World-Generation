@@ -175,6 +175,23 @@ public final class ClaimMapConfig {
 	 */
 	public boolean combatTagPvpOnly = true;
 	public int combatTagSeconds = 30;
+	/**
+	 * Soft cap for the silverfish an {@code Infested} effect spawns. Killing the
+	 * excess would delete the player's XP, so spawns are throttled instead: full
+	 * speed below {@link #silverfishSoftCap}, slowing until
+	 * {@link #silverfishSoftCapHard}, refused at or above it.
+	 */
+	public boolean silverfishSoftCapEnabled = true;
+	/** Swarm size (silverfish within {@link #silverfishSoftCapRadius}) where throttling starts. */
+	public int silverfishSoftCap = 48;
+	/** Swarm size where the spawn batch is refused until players collect the swarm. */
+	public int silverfishSoftCapHard = 64;
+	/** Half-width in blocks of the box a swarm is counted in. */
+	public int silverfishSoftCapRadius = 16;
+	/** Re-count a player's swarm every this many ticks; the cap never scans per hit. */
+	public int silverfishSoftCapSampleTicks = 20;
+	/** Average tick time (ms) at which a slow server throttles infested spawns; 0 disables. */
+	public int silverfishSoftCapMspt = 45;
 	/** Duel arena ({@code /duel}): challenge, random find arena, 60s winner loot window. */
 	public boolean duelEnabled = true;
 	public int duelReturnCountdownSeconds = 60;
@@ -548,6 +565,13 @@ public final class ClaimMapConfig {
 		combatTagEnabled = getBool("combatTagEnabled", combatTagEnabled);
 		combatTagPvpOnly = getBool("combatTagPvpOnly", combatTagPvpOnly);
 		combatTagSeconds = getInt("combatTagSeconds", combatTagSeconds, 1, 600);
+		silverfishSoftCapEnabled = getBool("silverfishSoftCapEnabled", silverfishSoftCapEnabled);
+		silverfishSoftCap = getInt("silverfishSoftCap", silverfishSoftCap, 1, 2000);
+		silverfishSoftCapHard = getInt("silverfishSoftCapHard", silverfishSoftCapHard, 2, 4000);
+		if (silverfishSoftCapHard <= silverfishSoftCap) silverfishSoftCapHard = silverfishSoftCap + 1;
+		silverfishSoftCapRadius = getInt("silverfishSoftCapRadius", silverfishSoftCapRadius, 4, 128);
+		silverfishSoftCapSampleTicks = getInt("silverfishSoftCapSampleTicks", silverfishSoftCapSampleTicks, 20, 1200);
+		silverfishSoftCapMspt = getInt("silverfishSoftCapMspt", silverfishSoftCapMspt, 0, 1000);
 		duelEnabled = getBool("duelEnabled", duelEnabled);
 		duelReturnCountdownSeconds = getInt("duelReturnCountdownSeconds", duelReturnCountdownSeconds, 5, 600);
 		duelChallengeTimeoutSeconds = getInt("duelChallengeTimeoutSeconds", duelChallengeTimeoutSeconds, 10, 3600);
@@ -690,6 +714,8 @@ public final class ClaimMapConfig {
 				"notifySoundsEnabled", "teleportCountdownSound", "combatCountdownSound",
 				"handPriceActionbarEnabled", "handPriceActionbarSeconds", "handPriceActionbarShowSeconds",
 				"combatTagEnabled", "combatTagPvpOnly", "combatTagSeconds",
+				"silverfishSoftCapEnabled", "silverfishSoftCap", "silverfishSoftCapHard",
+				"silverfishSoftCapRadius", "silverfishSoftCapSampleTicks", "silverfishSoftCapMspt",
 				"duelEnabled", "duelReturnCountdownSeconds", "duelChallengeTimeoutSeconds",
 				"creeperBreaksOwnClaim",
 				"statusWebEnabled", "statusWebBind", "statusWebPort", "statusWebToken",
@@ -789,6 +815,12 @@ public final class ClaimMapConfig {
 					case "combatTagEnabled" -> Boolean.toString(combatTagEnabled);
 					case "combatTagPvpOnly" -> Boolean.toString(combatTagPvpOnly);
 					case "combatTagSeconds" -> Integer.toString(combatTagSeconds);
+					case "silverfishSoftCapEnabled" -> Boolean.toString(silverfishSoftCapEnabled);
+					case "silverfishSoftCap" -> Integer.toString(silverfishSoftCap);
+					case "silverfishSoftCapHard" -> Integer.toString(silverfishSoftCapHard);
+					case "silverfishSoftCapRadius" -> Integer.toString(silverfishSoftCapRadius);
+					case "silverfishSoftCapSampleTicks" -> Integer.toString(silverfishSoftCapSampleTicks);
+					case "silverfishSoftCapMspt" -> Integer.toString(silverfishSoftCapMspt);
 					case "duelEnabled" -> Boolean.toString(duelEnabled);
 					case "duelReturnCountdownSeconds" -> Integer.toString(duelReturnCountdownSeconds);
 					case "duelChallengeTimeoutSeconds" -> Integer.toString(duelChallengeTimeoutSeconds);
@@ -953,6 +985,12 @@ public final class ClaimMapConfig {
 		props.setProperty("combatTagEnabled", Boolean.toString(combatTagEnabled));
 		props.setProperty("combatTagPvpOnly", Boolean.toString(combatTagPvpOnly));
 		props.setProperty("combatTagSeconds", Integer.toString(combatTagSeconds));
+		props.setProperty("silverfishSoftCapEnabled", Boolean.toString(silverfishSoftCapEnabled));
+		props.setProperty("silverfishSoftCap", Integer.toString(silverfishSoftCap));
+		props.setProperty("silverfishSoftCapHard", Integer.toString(silverfishSoftCapHard));
+		props.setProperty("silverfishSoftCapRadius", Integer.toString(silverfishSoftCapRadius));
+		props.setProperty("silverfishSoftCapSampleTicks", Integer.toString(silverfishSoftCapSampleTicks));
+		props.setProperty("silverfishSoftCapMspt", Integer.toString(silverfishSoftCapMspt));
 		props.setProperty("duelEnabled", Boolean.toString(duelEnabled));
 		props.setProperty("duelReturnCountdownSeconds", Integer.toString(duelReturnCountdownSeconds));
 		props.setProperty("duelChallengeTimeoutSeconds", Integer.toString(duelChallengeTimeoutSeconds));
