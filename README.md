@@ -44,8 +44,9 @@
 
 - โหลด Fabric server, Fabric API และ Time SMP (build ล่าสุด)
 - โหลดม็อดสร้างโลกสําหรับโลกหลัก (lithostitched + tectonic) สําหรับ 26.3
-- ม็อดประสิทธิภาพ (ferritecore, lithium, krypton, c2me, modernfix, ResourcefulConfig, ...) ฝังอยู่ใน `timesmp.jar` แล้ว ไม่ต้องโหลดแยก — `mods/` จึงเหลือแค่ `timesmp.jar`, `fabric-api` และม็อดสร้างโลก
+- โหลดม็อดประสิทธิภาพ (ferritecore, lithium, krypton, c2me, modernfix, ResourcefulConfig, ...) — ฝังอยู่ใน `timesmp.jar` แล้ว ดูรายการและเวอร์ชันที่ [`PERF_MODS.md`](PERF_MODS.md)
 - โหลดโลก `lobby` จาก `world-lobby-2026-11-17.zip` ไปวางที่ `worlds/lobby` และล้างข้อมูลผู้เล่นทั้งหมด (player data / advancements / stats)
+- โหลดโลก `find` จาก `find.zip` (รีลีส `findmap`) ไปวางที่ `worlds/find` และล้างข้อมูลผู้เล่นทั้งหมด
 - สร้าง `run.sh` (supervisor loop: เซิร์ฟเวอร์รีสตาร์ทตัวเองทุก 6 ชั่วโมง และกู้คืนเมื่อแครช) พร้อม Aikar G1 flags และแยก heap (`Xms` ~2/3 ของ `Xmx`) ให้เหลือแรมให้ OS — `./run.sh` เปิด tmux ให้เองแบบ detached, ดูคอนโซลด้วย `tmux attach -t mc`, หยุดถาวรด้วย `./stop.sh`
 - เขียน `server.properties` ด้วย `sync-chunk-writes=false` (ลด I/O stall) และค่าอื่นของ Time SMP
 - ใช้ Java 25+ (ตรงกับ `build.gradle` release = 25) และติดตั้งให้อัตโนมัติผ่าน dnf เมื่อยังไม่มี
@@ -93,6 +94,8 @@
 
 - [help.md](help.md): คู่มือใช้งานเร็ว (เปิด/หยุด/รีสตาร์ท, dashboard, คําสั่งในเกม, FAQ)
 - [docs.md](docs.md): เอกสารระบบและคู่มือผู้ดูแลฉบับเต็ม (สถาปัตยกรรม, config, deploy, troubleshooting)
+- [SYSTEMS.md](SYSTEMS.md): รายชื่อระบบทั้งหมดในม็อด แยกตามแบรนด์ (main / openworld)
+- [PERF_MODS.md](PERF_MODS.md): ม็อดประสิทธิภาพที่ฝังใน `timesmp.jar` พร้อมเวอร์ชัน และวิธีอัปเดต
 - [COMMANDS.md](COMMANDS.md): คู่มือคําสั่งและระบบควบคุมทั้งหมดในเกม
 - [docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md): คู่มือแนะนําการเล่นสําหรับผู้เล่นใหม่
 - [docs/OWNER_NOTES.md](docs/OWNER_NOTES.md): แนวทางการดูแลและปรับแต่งระบบสําหรับเจ้าของเซิร์ฟเวอร์
