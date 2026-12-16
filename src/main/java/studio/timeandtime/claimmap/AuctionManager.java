@@ -40,7 +40,7 @@ public final class AuctionManager {
 	public enum Result {
 		OK, NOT_FOUND, CLOSED, OWN_AUCTION, ALREADY_HIGHEST, BID_TOO_LOW,
 		LIMIT_REACHED, INSUFFICIENT, FROZEN, DISABLED, IO_ERROR, HAS_BIDS, FORBIDDEN, BAD_REQUEST,
-		ALREADY_LISTED, ALREADY_OWNER, CANNOT_AUCTION_FREE
+		ALREADY_LISTED, ALREADY_OWNER, CANNOT_AUCTION_FREE, CANCEL_TOO_EARLY
 	}
 
 	public static final class Auction {
@@ -594,6 +594,10 @@ public final class AuctionManager {
 			if (a == null) return Result.NOT_FOUND;
 			if (!a.isActive()) return Result.CLOSED;
 			if (!a.seller.equals(seller.toString())) return Result.FORBIDDEN;
+			// With no bid this ends exactly like a cancel (item back into /mail),
+			// so it obeys the same lock. Once there is a bid the owner is simply
+			// finishing a real sale, which the lock must not block.
+			if (a.highBidder == null && cancelLockRemainingMs(a) > 0) return Result.CANCEL_TOO_EARLY;
 			return finishNow(a);
 		}
 	}
@@ -631,6 +635,9 @@ public final class AuctionManager {
 			if (!a.isActive()) return Result.CLOSED;
 			if (!admin && !a.seller.equals(actor.toString())) return Result.FORBIDDEN;
 			if (!admin && a.highBidder != null) return Result.HAS_BIDS;
+			// Listing and cancelling at once is a free way to park items in the
+			// mailbox; owners must wait out the lock. Admins are not blocked.
+			if (!admin && cancelLockRemainingMs(a) > 0) return Result.CANCEL_TOO_EARLY;
 
 			if (a.highBidder != null && a.highBid > 0) {
 				TxResult r = economy.apply(List.of(new Move(Acct.escrow(a.id),
@@ -646,6 +653,16 @@ public final class AuctionManager {
 			updated(a);
 			return Result.OK;
 		}
+	}
+
+	/**
+	 * Seconds an owner must still wait before a cancel is allowed; {@code 0}
+	 * when the lock has expired or is disabled. Admins bypass this.
+	 */
+	public long cancelLockRemainingMs(Auction a) {
+		if (a == null || cfg.marketCancelLockSeconds <= 0) return 0L;
+		long unlockAt = a.createdAt + cfg.marketCancelLockSeconds * 1000L;
+		return Math.max(0L, unlockAt - now.getAsLong());
 	}
 
 	/**

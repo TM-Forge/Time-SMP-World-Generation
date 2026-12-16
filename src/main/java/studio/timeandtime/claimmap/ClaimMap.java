@@ -535,6 +535,7 @@ public class ClaimMap implements ModInitializer {
 		duelManager.register();
 		new studio.timeandtime.claimmap.duel.DuelCommands(duelManager).register();
 		groundItemCleaner = new GroundItemCleaner(config);
+		new GroundItemVanisher(config).register();
 		authGate.registerHooks();
 
 		statusActivity = new PlayerActivityTracker(config);
