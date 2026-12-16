@@ -1445,6 +1445,8 @@ public final class ClaimCommands {
 	private int runReload(CommandSourceStack src) {
 		config.load();
 		regions.load();
+		ClaimMap mod = ClaimMap.instance();
+		if (mod != null) mod.reloadRuntimeParts();
 		src.sendSuccess(() -> Component.literal("Reloaded timesmp config + regions."), false);
 		return 1;
 	}
