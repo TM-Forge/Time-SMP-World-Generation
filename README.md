@@ -101,3 +101,14 @@
 - [docs/PLAYER_GUIDE.md](docs/PLAYER_GUIDE.md): คู่มือแนะนําการเล่นสําหรับผู้เล่นใหม่
 - [docs/OWNER_NOTES.md](docs/OWNER_NOTES.md): แนวทางการดูแลและปรับแต่งระบบสําหรับเจ้าของเซิร์ฟเวอร์
 - [docs/WORLD_TIME_AND_MOBS.md](docs/WORLD_TIME_AND_MOBS.md): เวลาโลกและพฤติกรรมมอนสเตอร์
+---
+
+## สัญญาอนุญาตของโค้ดนี้ (License)
+
+ม็อดนี้เผยแพร่ภายใต้ **GNU General Public License v3.0 หรือใหม่กว่า** (`GPL-3.0-or-later`) ข้อความเต็มอยู่ใน [LICENSE](LICENSE)
+
+- แก้และแจกจ่ายต่อได้ ตราบใดที่ยังเปิดซอร์สภายใต้ GPL-3.0 หรือใหม่กว่า และคงประกาศลิขสิทธิ์เดิมไว้
+- ห้ามนำไปรวมกับโค้ดปิด (proprietary) แล้วแจกจ่าย
+- โค้ดฝัง Jar-in-Jar ใน `libs/perf/` ยังเป็นสัญญาของผู้เขียนม็อดนั้น (LGPL-3.0 / MIT / MPL-2.0) ตามตารางใน [PERF_MODS.md](PERF_MODS.md) — ไม่ได้ถูกเปลี่ยนเป็น GPL
+
+`fabric.mod.json` ระบุ `"license": "GPL-3.0-or-later"` ตรงกันกับไฟล์ `LICENSE`
