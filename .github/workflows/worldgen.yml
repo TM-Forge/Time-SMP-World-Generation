@@ -1,0 +1,51 @@
+name: WorldGen Build
+
+# Builds the standalone Time WorldGen mod (worldgen/) for Minecraft 26.3.
+# Only runs when something under worldgen/ changes, so it never interferes
+# with the root timesmp build.
+on:
+  push:
+    branches: [ worldgen ]
+    paths:
+      - 'worldgen/**'
+      - '.github/workflows/worldgen.yml'
+  pull_request:
+    paths:
+      - 'worldgen/**'
+      - '.github/workflows/worldgen.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worldgen
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - name: Grant execute permission to gradlew
+        run: chmod +x gradlew
+
+      - name: Build
+        # Retry: Maven Central occasionally answers 429 (Too Many Requests).
+        run: |
+          for attempt in 1 2 3 4; do
+            ./gradlew build --no-daemon --no-configuration-cache && exit 0
+            echo "Build attempt $attempt failed; retrying in $((attempt*30))s"
+            sleep $((attempt*30))
+          done
+          exit 1
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: twg-mc26.3
+          path: worldgen/build/libs/*.jar

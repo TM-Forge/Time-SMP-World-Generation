@@ -1,0 +1,94 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'maven-publish'
+}
+
+// Time WorldGen — standalone Fabric server mod (Minecraft 26.3, Java 25).
+// See ../PLAN-worldgen.md for the full design. This build file is the M0
+// skeleton: it only builds the initializer until the generator bundles land.
+
+def mcVersion = (project.findProperty('minecraft_version') ?: '26.3').toString()
+def loaderVersion = (project.findProperty('loader_version') ?: '0.20.1').toString()
+
+def fabApiVersion = project.hasProperty('fabric_api_version')
+	? (String) project.findProperty('fabric_api_version')
+	: ((String) project.findProperty('fabric_api_26_3') ?: '0.165.2+26.3')
+
+base {
+	archivesName = "twg"
+}
+
+tasks.withType(Jar).configureEach {
+	if (name == 'jar' || name == 'remapJar') {
+		archiveFileName.set("twg.jar")
+	}
+}
+
+repositories {
+	// Loom adds the essential maven repositories to download Minecraft and
+	// libraries from automatically.
+}
+
+loom {
+	mods {
+		"twg" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${mcVersion}"
+	implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabApiVersion}"
+
+	testImplementation "org.junit.jupiter:junit-jupiter:5.13.4"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+test {
+	useJUnitPlatform()
+}
+
+processResources {
+	def version = project.version
+	// The jar advertises the exact versions it was built against, so a build
+	// made with -Pminecraft_version=... cannot silently claim 26.3.
+	def mcParts = mcVersion.split('\\.')
+	def minecraftRange = ">=${mcVersion} <${mcParts[0]}.${(mcParts[1] as int) + 1}"
+	// Fabric's version predicate ignores the +build part of a Fabric API
+	// version, so the floor is the plain semver, not 0.165.2+26.3.
+	def fabricApiFloor = fabApiVersion.contains('+') ? fabApiVersion.substring(0, fabApiVersion.indexOf('+')) : fabApiVersion
+	inputs.property "version", version
+	inputs.property "mcVersion", mcVersion
+	inputs.property "loaderVersion", loaderVersion
+	inputs.property "fabricApiVersion", fabApiVersion
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version,
+			"minecraftVersion": mcVersion,
+			"minecraftRange": minecraftRange,
+			"loaderVersion": loaderVersion,
+			"fabricApiVersion": fabricApiFloor
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("../LICENSE") {
+		rename { "${it}_$projectName" }
+	}
+}
