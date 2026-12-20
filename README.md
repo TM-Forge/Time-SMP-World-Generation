@@ -2,7 +2,7 @@
 
 ม็อด Fabric (server-only) สำหรับ world generation ของ Minecraft 26.3 (Java 25) — รีโปนี้มี **เฉพาะม็อด `twg`** เท่านั้น (ไม่มี `timesmp` หรือม็อดอื่นปนอยู่)
 
-- **แผนฉบับเต็ม:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (v4: ข้อมูลสร้างเอง, ยอดเขา 2048, โลกใหม่ `world_twg`, Frozen Kernel กันรอยขาดตอนอัปเดต MC)
+- **แผนฉบับเต็ม:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (v5: ข้อมูลสร้างเอง, ยอดเขา 2048, วางบล็อกได้ถึง 2560 (Y 2575), โลกใหม่ `world_twg`, Frozen Kernel กันรอยขาดตอนอัปเดต MC)
 - **สถานะปัจจุบัน:** M0 — โครงตั้งต้น (initializer อย่างเดียว ยังไม่มีข้อมูล generator)
 - **บิลด์:** ผ่าน GitHub Actions เท่านั้น (`.github/workflows/build.yml`) — ไม่บิลด์ในเครื่อง
 - **แยกขาดจาก `timesmp`:** ไม่มีคำสั่ง/ไฟล์ state/หน้าเว็บร่วมกัน
@@ -18,7 +18,7 @@
 1. **ข้อมูลเป็นของเราเอง** — datapack JJThunder To The Max เป็นแบบอย่างเชิงโครงสร้างเท่านั้น ไม่คัดลอกไฟล์/ค่าตัวเลข; ทุกอย่างมาจาก `spec/v1/` (schema ของเราเอง) ผ่าน `tools/build_bundle.py`
 2. **Frozen Kernel** — density function 11 ชนิด, noise sampler, การเลือก biome และ surface rule เป็นโค้ดของ `twg` เอง; `adapter/` เป็นจุดเดียวที่แตะ API ของ Minecraft → อัปเดต MC แล้ว chunk ใหม่ต่อกับโลกเดิมได้ไม่มีตะเข็บ
 3. **ไม่ override `minecraft:` worldgen data จากใน jar** — `minecraft:dimension/overworld` อยู่ใน `world_twg/datapacks/twg_pin/` ของโลกเท่านั้น
-4. **โลกใหม่ `world_twg`** — seed สุ่ม (vanilla สุ่มตอนสร้างครั้งแรก), `min_y=-64`, `height=2112` → บล็อกสูงสุด Y 2047 และ heightmap ยอดเขา = **2048**; โลกหลักเดิมไม่ถูกแตะ (pin `legacy`)
+4. **โลกใหม่ `world_twg`** — seed สุ่ม (vanilla สุ่มตอนสร้างครั้งแรก), `min_y=-64`, `height=2640` → ภูมิประเทศธรรมชาติสูงสุด Y 2047 (heightmap ยอดเขา = **2048**) และ**วางบล็อกได้ถึง Y 2575** (Y 2560 วางได้); โลกหลักเดิมไม่ถูกแตะ (pin `legacy`)
 5. **อัปเดต `twg` (bundle ใหม่)** — chunk เดิมไม่แตะ, chunk ใหม่ใช้ bundle ที่ pin ไว้; ถ้าจะย้ายเป็น `twg_v2` ต้องสั่งเอง + frontier snapshot + แถบเบลนด์ 2048 บล็อก
 
 ## โครงสร้าง
