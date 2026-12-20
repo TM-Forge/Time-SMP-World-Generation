@@ -64,10 +64,20 @@ def validate_world(world: dict) -> None:
         fail(f"world.build_top_y must be min_y+height-1 = {min_y + height - 1}, got {world['build_top_y']}")
     if world["peak_heightmap"] != world["terrain_max_y"] + 1:
         fail("world.peak_heightmap must equal terrain_max_y + 1")
+    # Engine locks for Minecraft 26.3 (verified against the 26.3 classes):
+    #   BlockPos packs Y into 12 signed bits -> absolute max block Y is 2047.
+    #   DimensionType also rejects min_y + height > 2032 (height <= 2096 for
+    #   min_y=-64). We run height=2112 so the peak block lands on exactly Y 2047,
+    #   which needs our TwgDimensionTypeMixin to raise the vanilla guard. That
+    #   widening is deliberate and must stay in sync with the mixin.
     if world["terrain_max_y"] != 2047 or world["peak_heightmap"] != 2048:
         fail("world lock: terrain_max_y=2047 and peak_heightmap=2048 are required")
-    if world["build_top_y"] < 2560:
-        fail(f"world.build_top_y must allow placing at Y 2560, got {world['build_top_y']}")
+    if world["build_top_y"] != 2047:
+        fail(f"world.build_top_y must be the engine max block Y 2047, got {world['build_top_y']}")
+    if min_y + height - 1 != 2047:
+        fail(f"min_y+height-1 = {min_y + height - 1} must equal the max block Y 2047")
+    if height > 2112:
+        fail(f"height={height} exceeds the 2112 used by TwgDimensionTypeMixin")
     if world["sea_level"] != 63:
         fail("world.sea_level must be 63")
     st = world["spawn_target"]

@@ -1,5 +1,6 @@
 package studio.timeandtime.worldgen.adapter;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,13 +67,28 @@ class GeneratedBiomeDataTest {
             // 11 generation steps with no vanilla features (features come from our own kernel in later milestones)
             assertFalse(json.has("carvers") && json.getAsJsonArray("carvers").size() > 0);
             assertTrue(json.has("features"));
-            var spawns = attributes.getAsJsonObject("minecraft:gameplay/natural_mob_spawns")
+            JsonObject spawnAttribute = attributes.getAsJsonObject("minecraft:gameplay/natural_mob_spawns");
+            // vanilla 26.3 requires the modifier key; "overlay" is what vanilla biomes use
+            assertEquals("overlay", spawnAttribute.get("modifier").getAsString());
+            var spawns = spawnAttribute
                 .getAsJsonObject("argument")
                 .getAsJsonObject("spawns_by_category");
             assertFalse(spawns.isEmpty());
             if (defaultsEntry.has("population")) {
                 assertTrue(defaultsEntry.get("population").getAsInt() >= 0);
             }
+        }
+    }
+
+    @Test
+    void ownBiomesReferenceNoVanillaWorldgenContent() {
+        SpecBundle spec = Bundles.require("twg_v1");
+        for (var element : spec.biomes().getAsJsonArray("biomes")) {
+            String render = element.getAsJsonObject().get("render").getAsString();
+            String shortName = render.substring("twg_v1:".length());
+            String raw = readResource("/data/twg_v1/worldgen/biome/" + shortName + ".json").toString();
+            assertFalse(raw.contains("minecraft:placed_feature"), shortName + " must not reference vanilla placed features");
+            assertFalse(raw.contains("minecraft:configured_feature"), shortName + " must not reference vanilla configured features");
         }
     }
 

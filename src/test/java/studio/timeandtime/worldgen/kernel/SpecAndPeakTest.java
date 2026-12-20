@@ -15,7 +15,8 @@ import org.junit.jupiter.api.Test;
 /**
  * Locks the v1 world numbers and the peak/build-limit contract:
  * natural terrain never rises above Y 2047 (heightmap 2048) while blocks can
- * be placed up to Y 2575, so Y 2560 is always buildable.
+ * be placed up to Y 2047, which is the absolute addressable block Y of
+ * Minecraft 26.3 (BlockPos packs Y into 12 signed bits).
  */
 class SpecAndPeakTest {
     private static JsonObject loadGolden() throws Exception {
@@ -41,18 +42,19 @@ class SpecAndPeakTest {
     void worldHeightLocks() {
         SpecBundle spec = SpecBundle.loadBundled();
         assertEquals(-64, spec.minY());
-        assertEquals(2640, spec.height());
+        assertEquals(2112, spec.height());
         assertEquals(0, spec.height() % 16);
-        assertEquals(2640, spec.logicalHeight());
+        assertEquals(2112, spec.logicalHeight());
         assertEquals(0, spec.logicalHeight() % 16);
         assertTrue(spec.logicalHeight() <= spec.height());
         assertEquals(63, spec.seaLevel());
         assertEquals(2047, spec.terrainMaxY());
         assertEquals(2048, spec.peakHeightmap());
         assertEquals(spec.terrainMaxY() + 1, spec.peakHeightmap());
+        assertEquals(2047, spec.buildTopY());
         assertEquals(spec.minY() + spec.height() - 1, spec.buildTopY());
-        assertEquals(2575, spec.buildTopY());
-        assertTrue(spec.buildTopY() >= 2560, "Y 2560 must be placeable");
+        // Minecraft 26.3 packs block Y into 12 signed bits: Y 2047 is the ceiling
+        assertEquals(2047, spec.buildTopY());
     }
 
     @Test
@@ -75,8 +77,20 @@ class SpecAndPeakTest {
                     "seed " + seed + " peak column must stay air at y=" + y + " (generator cap 2047)"
                 );
             }
-            assertTrue(spec.buildTopY() >= 2560, "build limit must cover Y 2560");
+            // 2047 is the largest Y addressable by Minecraft 26.3 BlockPos (12 signed bits)
+            assertEquals(2047, spec.buildTopY(), "build limit must reach the engine max block Y");
         }
+    }
+
+    @Test
+    void heightFitsVanillaDimensionTypeCodec() {
+        SpecBundle spec = SpecBundle.loadBundled();
+        // DimensionType codec: min_y in [-2032, 2031], height in [16, 4064], logical_height <= height
+        assertTrue(spec.minY() >= -2032 && spec.minY() <= 2031);
+        assertTrue(spec.height() >= 16 && spec.height() <= 4064);
+        assertTrue(spec.logicalHeight() <= spec.height());
+        // absolute BlockPos Y ceiling
+        assertTrue(spec.minY() + spec.height() - 1 <= 2047);
     }
 
     @Test

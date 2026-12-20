@@ -1,13 +1,13 @@
 {
   "files": {
-    "biomes.json": "f68f391929a386010e074d71e3c54d64b540b38387d0593cececf47036f633da",
+    "biomes.json": "23b7173468c045fdc0453d27a1a2b718c04c50b30fc831e4437c39c781913250",
     "climate.json": "daf2775604562f00d3030ad42c7d9d05ddefdff7327ba03d08dc516caad60783",
     "features.json": "73291f5f0f855f12b1fd9c5df29373ee01a21f7730d69809cbdd9457b2082c62",
     "noise.json": "3cbd70ad292b68592a99ab3e4e27c71051a4e04e44aba637f20b048817e381e3",
     "structures.json": "74c7a24c254c79f217782154f6fe4ed8c888af5747cf79821b62de4ab6ed5f79",
     "surface.json": "1d1defd7344177873e1a7a7f6b87c1f763faabc7acffeea75665df3904b5c06f",
     "terrain.json": "90295112281e7b36241c441e099410de5b682c9dd8ed0c6942d201c7a9e6c35c",
-    "world.json": "c67cda951957a05935f7d9d4e1cd0e7b8ef713f6b3db7d96ec6bb71e84cd97a0"
+    "world.json": "a61b72be6e834747896bb8e43637138e88bb2e719f2272fca0cdc0857e9719b5"
   },
   "id": "twg_v1",
   "mc_tested": "26.3",
@@ -16,9 +16,9 @@
   "schema": 1,
   "spec_version": 1,
   "world": {
-    "build_top_y": 2575,
-    "height": 2640,
-    "logical_height": 2640,
+    "build_top_y": 2047,
+    "height": 2112,
+    "logical_height": 2112,
     "min_y": -64,
     "peak_heightmap": 2048,
     "terrain_max_y": 2047

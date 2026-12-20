@@ -31,7 +31,7 @@ class TwgConfigTest {
         assertFalse(config.allowUnknownPin());
         assertEquals(2047, config.peakLimitY());
         assertEquals(2048, config.peakHeightmap());
-        assertEquals(2575, config.buildTopY());
+        assertEquals(2047, config.buildTopY());
         // every plan key is present in the created file
         String text = Files.readString(file);
         for (String key : TwgConfig.defaults().keySet()) {

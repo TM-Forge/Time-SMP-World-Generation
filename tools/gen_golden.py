@@ -23,7 +23,7 @@ OUT_DIR = os.path.join(ROOT, "src", "test", "resources", "golden", "twg_v1")
 OUT_FILE = os.path.join(OUT_DIR, "26.3.json")
 
 SEEDS = [0, 12345, -4172144997902289642]
-YS = [-60, 0, 40, 63, 200, 600, 1200, 1800, 2040, 2047, 2048, 2575]
+YS = [-60, 0, 40, 63, 200, 600, 1200, 1800, 2031, 2040, 2047, 2048]
 SAMPLES_PER_SEED = 12
 COORD_SPAN = 30000
 

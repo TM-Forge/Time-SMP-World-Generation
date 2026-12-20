@@ -42,10 +42,10 @@ class PinStoreTest {
         assertNotNull(pin);
         assertEquals("twg_v1", pin.bundle());
         assertEquals(spec().manifestSha256(), pin.manifestSha256());
-        assertEquals(2640, pin.height());
+        assertEquals(2112, pin.height());
         assertEquals(-64, pin.minY());
         assertEquals(2048, pin.peakHeightmap());
-        assertEquals(2575, pin.buildTopY());
+        assertEquals(2047, pin.buildTopY());
 
         Path world = gameDir.resolve(PinStore.DEFAULT_WORLD_NAME);
         assertTrue(Files.exists(world.resolve(PinDatapackWriter.REL_PACK_META)));
@@ -58,9 +58,9 @@ class PinStoreTest {
         JsonObject dimensionType = JsonParser.parseString(
             Files.readString(world.resolve(PinDatapackWriter.REL_DIMENSION_TYPE))
         ).getAsJsonObject();
-        assertEquals(2640, dimensionType.get("height").getAsInt());
+        assertEquals(2112, dimensionType.get("height").getAsInt());
         assertEquals(-64, dimensionType.get("min_y").getAsInt());
-        assertEquals(2640, dimensionType.get("logical_height").getAsInt());
+        assertEquals(2112, dimensionType.get("logical_height").getAsInt());
 
         JsonObject dimension = JsonParser.parseString(
             Files.readString(world.resolve(PinDatapackWriter.REL_DIMENSION))

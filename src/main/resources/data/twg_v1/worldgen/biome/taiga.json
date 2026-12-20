@@ -56,7 +56,8 @@
             }
           ]
         }
-      }
+      },
+      "modifier": "overlay"
     },
     "minecraft:visual/fog_color": "#c0d8ff",
     "minecraft:visual/sky_color": "#7ba4ff",

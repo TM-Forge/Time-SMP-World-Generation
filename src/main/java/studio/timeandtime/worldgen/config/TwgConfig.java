@@ -46,7 +46,7 @@ public final class TwgConfig {
         DEFAULTS.put(ALLOW_UNKNOWN_PIN, "false");
         DEFAULTS.put(PEAK_LIMIT_Y, "2047");
         DEFAULTS.put(PEAK_HEIGHTMAP, "2048");
-        DEFAULTS.put(BUILD_TOP_Y, "2575");
+        DEFAULTS.put(BUILD_TOP_Y, "2047");
     }
 
     private final Map<String, String> values;
@@ -143,7 +143,7 @@ public final class TwgConfig {
         requireInt(PREGEN_MIN_FREE_DISK_GB, 0, 1_000_000);
         requireInt(PEAK_LIMIT_Y, 0, 4096);
         requireInt(PEAK_HEIGHTMAP, 1, 4096);
-        requireInt(BUILD_TOP_Y, 0, 4096);
+        requireInt(BUILD_TOP_Y, 0, 2047);
         requireBoolean(ENABLED);
         requireBoolean(STRICT_BUNDLE_HASH);
         requireBoolean(ALLOW_UNKNOWN_PIN);

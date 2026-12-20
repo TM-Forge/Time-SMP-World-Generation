@@ -72,7 +72,7 @@ def spawn_attributes(profiles: dict, profile_name: str) -> list:
         by_category[category] = [spawn_entry(e) for e in entries]
     return [
         "minecraft:gameplay/natural_mob_spawns",
-        {"argument": {"spawn_costs": {}, "spawns_by_category": by_category}},
+        {"argument": {"spawn_costs": {}, "spawns_by_category": by_category}, "modifier": "overlay"},
     ]
 
 

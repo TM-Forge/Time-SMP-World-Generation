@@ -2,10 +2,11 @@
 
 ม็อด Fabric (server-only) สำหรับ world generation ของ Minecraft 26.3 (Java 25) — รีโปนี้มี **เฉพาะม็อด `twg`** เท่านั้น (ไม่มี `timesmp` หรือม็อดอื่นปนอยู่)
 
-- **แผนฉบับเต็ม:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (v5: ข้อมูลสร้างเอง, ยอดเขา 2048, วางบล็อกได้ถึง 2560 (Y 2575), โลกใหม่ `world_twg`, Frozen Kernel กันรอยขาดตอนอัปเดต MC)
+- **แผนฉบับเต็ม:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (v5: ข้อมูลสร้างเอง, ยอดเขาสูงสุด Y 2047 → heightmap 2048 เป๊ะ, วางบล็อกได้ถึง Y 2047 ซึ่งเป็นเพดานจริงของ 26.3, โลกใหม่ `world_twg`, Frozen Kernel กันรอยขาดตอนอัปเดต MC)
 - **สถานะปัจจุบัน:** M1 ✅ · M2 kernel core ✅ · M3 ✅ (`twg:frozen` generator + `twg:kernel` biome source, world pin `twg_pin`, pre-launch bootstrap, config `config/twg/twg.properties`, `/twg status|bundles|verify`, CI เขียว) — ขั้นถัดไป M2b/M4: features/ores/trees ของเราเอง + golden/integration test
 - **บิลด์:** ผ่าน GitHub Actions เท่านั้น (`.github/workflows/build.yml`) — ไม่บิลด์ในเครื่อง
 - **แยกขาดจาก `timesmp`:** ไม่มีคำสั่ง/ไฟล์ state/หน้าเว็บร่วมกัน
+- **release แยก:** CI เผยแพร่ไฟล์ `twg.jar` ไปที่ release tag **`twg-latest`** ของรีโปนี้เท่านั้น ไม่แตะ release `latest` ของ `timesmp` (ซึ่งเป็นของ `timesmp.jar` + `resourcepack.zip`)
 
 ```bash
 # ตัวอย่าง build (CI รันให้อัตโนมัติเมื่อ push)
@@ -18,7 +19,7 @@
 1. **ข้อมูลเป็นของเราเอง** — datapack JJThunder To The Max เป็นแบบอย่างเชิงโครงสร้างเท่านั้น ไม่คัดลอกไฟล์/ค่าตัวเลข; ทุกอย่างมาจาก `spec/v1/` (schema ของเราเอง) ผ่าน `tools/build_bundle.py`
 2. **Frozen Kernel** — density function 11 ชนิด, noise sampler, การเลือก biome และ surface rule เป็นโค้ดของ `twg` เอง; `adapter/` เป็นจุดเดียวที่แตะ API ของ Minecraft → อัปเดต MC แล้ว chunk ใหม่ต่อกับโลกเดิมได้ไม่มีตะเข็บ
 3. **ไม่ override `minecraft:` worldgen data จากใน jar** — `minecraft:dimension/overworld` อยู่ใน `world_twg/datapacks/twg_pin/` ของโลกเท่านั้น
-4. **โลกใหม่ `world_twg`** — seed สุ่ม (vanilla สุ่มตอนสร้างครั้งแรก), `min_y=-64`, `height=2640` → ภูมิประเทศธรรมชาติสูงสุด Y 2047 (heightmap ยอดเขา = **2048**) และ**วางบล็อกได้ถึง Y 2575** (Y 2560 วางได้); โลกหลักเดิมไม่ถูกแตะ (pin `legacy`)
+4. **โลกใหม่ `world_twg`** — seed สุ่ม (vanilla สุ่มตอนสร้างครั้งแรก), `min_y=-64`, `height=2112` → ภูมิประเทศธรรมชาติสูงสุด Y 2047 (heightmap ยอดเขา = **2048 เป๊ะ**) และ**วางบล็อกได้ถึง Y 2047** ซึ่งเป็นเพดานจริงของ 26.3 (`BlockPos` แพ็ค Y 12 บิตมีเครื่องหมาย); โลกหลักเดิมไม่ถูกแตะ (pin `legacy`)
 5. **อัปเดต `twg` (bundle ใหม่)** — chunk เดิมไม่แตะ, chunk ใหม่ใช้ bundle ที่ pin ไว้; ถ้าจะย้ายเป็น `twg_v2` ต้องสั่งเอง + frontier snapshot + แถบเบลนด์ 2048 บล็อก
 
 ## โครงสร้าง
@@ -32,6 +33,6 @@ tools/validate_bundle.py                     ตรวจ reference/height lock/
 tools/speceval.py + tools/gen_golden.py      reference evaluator (Python) + golden fixture
 src/main/resources/twg/spec/twg_v1/          bundle ที่ประกอบแล้ว + bundle.json
 src/main/java/.../worldgen/kernel/           Frozen Kernel: KernelMath, NoiseSampler, SpecBundle, KernelEvaluator
-src/test/java/.../kernel/                    GoldenFixtureTest (bit-exact) + SpecAndPeakTest (2047/2575)
+src/test/java/.../kernel/                    GoldenFixtureTest (bit-exact) + SpecAndPeakTest (2047 heightmap 2048)
 PLAN-worldgen.md                             แผนงานฉบับเต็ม
 ```

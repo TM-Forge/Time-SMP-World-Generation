@@ -25,5 +25,8 @@
 		"minecraft": "${minecraftRange}",
 		"java": ">=25",
 		"fabric-api": ">=${fabricApiVersion}"
-	}
+	},
+	"mixins": [
+		"twg.mixins.json"
+	]
 }

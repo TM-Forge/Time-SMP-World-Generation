@@ -39,3 +39,44 @@ jobs:
         with:
           name: twg-mc26.3
           path: build/libs/*.jar
+
+  release:
+    # Time WorldGen publishes its own release so its artifacts never collide
+    # with the Time SMP "latest" release (which owns timesmp.jar).
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-twg-latest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built jars
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p dist
+          # The mod jar is always named twg.jar by build.gradle.
+          cp artifacts/twg-mc26.3/twg.jar dist/twg.jar
+          ls -lh dist
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Dedicated tag: never edit or upload to the timesmp "latest" release.
+          TAG="twg-latest"
+          NOTES="Automated Time WorldGen build of ${GITHUB_SHA::7} from ${GITHUB_REF_NAME} on $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "Time WorldGen latest" --notes "$NOTES"
+          else
+            gh release create "$TAG" --title "Time WorldGen latest" --notes "$NOTES"
+          fi
+          gh release upload "$TAG" dist/twg.jar --clobber
+          echo "Published: $(gh release view "$TAG" --json url --jq .url)"

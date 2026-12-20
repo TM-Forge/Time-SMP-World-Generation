@@ -36,7 +36,7 @@
             },
             {
               "count": 1,
-              "type": "minecraft:witches",
+              "type": "minecraft:witch",
               "weight": 6
             },
             {
@@ -63,7 +63,8 @@
             }
           ]
         }
-      }
+      },
+      "modifier": "overlay"
     },
     "minecraft:visual/fog_color": "#c0d8ff",
     "minecraft:visual/sky_color": "#617b64",
