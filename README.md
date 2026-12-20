@@ -3,7 +3,7 @@
 ม็อด Fabric (server-only) สำหรับ world generation ของ Minecraft 26.3 (Java 25) — รีโปนี้มี **เฉพาะม็อด `twg`** เท่านั้น (ไม่มี `timesmp` หรือม็อดอื่นปนอยู่)
 
 - **แผนฉบับเต็ม:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (v5: ข้อมูลสร้างเอง, ยอดเขา 2048, วางบล็อกได้ถึง 2560 (Y 2575), โลกใหม่ `world_twg`, Frozen Kernel กันรอยขาดตอนอัปเดต MC)
-- **สถานะปัจจุบัน:** M1 ✅ (spec/v1 → bundle `twg_v1` + validator ผ่าน CI) · M2 kernel core ✅ (Frozen Kernel คณิตศาสตร์ของเราเอง + golden test ตรงกับ Python reference ทุกบิต) — ขั้นถัดไป M3: adapter เข้าเกม + world pin (`twg:frozen`, `twg_pin`)
+- **สถานะปัจจุบัน:** M1 ✅ · M2 kernel core ✅ · M3 ✅ (`twg:frozen` generator + `twg:kernel` biome source, world pin `twg_pin`, pre-launch bootstrap, config `config/twg/twg.properties`, `/twg status|bundles|verify`, CI เขียว) — ขั้นถัดไป M2b/M4: features/ores/trees ของเราเอง + golden/integration test
 - **บิลด์:** ผ่าน GitHub Actions เท่านั้น (`.github/workflows/build.yml`) — ไม่บิลด์ในเครื่อง
 - **แยกขาดจาก `timesmp`:** ไม่มีคำสั่ง/ไฟล์ state/หน้าเว็บร่วมกัน
 
