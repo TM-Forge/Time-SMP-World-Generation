@@ -1,0 +1,322 @@
+#!/usr/bin/env python3
+"""Reference evaluator for Time WorldGen spec bundles.
+
+Pure-Python mirror of the Java kernel in
+src/main/java/studio/timeandtime/worldgen/kernel/. Every noise sample,
+density evaluation, biome pick and surface block must agree bit-for-bit
+with the Java implementation; golden fixtures are produced here and
+checked against the Java kernel in CI.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+
+MASK = (1 << 64) - 1
+TWO64 = 1 << 64
+
+# Gradient tables (must match NoiseSampler.java).
+GRAD2 = [
+    (1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0),
+    (0.7071067811865476, 0.7071067811865476),
+    (-0.7071067811865476, 0.7071067811865476),
+    (0.7071067811865476, -0.7071067811865476),
+    (-0.7071067811865476, -0.7071067811865476),
+]
+
+GRAD3 = [
+    (1, 1, 0), (-1, 1, 0), (1, -1, 0), (-1, -1, 0),
+    (1, 0, 1), (-1, 0, 1), (1, 0, -1), (-1, 0, -1),
+    (0, 1, 1), (0, -1, 1), (0, 1, -1), (0, -1, -1),
+    (1, 1, 0), (-1, 1, 0), (1, -1, 0), (0, -1, -1),
+]
+
+
+def _u64(v: int) -> int:
+    return v & MASK
+
+
+def _signed(v: int) -> int:
+    v &= MASK
+    return v - TWO64 if v >= (1 << 63) else v
+
+
+def splitmix64(z: int) -> int:
+    """Matches KernelMath.splitmix64(long) (unsigned 64-bit wrap)."""
+    z = _u64(z + 0x9E3779B97F4A7C15)
+    z = _u64((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9)
+    z = _u64((z ^ (z >> 27)) * 0x94D049BB133111EB)
+    return _u64(z ^ (z >> 31))
+
+
+def fnv1a64(text: str) -> int:
+    h = 0xCBF29CE484222325
+    for b in text.encode("utf-8"):
+        h ^= b
+        h = _u64(h * 0x100000001B3)
+    return h
+
+
+def fade(t: float) -> float:
+    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
+
+
+def lerp(t: float, a: float, b: float) -> float:
+    return a + t * (b - a)
+
+
+def clamp(v: float, lo: float, hi: float) -> float:
+    return lo if v < lo else (hi if v > hi else v)
+
+
+class Noise:
+    """Octave gradient noise. Mirrors NoiseSampler.java."""
+
+    def __init__(self, seed: int, first_octave: int, amplitudes: list[float]):
+        self.seed = _u64(seed)
+        self.first_octave = first_octave
+        self.amplitudes = list(amplitudes)
+        self.amp_sum = sum(abs(a) for a in amplitudes) or 1.0
+
+    def _hash(self, ix: int, iy: int, iz: int) -> int:
+        h = self.seed
+        h ^= _u64(_signed(ix) * 0x9E3779B97F4A7C15)
+        h ^= _u64(_signed(iy) * 0xC2B2AE3D27D4EB4F)
+        h ^= _u64(_signed(iz) * 0x165667B19E3779F9)
+        return splitmix64(h)
+
+    def _perlin2(self, x: float, z: float) -> float:
+        x0 = math.floor(x)
+        z0 = math.floor(z)
+        xf = x - x0
+        zf = z - z0
+        u = fade(xf)
+        w = fade(zf)
+
+        def grad(ix: int, iz: int, dx: float, dz: float) -> float:
+            g = GRAD2[self._hash(ix, 0, iz) & 7]
+            return g[0] * dx + g[1] * dz
+
+        n00 = grad(x0, z0, xf, zf)
+        n10 = grad(x0 + 1, z0, xf - 1.0, zf)
+        n01 = grad(x0, z0 + 1, xf, zf - 1.0)
+        n11 = grad(x0 + 1, z0 + 1, xf - 1.0, zf - 1.0)
+        return lerp(w, lerp(u, n00, n10), lerp(u, n01, n11))
+
+    def _perlin3(self, x: float, y: float, z: float) -> float:
+        x0 = math.floor(x)
+        y0 = math.floor(y)
+        z0 = math.floor(z)
+        xf = x - x0
+        yf = y - y0
+        zf = z - z0
+        u = fade(xf)
+        v = fade(yf)
+        w = fade(zf)
+
+        def grad(ix: int, iy: int, iz: int, dx: float, dy: float, dz: float) -> float:
+            g = GRAD3[self._hash(ix, iy, iz) & 15]
+            return g[0] * dx + g[1] * dy + g[2] * dz
+
+        n000 = grad(x0, y0, z0, xf, yf, zf)
+        n100 = grad(x0 + 1, y0, z0, xf - 1.0, yf, zf)
+        n010 = grad(x0, y0 + 1, z0, xf, yf - 1.0, zf)
+        n110 = grad(x0 + 1, y0 + 1, z0, xf - 1.0, yf - 1.0, zf)
+        n001 = grad(x0, y0, z0 + 1, xf, yf, zf - 1.0)
+        n101 = grad(x0 + 1, y0, z0 + 1, xf - 1.0, yf, zf - 1.0)
+        n011 = grad(x0, y0 + 1, z0 + 1, xf, yf - 1.0, zf - 1.0)
+        n111 = grad(x0 + 1, y0 + 1, z0 + 1, xf - 1.0, yf - 1.0, zf - 1.0)
+        nx00 = lerp(u, n000, n100)
+        nx10 = lerp(u, n010, n110)
+        nx01 = lerp(u, n001, n101)
+        nx11 = lerp(u, n011, n111)
+        nxy0 = lerp(v, nx00, nx10)
+        nxy1 = lerp(v, nx01, nx11)
+        return lerp(w, nxy0, nxy1)
+
+    def sample2(self, x: float, z: float) -> float:
+        total = 0.0
+        for i, amp in enumerate(self.amplitudes):
+            if amp == 0.0:
+                continue
+            freq = 2.0 ** (self.first_octave + i)
+            total += amp * self._perlin2(x * freq, z * freq)
+        return total / self.amp_sum
+
+    def sample3(self, x: float, y: float, z: float) -> float:
+        total = 0.0
+        for i, amp in enumerate(self.amplitudes):
+            if amp == 0.0:
+                continue
+            freq = 2.0 ** (self.first_octave + i)
+            total += amp * self._perlin3(x * freq, y * freq, z * freq)
+        return total / self.amp_sum
+
+
+class Spec:
+    """Loaded spec/v1 directory."""
+
+    def __init__(self, spec_dir: str):
+        def load(name: str):
+            with open(os.path.join(spec_dir, name), "r", encoding="utf-8") as fh:
+                return json.load(fh)
+
+        self.world = load("world.json")
+        self.noises = load("noise.json")["noises"]
+        self.climate = load("climate.json")
+        self.terrain = load("terrain.json")
+        self.biomes = load("biomes.json")
+        self.surface = load("surface.json")
+        self.features = load("features.json")
+        self.structures = load("structures.json")
+
+    def world_noises(self, seed: int) -> dict[str, Noise]:
+        out = {}
+        for nid, n in self.noises.items():
+            nseed = splitmix64(_u64(seed) ^ fnv1a64(nid))
+            out[nid] = Noise(nseed, int(n["first_octave"]), n["amplitudes"])
+        return out
+
+
+class Evaluator:
+    """Column evaluator: climate vars, terrain height, density, biome, surface."""
+
+    def __init__(self, spec: Spec, seed: int):
+        self.spec = spec
+        self.seed = seed
+        self.noises = spec.world_noises(seed)
+        self.sea_level = spec.world["sea_level"]
+        self.terrain_max_y = spec.world["terrain_max_y"]
+
+    # --- expression language -------------------------------------------
+    def eval(self, node, ctx: dict, x: float, y: float, z: float) -> float:
+        if isinstance(node, (int, float)):
+            return float(node)
+        op = node["op"]
+        if op == "const":
+            return float(node["value"])
+        if op == "var":
+            return ctx[node["name"]]
+        if op == "y":
+            return y
+        if op == "noise":
+            noise = self.noises[node["noise"]]
+            xs = node.get("xz_scale", 1.0)
+            ys = node.get("y_scale", 0.0)
+            ox = node.get("offset_x", 0.0)
+            oz = node.get("offset_z", 0.0)
+            if ys == 0.0:
+                return noise.sample2(x * xs + ox, z * xs + oz)
+            return noise.sample3(x * xs + ox, y * ys, z * xs + oz)
+        if op == "add":
+            return self.eval(node["a"], ctx, x, y, z) + self.eval(node["b"], ctx, x, y, z)
+        if op == "sub":
+            return self.eval(node["a"], ctx, x, y, z) - self.eval(node["b"], ctx, x, y, z)
+        if op == "mul":
+            return self.eval(node["a"], ctx, x, y, z) * self.eval(node["b"], ctx, x, y, z)
+        if op == "min":
+            return min(self.eval(node["a"], ctx, x, y, z), self.eval(node["b"], ctx, x, y, z))
+        if op == "max":
+            return max(self.eval(node["a"], ctx, x, y, z), self.eval(node["b"], ctx, x, y, z))
+        if op == "abs":
+            return abs(self.eval(node["a"], ctx, x, y, z))
+        if op == "neg":
+            return -self.eval(node["a"], ctx, x, y, z)
+        if op == "clamp":
+            v = self.eval(node["a"], ctx, x, y, z)
+            return clamp(v, float(node["min"]), float(node["max"]))
+        if op == "mix":
+            a = self.eval(node["a"], ctx, x, y, z)
+            b = self.eval(node["b"], ctx, x, y, z)
+            t = clamp(self.eval(node["t"], ctx, x, y, z), 0.0, 1.0)
+            return a + (b - a) * t
+        if op == "spline":
+            inp = self.eval(node["input"], ctx, x, y, z)
+            pts = node["points"]
+            if inp <= pts[0]["at"]:
+                return float(self._value(pts[0]["value"], ctx, x, y, z))
+            last = pts[-1]
+            if inp >= last["at"]:
+                return float(self._value(last["value"], ctx, x, y, z))
+            for i in range(len(pts) - 1):
+                p0 = pts[i]
+                p1 = pts[i + 1]
+                if inp <= p1["at"]:
+                    t = (inp - p0["at"]) / (p1["at"] - p0["at"])
+                    v0 = float(self._value(p0["value"], ctx, x, y, z))
+                    v1 = float(self._value(p1["value"], ctx, x, y, z))
+                    return v0 + t * (v1 - v0)
+            return float(self._value(last["value"], ctx, x, y, z))
+        raise ValueError(f"unknown op {op}")
+
+    def _value(self, v, ctx, x, y, z):
+        if isinstance(v, (int, float)):
+            return float(v)
+        return self.eval(v, ctx, x, y, z)
+
+    # --- column evaluation ----------------------------------------------
+    def column(self, x: float, z: float) -> dict:
+        ctx: dict[str, float] = {}
+        for name in self.spec.climate["eval_order"]:
+            ctx[name] = self.eval(self.spec.climate["vars"][name], ctx, x, 0.0, z)
+        ctx["y"] = 0.0
+        for name in self.spec.terrain["eval_order"]:
+            ctx[name] = self.eval(self.spec.terrain["vars"][name], ctx, x, 0.0, z)
+        biome = self.pick_biome(ctx)
+        ctx["biome"] = 0.0
+        top = int(math.floor(ctx["height"]))
+        top = max(-64, min(self.terrain_max_y, top))
+        return {"ctx": ctx, "x": x, "z": z, "height": top, "biome": biome}
+
+    def _with_y(self, ctx: dict, y: float) -> dict:
+        out = dict(ctx)
+        out["_y"] = y
+        return out
+
+    def pick_biome(self, ctx: dict) -> str:
+        best = None
+        best_d = float("inf")
+        for entry in self.spec.biomes["biomes"]:
+            p = entry["parameters"]
+            d = 0.0
+            for i, key in enumerate(("temperature", "humidity", "continentalness", "erosion", "ridges")):
+                diff = ctx.get(key, 0.0) - float(p[key])
+                d += diff * diff
+            d -= float(entry.get("offset", 0.0))
+            if d < best_d:
+                best_d = d
+                best = entry["biome"]
+        return best
+
+    def density(self, x: float, y: float, z: float, ctx: dict) -> float:
+        return self.eval(self.spec.terrain["density"], ctx, x, y, z)
+
+    def surface_block(self, col: dict, y: int, depth: int) -> str | None:
+        """Returns block id for (x,y,z) at `depth` blocks below the top, or None for default stone."""
+        return surface_rule(self.spec, col, y, depth)
+
+
+def surface_rule(spec: Spec, col: dict, y: int, depth: int) -> str | None:
+    rules = spec.surface
+    biome = col["biome"]
+    sea = spec.world["sea_level"]
+    top = col["height"]
+    short = biome.split(":", 1)[1] if ":" in biome else biome
+    if top < sea - 1 and depth <= 2:
+        under = rules.get("underwater", {})
+        return under.get("shallow" if top >= sea - 6 else "deep", "minecraft:gravel")
+    b = rules.get("by_biome", {}).get(short) or rules.get("by_biome", {}).get(biome) or rules["default"]
+    snow = int(rules.get("snow_above_y", 999999))
+    if top >= snow and depth == 0:
+        return b.get("top_snow", b["top"])
+    if depth == 0:
+        return b["top"]
+    if depth < int(rules["default"]["depth"]):
+        return b["filler"]
+    return None
+
+
+def load_spec(spec_dir: str) -> Spec:
+    return Spec(spec_dir)

@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""Validate the Time WorldGen bundle (spec + generated files).
+
+Checks:
+  1. world lock numbers (min_y, height, terrain_max_y, peak_heightmap, build_top_y)
+  2. expression / spline / noise references and ranges
+  3. biome table (parameters, unique ids, own defaults present)
+  4. surface rules reference real biomes and minecraft: blocks
+  5. bundle.json manifest hashes match every file (and no extra files)
+  6. verifyNoForeignData: no file hash or forbidden biome name comes from the
+     reference datapack (tools/foreign_hashes.json stores hashes only)
+  7. the bundle checked in under src/main/resources is up to date with spec/v1
+
+Exit code 0 = pass, 1 = failures (printed).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SPEC_DIR = os.path.join(ROOT, "spec", "v1")
+BUNDLE_DIR = os.path.join(ROOT, "src", "main", "resources", "twg", "spec", "twg_v1")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_bundle  # noqa: E402
+
+OPS = {"const", "var", "y", "noise", "add", "sub", "mul", "min", "max", "abs", "neg", "clamp", "mix", "spline"}
+ID_RE = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
+BIOME_SHORT_RE = re.compile(r"^[a-z0-9_]+$")
+FORBIDDEN_NAMES = ["molten_peaks", "sulfur_caves", "underground_deep", "underground"]
+
+failures: list[str] = []
+
+
+def fail(msg: str) -> None:
+    failures.append(msg)
+
+
+def load_bundle() -> dict[str, dict]:
+    out = {}
+    for name in build_bundle.FILES:
+        with open(os.path.join(BUNDLE_DIR, name), "r", encoding="utf-8") as fh:
+            out[name] = json.load(fh)
+    return out
+
+
+def validate_world(world: dict) -> None:
+    min_y = world["min_y"]
+    height = world["height"]
+    if min_y != -64:
+        fail(f"world.min_y must be -64, got {min_y}")
+    if height % 16 != 0:
+        fail(f"world.height must be a multiple of 16, got {height}")
+    if world["logical_height"] != height:
+        fail("world.logical_height must equal height")
+    if world["logical_height"] % 16 != 0 or world["logical_height"] > height:
+        fail("world.logical_height must be a multiple of 16 and <= height")
+    if world["build_top_y"] != min_y + height - 1:
+        fail(f"world.build_top_y must be min_y+height-1 = {min_y + height - 1}, got {world['build_top_y']}")
+    if world["peak_heightmap"] != world["terrain_max_y"] + 1:
+        fail("world.peak_heightmap must equal terrain_max_y + 1")
+    if world["terrain_max_y"] != 2047 or world["peak_heightmap"] != 2048:
+        fail("world lock: terrain_max_y=2047 and peak_heightmap=2048 are required")
+    if world["build_top_y"] < 2560:
+        fail(f"world.build_top_y must allow placing at Y 2560, got {world['build_top_y']}")
+    if world["sea_level"] != 63:
+        fail("world.sea_level must be 63")
+    st = world["spawn_target"]
+    if st["height"][0] < 60 or st["height"][1] > 160:
+        fail("spawn_target.height must stay in the low range (60..160)")
+
+
+def validate_expr(node, ctx: set[str], path: str, allow_y: bool = False) -> None:
+    if isinstance(node, (int, float)) and not isinstance(node, bool):
+        return
+    if not isinstance(node, dict):
+        fail(f"{path}: expression node must be an object or number")
+        return
+    op = node.get("op")
+    if op not in OPS:
+        fail(f"{path}: unknown op {op!r}")
+        return
+    if op == "const":
+        if not isinstance(node.get("value"), (int, float)):
+            fail(f"{path}: const.value must be numeric")
+    elif op == "var":
+        name = node.get("name")
+        if name not in ctx and name != "y":
+            fail(f"{path}: unknown var {name!r}")
+    elif op == "y":
+        if not allow_y:
+            fail(f"{path}: column variables must not depend on y (use op 'y' only inside terrain.density)")
+    elif op == "noise":
+        n = node.get("noise")
+        if not isinstance(n, str) or not n:
+            fail(f"{path}: noise.name missing")
+        if not isinstance(node.get("xz_scale", 0), (int, float)):
+            fail(f"{path}: xz_scale must be numeric")
+        if "y_scale" in node:
+            if not isinstance(node["y_scale"], (int, float)):
+                fail(f"{path}: y_scale must be numeric")
+            elif not allow_y and node["y_scale"] != 0:
+                fail(f"{path}: column variables must not use 3D noise (y_scale != 0); use it only inside terrain.density")
+    elif op in ("add", "sub", "mul", "min", "max"):
+        validate_expr(node.get("a"), ctx, f"{path}.{op}.a", allow_y)
+        validate_expr(node.get("b"), ctx, f"{path}.{op}.b", allow_y)
+    elif op in ("abs", "neg"):
+        validate_expr(node.get("a"), ctx, f"{path}.{op}.a", allow_y)
+    elif op == "clamp":
+        validate_expr(node.get("a"), ctx, f"{path}.clamp.a", allow_y)
+        lo, hi = node.get("min"), node.get("max")
+        if not isinstance(lo, (int, float)) or not isinstance(hi, (int, float)) or lo > hi:
+            fail(f"{path}: clamp needs numeric min <= max")
+    elif op == "mix":
+        for k in ("a", "b", "t"):
+            validate_expr(node.get(k), ctx, f"{path}.mix.{k}", allow_y)
+    elif op == "spline":
+        validate_expr(node.get("input"), ctx, f"{path}.spline.input", allow_y)
+        pts = node.get("points")
+        if not isinstance(pts, list) or len(pts) < 2:
+            fail(f"{path}: spline needs at least 2 points")
+            return
+        prev = None
+        for i, pt in enumerate(pts):
+            at = pt.get("at")
+            if not isinstance(at, (int, float)):
+                fail(f"{path}.spline[{i}]: 'at' must be numeric")
+            elif prev is not None and at <= prev:
+                fail(f"{path}.spline[{i}]: 'at' must be strictly increasing ({prev} -> {at})")
+            prev = at
+            validate_expr(pt.get("value"), ctx, f"{path}.spline[{i}].value", allow_y)
+
+
+def validate_noise(noises: dict, refs: set[str]) -> None:
+    for name, n in noises.items():
+        if not re.match(r"^[a-z0-9_]+$", name):
+            fail(f"noise {name!r}: bad name")
+        amps = n.get("amplitudes")
+        if not isinstance(amps, list) or not amps:
+            fail(f"noise {name}: amplitudes must be a non-empty list")
+            continue
+        if any(not isinstance(a, (int, float)) or a < 0 for a in amps):
+            fail(f"noise {name}: amplitudes must be non-negative numbers")
+        if not any(a > 0 for a in amps):
+            fail(f"noise {name}: at least one amplitude must be > 0")
+        fo = n.get("first_octave")
+        if not isinstance(fo, int) or fo < -24 or fo > 4:
+            fail(f"noise {name}: first_octave out of range")
+    for r in sorted(refs):
+        if r not in noises:
+            fail(f"expression references unknown noise {r!r}")
+
+
+def validate_biomes(biomes: dict, surface: dict) -> None:
+    entries = biomes["biomes"]
+    seen = set()
+    params = ("temperature", "humidity", "continentalness", "erosion", "ridges")
+    for e in entries:
+        bid = e["biome"]
+        if not ID_RE.match(bid):
+            fail(f"biome id {bid!r} is not a valid namespaced id")
+        if bid in seen:
+            fail(f"duplicate biome id {bid}")
+        seen.add(bid)
+        p = e.get("parameters", {})
+        for k in params:
+            if k not in p or not isinstance(p[k], (int, float)) or not (-1.0 <= p[k] <= 1.0):
+                fail(f"biome {bid}: parameter {k} must be in [-1, 1]")
+        if e.get("type") not in ("own", "vanilla"):
+            fail(f"biome {bid}: type must be 'own' or 'vanilla'")
+        if e.get("type") == "own":
+            ns, short = bid.split(":", 1)
+            defaults = biomes.get("own_biome_defaults", {})
+            if short not in defaults:
+                fail(f"biome {bid}: missing own_biome_defaults[{short}]")
+            else:
+                d = defaults[short]
+                for k in ("precipitation", "temperature", "downfall", "sky_color", "fog_color", "water_color", "water_fog_color"):
+                    if k not in d:
+                        fail(f"own_biome_defaults[{short}]: missing {k}")
+        for short in [bid.split(":", 1)[1]]:
+            if short in FORBIDDEN_NAMES:
+                fail(f"biome {bid}: forbidden name taken from reference pack")
+    if len(entries) < 12:
+        fail(f"biome table too small ({len(entries)})")
+    shorts = {e["biome"].split(":", 1)[1] for e in entries}
+    by_biome = surface.get("by_biome", {})
+    for key in by_biome:
+        if key not in shorts:
+            fail(f"surface.by_biome[{key}] does not match any biome")
+    for s in shorts:
+        if s not in by_biome:
+            fail(f"surface.by_biome is missing biome {s}")
+    block_re = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
+    for key, rule in by_biome.items():
+        for k in ("top", "filler", "top_snow"):
+            if k in rule and not block_re.match(rule[k]):
+                fail(f"surface.by_biome[{key}].{k}: bad block id {rule[k]!r}")
+        if "top" not in rule or "filler" not in rule:
+            fail(f"surface.by_biome[{key}]: needs top and filler")
+    d = surface.get("default", {})
+    if "top" not in d or "filler" not in d or not isinstance(d.get("depth"), int) or d["depth"] < 1:
+        fail("surface.default needs top, filler and integer depth >= 1")
+    for k, v in surface.get("underwater", {}).items():
+        if not block_re.match(v):
+            fail(f"surface.underwater.{k}: bad block id {v!r}")
+
+
+def validate_bundle_files(bundle: dict[str, dict]) -> None:
+    # 1. manifest hashes
+    manifest_path = os.path.join(BUNDLE_DIR, "bundle.json")
+    with open(manifest_path, "r", encoding="utf-8") as fh:
+        manifest = json.load(fh)
+    expected_names = set(build_bundle.FILES) | {"bundle.json"}
+    actual_names = set(os.listdir(BUNDLE_DIR))
+    if actual_names != expected_names:
+        fail(f"bundle dir files mismatch: extra={sorted(actual_names - expected_names)} missing={sorted(expected_names - actual_names)}")
+    for name in build_bundle.FILES:
+        with open(os.path.join(BUNDLE_DIR, name), "rb") as fh:
+            digest = hashlib.sha256(fh.read()).hexdigest()
+        if manifest.get("files", {}).get(name) != digest:
+            fail(f"bundle.json hash mismatch for {name}")
+    if manifest.get("origin") != "own" or manifest.get("id") != "twg_v1":
+        fail("bundle.json must declare origin=own and id=twg_v1")
+    w = bundle["world.json"]
+    mw = manifest.get("world", {})
+    for k in ("min_y", "height", "logical_height", "terrain_max_y", "peak_heightmap", "build_top_y"):
+        if mw.get(k) != w.get(k):
+            fail(f"bundle.json world.{k} != world.json")
+
+    # 2. verifyNoForeignData
+    with open(os.path.join(ROOT, "tools", "foreign_hashes.json"), "r", encoding="utf-8") as fh:
+        foreign = set(json.load(fh)["files"])
+    for base in (BUNDLE_DIR, SPEC_DIR):
+        for name in sorted(os.listdir(base)):
+            path = os.path.join(base, name)
+            if not os.path.isfile(path):
+                continue
+            with open(path, "rb") as fh:
+                raw = fh.read()
+            if hashlib.sha256(raw).hexdigest() in foreign:
+                fail(f"verifyNoForeignData: {path} is byte-identical to a reference pack file")
+            text = raw.decode("utf-8", errors="replace").lower()
+            for bad in FORBIDDEN_NAMES:
+                if bad in text:
+                    fail(f"verifyNoForeignData: {path} mentions forbidden reference name {bad!r}")
+
+
+def main() -> int:
+    world = json.load(open(os.path.join(BUNDLE_DIR, "world.json"), encoding="utf-8"))
+    noises = json.load(open(os.path.join(BUNDLE_DIR, "noise.json"), encoding="utf-8"))["noises"]
+    climate = json.load(open(os.path.join(BUNDLE_DIR, "climate.json"), encoding="utf-8"))
+    terrain = json.load(open(os.path.join(BUNDLE_DIR, "terrain.json"), encoding="utf-8"))
+    biomes = json.load(open(os.path.join(BUNDLE_DIR, "biomes.json"), encoding="utf-8"))
+    surface = json.load(open(os.path.join(BUNDLE_DIR, "surface.json"), encoding="utf-8"))
+    json.load(open(os.path.join(BUNDLE_DIR, "features.json"), encoding="utf-8"))
+    json.load(open(os.path.join(BUNDLE_DIR, "structures.json"), encoding="utf-8"))
+
+    validate_world(world)
+
+    # climate vars (evaluated in eval_order; must list every var exactly once)
+    for section_name, section in (("climate", climate), ("terrain", terrain)):
+        order = section.get("eval_order")
+        if not isinstance(order, list) or sorted(order) != sorted(section["vars"].keys()) or len(set(order)) != len(order):
+            fail(f"{section_name}.eval_order must list every var exactly once")
+            order = list(section["vars"].keys())
+    climate_ctx: set[str] = set()
+    for name in climate["eval_order"]:
+        validate_expr(climate["vars"][name], climate_ctx, f"climate.vars.{name}")
+        climate_ctx.add(name)
+    # terrain vars may use climate vars + earlier terrain vars + y
+    terrain_ctx = set(climate_ctx) | {"y"}
+    for name in terrain["eval_order"]:
+        validate_expr(terrain["vars"][name], terrain_ctx, f"terrain.vars.{name}")
+        terrain_ctx.add(name)
+    validate_expr(terrain["density"], terrain_ctx, "terrain.density", allow_y=True)
+
+    refs: set[str] = set()
+
+    def collect(node):
+        if isinstance(node, dict):
+            if node.get("op") == "noise":
+                refs.add(node.get("noise"))
+            for v in node.values():
+                collect(v)
+        elif isinstance(node, list):
+            for v in node:
+                collect(v)
+
+    collect(climate)
+    collect(terrain)
+    validate_noise(noises, refs)
+    validate_biomes(biomes, surface)
+
+    bundle = load_bundle()
+    validate_bundle_files(bundle)
+
+    # spec must be canonical and in sync with the bundle
+    expected = build_bundle.build()
+    for name, data in expected.items():
+        path = os.path.join(BUNDLE_DIR, name)
+        if not os.path.exists(path):
+            fail(f"missing bundle file {name}")
+        elif open(path, "rb").read() != data:
+            fail(f"bundle file {name} is stale; run python3 tools/build_bundle.py")
+
+    if failures:
+        print(f"validate_bundle: {len(failures)} failure(s)")
+        for f in failures:
+            print(" -", f)
+        return 1
+    print(
+        "validate_bundle: OK — %d noises, %d biomes, height %d (blocks %d..%d), "
+        "terrain_max_y %d, peak_heightmap %d"
+        % (len(noises), len(biomes["biomes"]), world["height"], world["min_y"], world["build_top_y"], world["terrain_max_y"], world["peak_heightmap"])
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

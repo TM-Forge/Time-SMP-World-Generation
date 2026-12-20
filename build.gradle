@@ -48,6 +48,22 @@ dependencies {
 
 test {
 	useJUnitPlatform()
+	testLogging {
+		events "passed", "skipped", "failed"
+		exceptionFormat "full"
+	}
+}
+
+// M1 data gate: validates spec/v1 + the generated bundle, manifest hashes,
+// world height locks and proves no file/name comes from the reference pack.
+tasks.register('verifyBundle', Exec) {
+	group = 'verification'
+	description = 'Validate the twg_v1 spec bundle (hashes, references, height locks, own data)'
+	commandLine 'python3', 'tools/validate_bundle.py'
+}
+
+tasks.named('check') {
+	dependsOn 'verifyBundle'
 }
 
 processResources {
