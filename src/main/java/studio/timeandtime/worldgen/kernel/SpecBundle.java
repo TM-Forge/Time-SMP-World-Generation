@@ -33,6 +33,7 @@ public final class SpecBundle {
 
     private final String id;
     private final String namespace;
+    private final String manifestSha256;
     private final JsonObject manifest;
     private final JsonObject world;
     private final JsonObject noise;
@@ -46,6 +47,7 @@ public final class SpecBundle {
     private SpecBundle(
         String id,
         String namespace,
+        String manifestSha256,
         JsonObject manifest,
         JsonObject world,
         JsonObject noise,
@@ -58,6 +60,7 @@ public final class SpecBundle {
     ) {
         this.id = id;
         this.namespace = namespace;
+        this.manifestSha256 = manifestSha256;
         this.manifest = manifest;
         this.world = world;
         this.noise = noise;
@@ -76,7 +79,9 @@ public final class SpecBundle {
 
     public static SpecBundle load(String resourcePrefix, String expectedId) {
         String base = resourcePrefix.endsWith("/") ? resourcePrefix : resourcePrefix + "/";
-        JsonObject manifest = parseObject(readText(base + "bundle.json"), base + "bundle.json");
+        String manifestText = readText(base + "bundle.json");
+        String manifestSha256 = sha256Hex(manifestText.getBytes(StandardCharsets.UTF_8));
+        JsonObject manifest = parseObject(manifestText, base + "bundle.json");
 
         String id = manifest.get("id").getAsString();
         if (!id.equals(expectedId)) {
@@ -112,6 +117,7 @@ public final class SpecBundle {
         SpecBundle bundle = new SpecBundle(
             id,
             namespace,
+            manifestSha256,
             manifest,
             parsed[0],
             parsed[1],
@@ -178,6 +184,11 @@ public final class SpecBundle {
 
     public String namespace() {
         return namespace;
+    }
+
+    /** SHA-256 of the raw {@code bundle.json} bytes as shipped in the jar. */
+    public String manifestSha256() {
+        return manifestSha256;
     }
 
     public JsonObject manifest() {

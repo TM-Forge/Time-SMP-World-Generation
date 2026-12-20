@@ -7,7 +7,7 @@ out/
 .vscode/
 *.log
 *.class
-config/
+/config/
 *.corrupt-*
 logs/
 freebuff-chat-*.md

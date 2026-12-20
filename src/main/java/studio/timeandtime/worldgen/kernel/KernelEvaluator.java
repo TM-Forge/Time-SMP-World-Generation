@@ -24,7 +24,12 @@ public final class KernelEvaluator {
     private final Map<String, NoiseSampler> noises;
     private final JsonObject climateVars;
     private final JsonObject terrainVars;
-    private final JsonElement densityExpr;
+    private final JsonElement densityNode;
+    private final Map<String, Expr> climateExprs;
+    private final Map<String, Expr> terrainExprs;
+    private final Expr densityExpr;
+    private final Map<String, Integer> slots;
+    private final int ySlot;
     private final JsonArray biomeEntries;
     private final Map<String, JsonObject> surfaceByBiome;
     private final double seaLevel;
@@ -37,7 +42,7 @@ public final class KernelEvaluator {
         this.terrainOrder = SpecBundle.evalOrder(spec.terrain(), "terrain");
         this.climateVars = SpecBundle.vars(spec.climate());
         this.terrainVars = SpecBundle.vars(spec.terrain());
-        this.densityExpr = spec.terrain().get("density");
+        this.densityNode = spec.terrain().get("density");
         this.biomeEntries = spec.biomes().getAsJsonArray("biomes");
         this.seaLevel = spec.seaLevel();
         this.terrainMaxY = spec.terrainMaxY();
@@ -66,9 +71,39 @@ public final class KernelEvaluator {
             }
         }
         this.surfaceByBiome = Collections.unmodifiableMap(surfaceMap);
+
+        Map<String, Integer> slotMap = new LinkedHashMap<>();
+        for (String name : climateOrder) {
+            slotMap.putIfAbsent(name, slotMap.size());
+        }
+        for (String name : terrainOrder) {
+            slotMap.putIfAbsent(name, slotMap.size());
+        }
+        this.ySlot = slotMap.computeIfAbsent("y", k -> slotMap.size());
+        slotMap.putIfAbsent("biome", slotMap.size());
+        this.slots = Collections.unmodifiableMap(slotMap);
+
+        Map<String, Expr> compiledClimate = new LinkedHashMap<>();
+        for (String name : climateOrder) {
+            compiledClimate.put(name, compile(climateVars.get(name)));
+        }
+        this.climateExprs = Collections.unmodifiableMap(compiledClimate);
+        Map<String, Expr> compiledTerrain = new LinkedHashMap<>();
+        for (String name : terrainOrder) {
+            compiledTerrain.put(name, compile(terrainVars.get(name)));
+        }
+        this.terrainExprs = Collections.unmodifiableMap(compiledTerrain);
+        this.densityExpr = compile(densityNode);
     }
 
-    public record Column(double x, double z, Map<String, Double> ctx, int height, String biome) {
+    public record Column(
+        double x,
+        double z,
+        Map<String, Double> ctx,
+        int height,
+        String biome,
+        double[] env
+    ) {
     }
 
     public long seed() {
@@ -77,6 +112,149 @@ public final class KernelEvaluator {
 
     public SpecBundle spec() {
         return spec;
+    }
+
+    // --- compiled expression evaluator --------------------------------------
+
+    /** A spec expression compiled once at bundle load into a closure tree. */
+    private interface Expr {
+        double eval(double[] env, double x, double y, double z);
+    }
+
+    private int slot(String name) {
+        Integer slot = slots.get(name);
+        if (slot == null) {
+            throw new IllegalStateException("unknown var " + name + " in bundle " + spec.id());
+        }
+        return slot;
+    }
+
+    private Expr compile(JsonElement node) {
+        if (node instanceof JsonPrimitive primitive && primitive.isNumber()) {
+            double value = primitive.getAsDouble();
+            return (env, x, y, z) -> value;
+        }
+        if (!node.isJsonObject()) {
+            throw new IllegalArgumentException("expression node must be an object or number");
+        }
+        JsonObject obj = node.getAsJsonObject();
+        String op = obj.get("op").getAsString();
+        switch (op) {
+            case "const": {
+                double value = obj.get("value").getAsDouble();
+                return (env, x, y, z) -> value;
+            }
+            case "var": {
+                int slot = slot(obj.get("name").getAsString());
+                return (env, x, y, z) -> env[slot];
+            }
+            case "y":
+                return (env, x, y, z) -> y;
+            case "noise": {
+                String name = obj.get("noise").getAsString();
+                NoiseSampler noise = noises.get(name);
+                if (noise == null) {
+                    throw new IllegalStateException("unknown noise " + name);
+                }
+                double xs = obj.has("xz_scale") ? obj.get("xz_scale").getAsDouble() : 1.0;
+                double ys = obj.has("y_scale") ? obj.get("y_scale").getAsDouble() : 0.0;
+                double ox = obj.has("offset_x") ? obj.get("offset_x").getAsDouble() : 0.0;
+                double oz = obj.has("offset_z") ? obj.get("offset_z").getAsDouble() : 0.0;
+                if (ys == 0.0) {
+                    return (env, x, y, z) -> noise.sample2(x * xs + ox, z * xs + oz);
+                }
+                return (env, x, y, z) -> noise.sample3(x * xs + ox, y * ys, z * xs + oz);
+            }
+            case "add": {
+                Expr a = compile(obj.get("a"));
+                Expr b = compile(obj.get("b"));
+                return (env, x, y, z) -> a.eval(env, x, y, z) + b.eval(env, x, y, z);
+            }
+            case "sub": {
+                Expr a = compile(obj.get("a"));
+                Expr b = compile(obj.get("b"));
+                return (env, x, y, z) -> a.eval(env, x, y, z) - b.eval(env, x, y, z);
+            }
+            case "mul": {
+                Expr a = compile(obj.get("a"));
+                Expr b = compile(obj.get("b"));
+                return (env, x, y, z) -> a.eval(env, x, y, z) * b.eval(env, x, y, z);
+            }
+            case "min": {
+                Expr a = compile(obj.get("a"));
+                Expr b = compile(obj.get("b"));
+                return (env, x, y, z) -> {
+                    double av = a.eval(env, x, y, z);
+                    double bv = b.eval(env, x, y, z);
+                    return av <= bv ? av : bv;
+                };
+            }
+            case "max": {
+                Expr a = compile(obj.get("a"));
+                Expr b = compile(obj.get("b"));
+                return (env, x, y, z) -> {
+                    double av = a.eval(env, x, y, z);
+                    double bv = b.eval(env, x, y, z);
+                    return av >= bv ? av : bv;
+                };
+            }
+            case "abs": {
+                Expr a = compile(obj.get("a"));
+                return (env, x, y, z) -> Math.abs(a.eval(env, x, y, z));
+            }
+            case "neg": {
+                Expr a = compile(obj.get("a"));
+                return (env, x, y, z) -> -a.eval(env, x, y, z);
+            }
+            case "clamp": {
+                Expr a = compile(obj.get("a"));
+                double lo = obj.get("min").getAsDouble();
+                double hi = obj.get("max").getAsDouble();
+                return (env, x, y, z) -> KernelMath.clamp(a.eval(env, x, y, z), lo, hi);
+            }
+            case "mix": {
+                Expr a = compile(obj.get("a"));
+                Expr b = compile(obj.get("b"));
+                Expr t = compile(obj.get("t"));
+                return (env, x, y, z) -> {
+                    double av = a.eval(env, x, y, z);
+                    double bv = b.eval(env, x, y, z);
+                    double tv = KernelMath.clamp(t.eval(env, x, y, z), 0.0, 1.0);
+                    return av + (bv - av) * tv;
+                };
+            }
+            case "spline": {
+                Expr input = compile(obj.get("input"));
+                JsonArray pts = obj.getAsJsonArray("points");
+                int n = pts.size();
+                double[] ats = new double[n];
+                Expr[] values = new Expr[n];
+                for (int i = 0; i < n; i++) {
+                    JsonObject point = pts.get(i).getAsJsonObject();
+                    ats[i] = point.get("at").getAsDouble();
+                    values[i] = compile(point.get("value"));
+                }
+                return (env, x, y, z) -> {
+                    double inp = input.eval(env, x, y, z);
+                    if (inp <= ats[0]) {
+                        return values[0].eval(env, x, y, z);
+                    }
+                    if (inp >= ats[n - 1]) {
+                        return values[n - 1].eval(env, x, y, z);
+                    }
+                    int i = 0;
+                    while (i < n - 2 && inp > ats[i + 1]) {
+                        i++;
+                    }
+                    double t = (inp - ats[i]) / (ats[i + 1] - ats[i]);
+                    double v0 = values[i].eval(env, x, y, z);
+                    double v1 = values[i + 1].eval(env, x, y, z);
+                    return v0 + t * (v1 - v0);
+                };
+            }
+            default:
+                throw new IllegalArgumentException("unknown op " + op);
+        }
     }
 
     // --- expression evaluator ------------------------------------------------
@@ -190,19 +368,26 @@ public final class KernelEvaluator {
     // --- column evaluation ---------------------------------------------------
 
     public Column column(double x, double z) {
+        double[] env = new double[slots.size()];
         Map<String, Double> ctx = new LinkedHashMap<>();
         for (String name : climateOrder) {
-            ctx.put(name, eval(climateVars.get(name), ctx, x, 0.0, z));
+            double value = climateExprs.get(name).eval(env, x, 0.0, z);
+            env[slot(name)] = value;
+            ctx.put(name, value);
         }
+        env[ySlot] = 0.0;
         ctx.put("y", 0.0);
         for (String name : terrainOrder) {
-            ctx.put(name, eval(terrainVars.get(name), ctx, x, 0.0, z));
+            double value = terrainExprs.get(name).eval(env, x, 0.0, z);
+            env[slot(name)] = value;
+            ctx.put(name, value);
         }
         String biome = pickBiome(ctx);
+        env[slot("biome")] = 0.0;
         ctx.put("biome", 0.0);
         int top = (int) Math.floor(ctx.get("height"));
-        top = Math.max(-64, Math.min(terrainMaxY, top));
-        return new Column(x, z, Collections.unmodifiableMap(ctx), top, biome);
+        top = Math.max(spec.minY(), Math.min(terrainMaxY, top));
+        return new Column(x, z, Collections.unmodifiableMap(ctx), top, biome, env);
     }
 
     public String pickBiome(Map<String, Double> ctx) {
@@ -227,49 +412,73 @@ public final class KernelEvaluator {
     }
 
     public double density(double x, double y, double z, Map<String, Double> ctx) {
-        return eval(densityExpr, ctx, x, y, z);
+        return eval(densityNode, ctx, x, y, z);
     }
 
     public double density(Column col, double y) {
-        return density(col.x(), y, col.z(), col.ctx());
+        col.env()[ySlot] = y;
+        return densityExpr.eval(col.env(), col.x(), y, col.z());
     }
 
-    /** Returns the surface block id at {@code depth} below the column top, or null for default stone. */
-    public String surfaceBlock(Column col, int depth) {
+    /**
+     * Per-column surface rule resolved once: top block, filler block and the
+     * filler depth, plus the underwater override used by shallow/deep water.
+     */
+    public record SurfaceProfile(
+        String top,
+        String filler,
+        int fillerDepth,
+        String underwater,
+        int underwaterDepth
+    ) {
+        /** Block id at {@code depth} below the terrain top; {@code null} means stone. */
+        public String blockAt(int depth) {
+            if (underwater != null && depth < underwaterDepth) {
+                return underwater;
+            }
+            if (depth == 0) {
+                return top;
+            }
+            if (depth < fillerDepth) {
+                return filler;
+            }
+            return null;
+        }
+    }
+
+    public SurfaceProfile surfaceProfile(Column col) {
         JsonObject rules = spec.surface();
-        String biome = col.biome();
         int sea = (int) seaLevel;
         int top = col.height();
-        String shortName = biome.contains(":") ? biome.substring(biome.indexOf(':') + 1) : biome;
-
-        if (top < sea - 1 && depth <= 2) {
+        String underwater = null;
+        int underwaterDepth = 0;
+        if (top < sea - 1) {
             JsonObject under = rules.getAsJsonObject("underwater");
             String key = top >= sea - 6 ? "shallow" : "deep";
-            if (under != null && under.has(key)) {
-                return under.get(key).getAsString();
-            }
-            return "minecraft:gravel";
+            underwater = under != null && under.has(key) ? under.get(key).getAsString() : "minecraft:gravel";
+            underwaterDepth = 3;
         }
 
+        String shortName = col.biome().contains(":") ? col.biome().substring(col.biome().indexOf(':') + 1) : col.biome();
         JsonObject rule = surfaceByBiome.get(shortName);
         if (rule == null) {
-            rule = surfaceByBiome.get(biome);
+            rule = surfaceByBiome.get(col.biome());
         }
         if (rule == null) {
             rule = rules.getAsJsonObject("default");
         }
-
+        String topId = rule.get("top").getAsString();
         int snow = rules.has("snow_above_y") ? rules.get("snow_above_y").getAsInt() : 999999;
-        if (top >= snow && depth == 0) {
-            return rule.has("top_snow") ? rule.get("top_snow").getAsString() : rule.get("top").getAsString();
+        if (top >= snow && rule.has("top_snow")) {
+            topId = rule.get("top_snow").getAsString();
         }
-        if (depth == 0) {
-            return rule.get("top").getAsString();
-        }
-        int defaultDepth = rules.getAsJsonObject("default").get("depth").getAsInt();
-        if (depth < defaultDepth) {
-            return rule.get("filler").getAsString();
-        }
-        return null;
+        String filler = rule.get("filler").getAsString();
+        int fillerDepth = rules.getAsJsonObject("default").get("depth").getAsInt();
+        return new SurfaceProfile(topId, filler, fillerDepth, underwater, underwaterDepth);
+    }
+
+    /** Returns the surface block id at {@code depth} below the column top, or null for default stone. */
+    public String surfaceBlock(Column col, int depth) {
+        return surfaceProfile(col).blockAt(depth);
     }
 }

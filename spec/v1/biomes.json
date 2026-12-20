@@ -10,7 +10,8 @@
         "erosion": -1.0,
         "ridges": 1.0
       },
-      "offset": 0.02
+      "offset": 0.02,
+      "render": "twg_v1:summit"
     },
     {
       "biome": "twg_v1:peaks",
@@ -22,7 +23,8 @@
         "erosion": -0.85,
         "ridges": 0.6
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:peaks"
     },
     {
       "biome": "twg_v1:highlands",
@@ -34,7 +36,8 @@
         "erosion": -0.2,
         "ridges": 0.0
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:highlands"
     },
     {
       "biome": "twg_v1:frost_ridge",
@@ -46,7 +49,8 @@
         "erosion": 0.1,
         "ridges": 0.0
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:frost_ridge"
     },
     {
       "biome": "twg_v1:lush_basin",
@@ -58,7 +62,8 @@
         "erosion": 0.5,
         "ridges": 0.0
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:lush_basin"
     },
     {
       "biome": "twg_v1:ash_flats",
@@ -70,7 +75,8 @@
         "erosion": 0.2,
         "ridges": 0.0
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:ash_flats"
     },
     {
       "biome": "minecraft:plains",
@@ -82,7 +88,8 @@
         "erosion": 0.4,
         "ridges": -0.2
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:plains"
     },
     {
       "biome": "minecraft:forest",
@@ -94,7 +101,8 @@
         "erosion": 0.2,
         "ridges": -0.2
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:forest"
     },
     {
       "biome": "minecraft:taiga",
@@ -106,7 +114,8 @@
         "erosion": 0.2,
         "ridges": -0.1
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:taiga"
     },
     {
       "biome": "minecraft:desert",
@@ -118,7 +127,8 @@
         "erosion": 0.3,
         "ridges": -0.3
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:desert"
     },
     {
       "biome": "minecraft:savanna",
@@ -130,7 +140,8 @@
         "erosion": 0.2,
         "ridges": -0.3
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:savanna"
     },
     {
       "biome": "minecraft:snowy_plains",
@@ -142,7 +153,8 @@
         "erosion": 0.4,
         "ridges": -0.3
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:snowy_plains"
     },
     {
       "biome": "minecraft:jungle",
@@ -154,7 +166,8 @@
         "erosion": 0.3,
         "ridges": -0.2
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:jungle"
     },
     {
       "biome": "minecraft:swamp",
@@ -166,7 +179,8 @@
         "erosion": 0.5,
         "ridges": -0.4
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:swamp"
     },
     {
       "biome": "minecraft:beach",
@@ -178,7 +192,8 @@
         "erosion": 0.5,
         "ridges": -0.2
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:beach"
     },
     {
       "biome": "minecraft:ocean",
@@ -190,7 +205,8 @@
         "erosion": 0.3,
         "ridges": -0.2
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:ocean"
     },
     {
       "biome": "minecraft:deep_ocean",
@@ -202,7 +218,8 @@
         "erosion": 0.4,
         "ridges": -0.2
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:deep_ocean"
     },
     {
       "biome": "minecraft:deep_frozen_ocean",
@@ -214,7 +231,8 @@
         "erosion": 0.4,
         "ridges": -0.2
       },
-      "offset": 0.0
+      "offset": 0.0,
+      "render": "twg_v1:deep_frozen_ocean"
     }
   ],
   "own_biome_defaults": {
@@ -225,7 +243,8 @@
       "sky_color": 8421631,
       "fog_color": 12638463,
       "water_color": 4159204,
-      "water_fog_color": 329011
+      "water_fog_color": 329011,
+      "spawn_profile": "mountain"
     },
     "peaks": {
       "precipitation": true,
@@ -234,7 +253,8 @@
       "sky_color": 8233983,
       "fog_color": 12638463,
       "water_color": 4159204,
-      "water_fog_color": 329011
+      "water_fog_color": 329011,
+      "spawn_profile": "mountain"
     },
     "highlands": {
       "precipitation": true,
@@ -243,7 +263,8 @@
       "sky_color": 7907327,
       "fog_color": 12638463,
       "water_color": 4159204,
-      "water_fog_color": 329011
+      "water_fog_color": 329011,
+      "spawn_profile": "mountain"
     },
     "frost_ridge": {
       "precipitation": true,
@@ -252,7 +273,8 @@
       "sky_color": 8364543,
       "fog_color": 12638463,
       "water_color": 4020182,
-      "water_fog_color": 329011
+      "water_fog_color": 329011,
+      "spawn_profile": "cold"
     },
     "lush_basin": {
       "precipitation": true,
@@ -261,7 +283,8 @@
       "sky_color": 8103167,
       "fog_color": 12638463,
       "water_color": 4159204,
-      "water_fog_color": 329011
+      "water_fog_color": 329011,
+      "spawn_profile": "temperate"
     },
     "ash_flats": {
       "precipitation": false,
@@ -270,7 +293,530 @@
       "sky_color": 7829606,
       "fog_color": 12638463,
       "water_color": 4159204,
-      "water_fog_color": 329011
+      "water_fog_color": 329011,
+      "spawn_profile": "desert"
+    },
+    "plains": {
+      "precipitation": true,
+      "temperature": 0.6,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "temperate"
+    },
+    "forest": {
+      "precipitation": true,
+      "temperature": 0.6,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "temperate"
+    },
+    "taiga": {
+      "precipitation": true,
+      "temperature": 0.6,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "cold"
+    },
+    "desert": {
+      "precipitation": true,
+      "temperature": 2.0,
+      "downfall": 0.0,
+      "sky_color": 7254527,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "desert"
+    },
+    "savanna": {
+      "precipitation": true,
+      "temperature": 0.6,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "temperate"
+    },
+    "snowy_plains": {
+      "precipitation": true,
+      "temperature": -0.5,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "cold"
+    },
+    "jungle": {
+      "precipitation": true,
+      "temperature": 0.95,
+      "downfall": 0.9,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "tropical"
+    },
+    "swamp": {
+      "precipitation": true,
+      "temperature": 0.8,
+      "downfall": 0.9,
+      "sky_color": 6388580,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "swamp"
+    },
+    "beach": {
+      "precipitation": true,
+      "temperature": 0.6,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "ocean"
+    },
+    "ocean": {
+      "precipitation": true,
+      "temperature": 0.3,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "ocean"
+    },
+    "deep_ocean": {
+      "precipitation": true,
+      "temperature": 0.3,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "ocean"
+    },
+    "deep_frozen_ocean": {
+      "precipitation": true,
+      "temperature": -0.5,
+      "downfall": 0.8,
+      "sky_color": 8103167,
+      "fog_color": 12638463,
+      "water_color": 4159204,
+      "water_fog_color": 329011,
+      "spawn_profile": "ocean"
+    }
+  },
+  "spawn_profiles": {
+    "temperate": {
+      "ambient": [
+        [
+          "minecraft:bat",
+          6,
+          10
+        ]
+      ],
+      "creature": [
+        [
+          "minecraft:sheep",
+          3,
+          12
+        ],
+        [
+          "minecraft:cow",
+          3,
+          8
+        ],
+        [
+          "minecraft:pig",
+          2,
+          8
+        ],
+        [
+          "minecraft:chicken",
+          3,
+          10
+        ],
+        [
+          "minecraft:horse",
+          2,
+          4
+        ]
+      ],
+      "monster": [
+        [
+          "minecraft:zombie",
+          3,
+          95
+        ],
+        [
+          "minecraft:skeleton",
+          3,
+          95
+        ],
+        [
+          "minecraft:spider",
+          3,
+          100
+        ],
+        [
+          "minecraft:creeper",
+          2,
+          90
+        ],
+        [
+          "minecraft:enderman",
+          1,
+          10
+        ],
+        [
+          "minecraft:slime",
+          2,
+          80
+        ]
+      ]
+    },
+    "cold": {
+      "ambient": [
+        [
+          "minecraft:bat",
+          5,
+          10
+        ]
+      ],
+      "creature": [
+        [
+          "minecraft:rabbit",
+          2,
+          10
+        ],
+        [
+          "minecraft:polar_bear",
+          1,
+          2
+        ],
+        [
+          "minecraft:wolf",
+          2,
+          6
+        ]
+      ],
+      "monster": [
+        [
+          "minecraft:zombie",
+          3,
+          90
+        ],
+        [
+          "minecraft:skeleton",
+          3,
+          95
+        ],
+        [
+          "minecraft:spider",
+          3,
+          90
+        ],
+        [
+          "minecraft:creeper",
+          2,
+          80
+        ],
+        [
+          "minecraft:stray",
+          2,
+          30
+        ]
+      ]
+    },
+    "desert": {
+      "ambient": [
+        [
+          "minecraft:bat",
+          4,
+          10
+        ]
+      ],
+      "creature": [
+        [
+          "minecraft:rabbit",
+          3,
+          10
+        ],
+        [
+          "minecraft:camel",
+          1,
+          4
+        ]
+      ],
+      "monster": [
+        [
+          "minecraft:zombie",
+          3,
+          90
+        ],
+        [
+          "minecraft:husk",
+          2,
+          40
+        ],
+        [
+          "minecraft:skeleton",
+          2,
+          80
+        ],
+        [
+          "minecraft:spider",
+          3,
+          95
+        ],
+        [
+          "minecraft:creeper",
+          1,
+          80
+        ]
+      ]
+    },
+    "swamp": {
+      "ambient": [
+        [
+          "minecraft:bat",
+          5,
+          10
+        ]
+      ],
+      "creature": [
+        [
+          "minecraft:frog",
+          2,
+          10
+        ],
+        [
+          "minecraft:cow",
+          2,
+          6
+        ],
+        [
+          "minecraft:chicken",
+          2,
+          8
+        ]
+      ],
+      "water_creature": [
+        [
+          "minecraft:tropical_fish",
+          6,
+          30
+        ]
+      ],
+      "monster": [
+        [
+          "minecraft:zombie",
+          2,
+          90
+        ],
+        [
+          "minecraft:witches",
+          1,
+          6
+        ],
+        [
+          "minecraft:slime",
+          3,
+          100
+        ],
+        [
+          "minecraft:spider",
+          2,
+          90
+        ],
+        [
+          "minecraft:creeper",
+          1,
+          70
+        ]
+      ]
+    },
+    "ocean": {
+      "ambient": [
+        [
+          "minecraft:bat",
+          4,
+          10
+        ]
+      ],
+      "water_creature": [
+        [
+          "minecraft:cod",
+          4,
+          20
+        ],
+        [
+          "minecraft:salmon",
+          3,
+          12
+        ],
+        [
+          "minecraft:dolphin",
+          2,
+          4
+        ]
+      ],
+      "water_ambient": [
+        [
+          "minecraft:cod",
+          4,
+          12
+        ],
+        [
+          "minecraft:tropical_fish",
+          4,
+          10
+        ]
+      ],
+      "monster": [
+        [
+          "minecraft:drowned",
+          2,
+          30
+        ],
+        [
+          "minecraft:zombie",
+          2,
+          60
+        ],
+        [
+          "minecraft:skeleton",
+          2,
+          60
+        ],
+        [
+          "minecraft:spider",
+          2,
+          70
+        ],
+        [
+          "minecraft:creeper",
+          1,
+          60
+        ]
+      ]
+    },
+    "tropical": {
+      "ambient": [
+        [
+          "minecraft:bat",
+          6,
+          10
+        ]
+      ],
+      "creature": [
+        [
+          "minecraft:parrot",
+          2,
+          12
+        ],
+        [
+          "minecraft:ocelot",
+          1,
+          5
+        ],
+        [
+          "minecraft:chicken",
+          3,
+          12
+        ],
+        [
+          "minecraft:pig",
+          2,
+          8
+        ]
+      ],
+      "monster": [
+        [
+          "minecraft:zombie",
+          3,
+          90
+        ],
+        [
+          "minecraft:skeleton",
+          2,
+          85
+        ],
+        [
+          "minecraft:spider",
+          3,
+          95
+        ],
+        [
+          "minecraft:creeper",
+          2,
+          85
+        ],
+        [
+          "minecraft:enderman",
+          1,
+          12
+        ]
+      ]
+    },
+    "mountain": {
+      "ambient": [
+        [
+          "minecraft:bat",
+          4,
+          10
+        ]
+      ],
+      "creature": [
+        [
+          "minecraft:goat",
+          3,
+          10
+        ],
+        [
+          "minecraft:sheep",
+          2,
+          8
+        ],
+        [
+          "minecraft:llama",
+          1,
+          3
+        ]
+      ],
+      "monster": [
+        [
+          "minecraft:zombie",
+          2,
+          80
+        ],
+        [
+          "minecraft:skeleton",
+          3,
+          95
+        ],
+        [
+          "minecraft:spider",
+          2,
+          80
+        ],
+        [
+          "minecraft:creeper",
+          1,
+          70
+        ]
+      ]
     }
   }
 }

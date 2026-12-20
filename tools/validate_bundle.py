@@ -173,16 +173,23 @@ def validate_biomes(biomes: dict, surface: dict) -> None:
                 fail(f"biome {bid}: parameter {k} must be in [-1, 1]")
         if e.get("type") not in ("own", "vanilla"):
             fail(f"biome {bid}: type must be 'own' or 'vanilla'")
-        if e.get("type") == "own":
-            ns, short = bid.split(":", 1)
-            defaults = biomes.get("own_biome_defaults", {})
-            if short not in defaults:
-                fail(f"biome {bid}: missing own_biome_defaults[{short}]")
-            else:
-                d = defaults[short]
-                for k in ("precipitation", "temperature", "downfall", "sky_color", "fog_color", "water_color", "water_fog_color"):
-                    if k not in d:
-                        fail(f"own_biome_defaults[{short}]: missing {k}")
+        # every climate entry renders through an own twg_v1 biome: the jar never
+        # ships minecraft: biome data (rule 3) and vanilla biome features would
+        # not be frozen across MC updates.
+        render = e.get("render", bid)
+        if not ID_RE.match(render):
+            fail(f"biome {bid}: render id {render!r} is not a valid namespaced id")
+        if not render.startswith("twg_v1:"):
+            fail(f"biome {bid}: render id must use the twg_v1 namespace, got {render!r}")
+        short = render.split(":", 1)[1]
+        defaults = biomes.get("own_biome_defaults", {})
+        if short not in defaults:
+            fail(f"biome {bid}: missing own_biome_defaults[{short}]")
+        else:
+            d = defaults[short]
+            for k in ("precipitation", "temperature", "downfall", "sky_color", "fog_color", "water_color", "water_fog_color"):
+                if k not in d:
+                    fail(f"own_biome_defaults[{short}]: missing {k}")
         for short in [bid.split(":", 1)[1]]:
             if short in FORBIDDEN_NAMES:
                 fail(f"biome {bid}: forbidden name taken from reference pack")
@@ -309,15 +316,47 @@ def main() -> int:
         elif open(path, "rb").read() != data:
             fail(f"bundle file {name} is stale; run python3 tools/build_bundle.py")
 
+    # own-namespace biome JSONs must be generated from spec and kept in sync
+    expected_biomes = build_bundle.build_biome_files()
+    biome_dir = build_bundle.BIOME_DIR
+    if not os.path.isdir(biome_dir):
+        fail(f"missing generated biome directory {biome_dir}")
+    else:
+        for name, data in expected_biomes.items():
+            path = os.path.join(biome_dir, name)
+            if not os.path.exists(path):
+                fail(f"missing generated biome file {name}")
+            elif open(path, "rb").read() != data:
+                fail(f"biome file {name} is stale; run python3 tools/build_bundle.py")
+        existing = set(os.listdir(biome_dir))
+        for extra in sorted(existing - set(expected_biomes)):
+            fail(f"unexpected generated biome file {extra}")
+    # rule 3: the mod jar must never ship minecraft-namespaced worldgen data
+    data_root = os.path.join(ROOT, "src", "main", "resources", "data")
+    minecraft_dir = os.path.join(data_root, "minecraft")
+    if os.path.isdir(minecraft_dir) and os.listdir(minecraft_dir):
+        fail("rule 3 violation: src/main/resources/data/minecraft must not contain mod-shipped files")
+    if os.path.isdir(data_root):
+        for ns in os.listdir(data_root):
+            if ns == "minecraft":
+                continue
+            for dirpath, _dirs, files in os.walk(os.path.join(data_root, ns)):
+                for fn in files:
+                    if fn.endswith(".json"):
+                        try:
+                            json.load(open(os.path.join(dirpath, fn), encoding="utf-8"))
+                        except Exception as exc:
+                            fail(f"invalid json in {os.path.join(dirpath, fn)}: {exc}")
+
     if failures:
         print(f"validate_bundle: {len(failures)} failure(s)")
         for f in failures:
             print(" -", f)
         return 1
     print(
-        "validate_bundle: OK — %d noises, %d biomes, height %d (blocks %d..%d), "
+        "validate_bundle: OK — %d noises, %d biomes (%d own biome JSONs), height %d (blocks %d..%d), "
         "terrain_max_y %d, peak_heightmap %d"
-        % (len(noises), len(biomes["biomes"]), world["height"], world["min_y"], world["build_top_y"], world["terrain_max_y"], world["peak_heightmap"])
+        % (len(noises), len(biomes["biomes"]), len(expected_biomes), world["height"], world["min_y"], world["build_top_y"], world["terrain_max_y"], world["peak_heightmap"])
     )
     return 0
 

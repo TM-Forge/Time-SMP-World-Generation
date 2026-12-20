@@ -13,6 +13,9 @@
 	"license": "GPL-3.0-or-later",
 	"environment": "server",
 	"entrypoints": {
+		"preLaunch": [
+			"studio.timeandtime.worldgen.boot.TwgPreLaunch"
+		],
 		"main": [
 			"studio.timeandtime.worldgen.TimeWorldGen"
 		]
