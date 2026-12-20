@@ -19,7 +19,7 @@
 2. **Frozen Kernel** — density function 11 ชนิด, noise sampler, การเลือก biome และ surface rule เป็นโค้ดของ `twg` เอง; `adapter/` เป็นจุดเดียวที่แตะ API ของ Minecraft → อัปเดต MC แล้ว chunk ใหม่ต่อกับโลกเดิมได้ไม่มีตะเข็บ
 3. **ไม่ override `minecraft:` worldgen data จากใน jar** — `minecraft:dimension/overworld` อยู่ใน `world_twg/datapacks/twg_pin/` ของโลกเท่านั้น
 4. **โลกใหม่ `world_twg`** — seed สุ่ม (vanilla สุ่มตอนสร้างครั้งแรก), `min_y=-64`, `height=2112` → บล็อกสูงสุด Y 2047 และ heightmap ยอดเขา = **2048**; โลกหลักเดิมไม่ถูกแตะ (pin `legacy`)
-5. **อัปเดต `twg` (bundle ใหม่)** — chunk เดิมไม่แตะ, chunk ใหม่ใช้ bundle ที่ pin ไว้; ถ้าจะย้ายเป็น `twg_v2` ต้องสั่งเอง + frontier snapshot + แถบเบลนด์ 512 บล็อก
+5. **อัปเดต `twg` (bundle ใหม่)** — chunk เดิมไม่แตะ, chunk ใหม่ใช้ bundle ที่ pin ไว้; ถ้าจะย้ายเป็น `twg_v2` ต้องสั่งเอง + frontier snapshot + แถบเบลนด์ 2048 บล็อก
 
 ## โครงสร้าง
 

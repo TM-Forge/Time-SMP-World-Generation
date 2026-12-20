@@ -10,7 +10,7 @@
 > 3. **ยอดเขาสูงสุด 2048** — `min_y = -64`, `height = 2112` → บล็อกสูงสุดที่วางได้คือ **Y 2047** และ heightmap `WORLD_SURFACE` ของยอดเขาสูงสุด = **2048 พอดี** (ข้อ 3)
 > 4. **โลกใหม่:** โฟลเดอร์ชื่อ **`world_twg`**, **seed สุ่ม** (vanilla สุ่มตอนสร้างโลกครั้งแรก, `twg` ไม่แก้ seed), สร้างด้วย `twg_v1` ตั้งแต่ chunk แรก — **ไม่แตะโลกหลักเดิมเลย** (pin `legacy`) (ข้อ 7)
 > 5. **อัปเดต Minecraft แล้วต้องไม่มีรอยขาด** — บังคับใช้ **Frozen Kernel** ตั้งแต่วันแรก: คณิตศาสตร์ภูมิประเทศ/ภูมิอากาศ/พื้นผิวทั้งหมดเป็นโค้ดของ `twg` เอง ไม่พึ่ง `DensityFunction`/`NormalNoise` ของ vanilla (ข้อ 6, 8)
-> 6. **แถบเบลนด์ 512 บล็อก** (ค่าเริ่มต้น) สำหรับการย้าย bundle ในอนาคต — ปรับได้ผ่าน `blendBlocks` / `--blend` (ข้อ 6.3)
+> 6. **แถบเบลนด์ 2048 บล็อก** (ค่าเริ่มต้น) สำหรับการย้าย bundle ในอนาคต — ปรับได้ผ่าน `blendBlocks` / `--blend` (ข้อ 6.5)
 > 7. **แยกขาดจาก `timesmp`** — ไม่มีคำสั่ง/ไฟล์ state/config/หน้าเว็บร่วมกัน (ข้อ 11)
 
 ---
@@ -25,7 +25,7 @@
 | ล็อกโลก | โลกผูกกับ `(seed, bundle)` ผ่าน datapack ในโฟลเดอร์โลก `world_twg/datapacks/twg_pin/` — อัปเดตม็อด/MC แล้ว generator เดิมยังทำงานเหมือนเดิม |
 | โลกที่ใช้ | **โลกใหม่ `world_twg`** seed สุ่ม ความสูง 2112 ยอดถึง 2048 — โลกหลักเดิมไม่ถูกแตะเลย |
 | อัปเดต MC ไม่มีรอยขาดได้อย่างไร | **Frozen Kernel**: DF 11 ชนิด + noise sampler + การเลือก biome + surface rule เป็นโค้ดของ `twg` เอง; ข้อมูลทั้งหมดมาจากสเปกของเราเอง (ไม่ผูก schema vanilla); ชั้น adapter เป็นจุดเดียวที่แตะ API ของ MC; Golden Fixture ต้องตรงทุก MC version ก่อนปล่อย |
-| อัปเดต `twg` (bundle ใหม่) | chunk เดิมไม่แตะ; chunk ใหม่ใช้ bundle ที่ pin; ถ้าจะย้ายเป็น `twg_v2` ต้องสั่งเอง + frontier snapshot + เบลนด์ 512 บล็อก |
+| อัปเดต `twg` (bundle ใหม่) | chunk เดิมไม่แตะ; chunk ใหม่ใช้ bundle ที่ pin; ถ้าจะย้ายเป็น `twg_v2` ต้องสั่งเอง + frontier snapshot + เบลนด์ 2048 บล็อก |
 | ขอบเขต | ม็อดแยก `twg` (mod id `twg`) — `timesmp` ไม่ต้องแก้แม้แต่บรรทัดเดียว |
 
 ---
@@ -302,19 +302,22 @@ world_twg/datapacks/twg_pin/
 - อัปเดต `twg` ที่มี `twg_v2` → โลกเดิมยังใช้ `twg_v1` (spec เก่าอยู่ใน jar ตลอดไป)
 - อัปเดต MC → golden fixture เป็นตัวตัดสิน (ข้อ 5.4); ผ่านแล้วปล่อยได้
 
-### 6.5 การย้าย bundle ในอนาคต (`/twg migrate twg_v2`) + แถบเบลนด์ 512
+### 6.5 การย้าย bundle ในอนาคต (`/twg migrate twg_v2`) + แถบเบลนด์ 2048
 
 ```mermaid
 flowchart LR
     SNAP["Frontier Snapshot<br/>บิตแมป chunk เดิม"] --> DRY["--dry-run<br/>ประเมินเวลา/พื้นที่"]
     DRY --> COMMIT["เขียน frontier (active)<br/>atomic"]
     COMMIT --> SWAP["สลับ twg_pin → twg_v2<br/>tmp+rename"]
-    SWAP --> BLEND["chunk ใหม่ในแถบ 512 บล็อก<br/>ผสม v1↔v2"]
+    SWAP --> BLEND["chunk ใหม่ในแถบ 2048 บล็อก<br/>ผสม v1↔v2"]
     BLEND --> DONE["พ้นแถบ = v2 ล้วน"]
 ```
 
 - `d(x,z)` = ระยะถึง chunk เดิมที่ใกล้สุด (multi-source BFS เฉพาะแถบ ≤ `blend_blocks`)
-- `w = smoothstep(clamp(d / 512, 0, 1))` → `w=0` ติดของเดิม (v1 100%), `w=1` ที่ 512 บล็อก (v2 100%)
+- `w = smoothstep(clamp(d / 2048, 0, 1))` → `w=0` ติดของเดิม (v1 100%), `w=1` ที่ 2048 บล็อก (v2 100%)
+- 2048 บล็อก = **128 chunk** จากขอบเขตเดิม (ค่าเริ่มต้นที่เลือก) — ทางลาดนุ่มกว่า 512 มาก เหมาะกับภูมิประเทศที่มียอดถึง 2048
+- ตารางน้ำหนักตัวอย่าง: `d=256 → w≈0.04` · `d=512 → w≈0.16` · `d=1024 → w=0.50` · `d=1536 → w≈0.84` · `d=2048 → w=1.00`
+- ต้นทุน: เฉพาะ chunk ในแถบ 128 chunk รอบขอบเดิมต้องคำนวณสอง generator (~1.6–2× ของปกติ); นอกแถบไม่โดน; เกิดครั้งเดียวตอน migrate และโลกที่ที่สร้างใหม่ (`world_twg`) ไม่ได้ใช้แถบนี้เลย
 - เบลนด์ใน `kernel`: density ทุก slot + climate parameter (→ biome เปลี่ยนนุ่มเอง) + surface rule ตาม `w`
 - structure ใหม่ของ v2 อนุญาตเฉพาะ `w ≥ 1`; stronghold ring คงของ v1 ในโลกที่ migrate
 - crash-safe: `BlendState` เป็นฟังก์ชันบริสุทธิ์ของ `(snapshot, blend_blocks, coords)` → resume ได้ทันที
@@ -393,7 +396,7 @@ flowchart LR
 |---|---|---|
 | `enabled` | `true` | เปิด/ปิดการจัดการ pin |
 | `defaultBundle` | `latest` | bundle ของโลกใหม่ (`latest`/ระบุชื่อ) |
-| `blendBlocks` | `512` | ความกว้างแถบเบลนด์เริ่มต้น |
+| `blendBlocks` | `2048` | ความกว้างแถบเบลนด์เริ่มต้น (128 chunk) |
 | `frontierMarginChunks` | `2` | ระยะกันชนก่อนเริ่มนับ `d` |
 | `pregenMaxMspt` | `38` | เพดาน MSPT ตอนไม่มีคน |
 | `pregenMinFreeDiskGb` | `40` | หยุด pregen เมื่อดิสก์เหลือน้อย |
@@ -411,7 +414,7 @@ flowchart LR
 | รายการ | เป้าหมาย |
 |---|---|
 | chunk นอกแถบเบลนด์ | 0% overhead (ไม่เข้า hook) |
-| chunk ในแถบเบลนด์ | ≤ 2.2× density cost, แถบ 512 บล็อก |
+| chunk ในแถบเบลนด์ | ≤ 2.2× density cost, แถบ 2048 บล็อก (128 chunk รอบขอบเดิม) |
 | chunk ใหม่ (ความสูง 2112) | ≤ 2.2× เวลาเทียบโลก 384 ที่ตั้งค่าเดียวกัน; วัดใน M3 |
 | MSPT ระหว่าง pregen (ไม่มีคน) | ≤ 38 ms |
 | RAM ต่อ chunk ที่โหลด | ≤ 1.5× ของโลก 384 (section ว่างถูก optimize) |
