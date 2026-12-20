@@ -78,7 +78,12 @@ class Noise:
         self.seed = _u64(seed)
         self.first_octave = first_octave
         self.amplitudes = list(amplitudes)
-        self.amp_sum = sum(abs(a) for a in amplitudes) or 1.0
+        # Explicit sequential accumulation (matches Java): Python's builtin
+        # sum() uses compensated summation since 3.12, which differs by 1 ulp.
+        amp_sum = 0.0
+        for a in amplitudes:
+            amp_sum += abs(a)
+        self.amp_sum = amp_sum if amp_sum != 0.0 else 1.0
 
     def _hash(self, ix: int, iy: int, iz: int) -> int:
         h = self.seed
