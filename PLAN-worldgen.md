@@ -1,14 +1,15 @@
-# แผนงาน: Time WorldGen (`twg`) — world generation Minecraft 26.3 (ข้อมูลของเราเอง, ยอดเขา 2048, ใช้กับโลกหลักเดิม)
+# แผนงาน: Time WorldGen (`twg`) — world generation Minecraft 26.3 (ข้อมูลของเราเอง, ยอดเขา 2048, เปิดโลกใหม่)
 
-> **สถานะ:** ร่างแผน v2 ตามข้อตัดสินใจล่าสุด — โครงตั้งต้น (M0) อยู่ที่ [`worldgen/`](worldgen/) บน branch นี้แล้ว
+> **สถานะ:** ร่างแผน v3 ตามข้อตัดสินใจล่าสุด — โครงตั้งต้น (M0) อยู่ที่รากของ branch นี้แล้ว
 > **สภาพแวดล้อม:** Minecraft 26.3 (Fabric Loader 0.20.1, Loom 1.19-SNAPSHOT, Fabric API 0.165.2+26.3, Java 25)
-> **บิลด์:** GitHub Actions เท่านั้น (`.github/workflows/worldgen.yml`)
+> **บิลด์:** GitHub Actions เท่านั้น (`.github/workflows/build.yml`)
 >
 > **ข้อตัดสินใจที่ล็อกแล้ว**
-> 1. datapack `JJThunder_To_The_Max_26.2_v0.9.0` ใช้เป็น **แบบอย่างเชิงโครงสร้างเท่านั้น** — **ไม่คัดลอกไฟล์หรือค่าตัวเลขใด ๆ** ทั้งหมดเป็นข้อมูลที่เราสร้างเอง (ข้อ 2)
-> 2. **ยอดเขาสูงสุด 2048** — ออกแบบความสูงโลกเป็น `min_y = -64`, `height = 2112` → บล็อกสูงสุดที่วางได้คือ **Y 2047** (ขอบ 2048) (ข้อ 3)
-> 3. **ใช้กับโลกหลักเดิม** ไม่สร้างโลกใหม่ และ **ไม่เจน chunk เดิมซ้ำ** — โลกเดิมถูก pin สถานะเดิมไว้ก่อน แล้วจึงอัปเกรดความสูง + ย้าย generator แบบควบคุม (ข้อ 7–8)
-> 4. **แยกขาดจาก `timesmp`** — ไม่มีหน้าเว็บ/คำสั่ง/ไฟล์ state ร่วมกัน (ข้อ 11)
+> 1. **branch นี้มีแค่ม็อด `twg`** — ลบทุกอย่างที่เกี่ยวกับ `timesmp` และม็อดอื่นออกหมดแล้ว (ไม่มี `src/` เดิม, `libs/`, `icons/`, `docs`, `setup.sh`, `deploy.sh`, แผนอื่น ฯลฯ)
+> 2. datapack `JJThunder_To_The_Max_26.2_v0.9.0` ใช้เป็น **แบบอย่างเชิงโครงสร้างเท่านั้น** — **ไม่คัดลอกไฟล์หรือค่าตัวเลขใด ๆ** ข้อมูล worldgen ทั้งหมดเป็นของเราที่สร้างจากสเปกเอง (ข้อ 2)
+> 3. **ยอดเขาสูงสุด 2048** — `min_y = -64`, `height = 2112` → บล็อกสูงสุดที่วางได้คือ **Y 2047** (ขอบ 2048) (ข้อ 3)
+> 4. **เปิดโลกใหม่สำหรับ `twg`** (`world_twg`) สร้างด้วย `twg_v1` ตั้งแต่ chunk แรก — **ไม่แตะโลกหลักเดิมเลย** (pin `legacy`, ไม่ migrate, ไม่ height upgrade, ไม่เจน chunk เดิมซ้ำ) (ข้อ 7)
+> 5. **แยกขาดจาก `timesmp`** — ไม่มีคำสั่ง/ไฟล์ state/config/หน้าเว็บร่วมกัน (ข้อ 11)
 
 ---
 
@@ -16,29 +17,29 @@
 
 | ประเด็น | ข้อสรุป |
 |---|---|
-| ข้อมูล worldgen | เขียนสเปกของเราเอง (`worldgen/spec/v1/`) แล้วให้สคริปต์สร้าง JSON ทั้งชุด — ไม่มีไฟล์จาก datapack ต้นแบบอยู่ใน repo หรือใน jar |
+| รีโป/branch | มีเฉพาะโปรเจกต์ `twg` ที่ราก: `build.gradle`, `settings.gradle`, `gradle.properties`, `gradlew`, `src/main/...`, `PLAN-worldgen.md`, `README.md`, `LICENSE`, `.github/workflows/build.yml` |
+| ข้อมูล worldgen | เขียนสเปกของเราเอง (`spec/v1/`) → `tools/build_bundle.py` สร้าง JSON ทั้งชุด → `src/main/resources/data/twg_v1/` — ไม่มีไฟล์จาก datapack ต้นแบบใน repo หรือใน jar |
 | ทำไมไม่ใช้ datapack ตรง ๆ | มัน override ข้อมูล `minecraft:` ทั้งหมด (DF 175, noise 5, noise_settings 1, biome 42, placed_feature 38, structure 5, structure_set 2, dimension 1, dimension_type 1, tag 1) — ชนกับ vanilla/ม็อดอื่น และไม่มีเวอร์ชันกำกับ |
 | ล็อกโลก | โลกผูกกับ `(seed, bundle)` ผ่าน datapack ในโฟลเดอร์โลก `world/datapacks/twg_pin/` — อัปเดตม็อด/MC แล้ว generator เดิมยังทำงานเหมือนเดิม |
-| โลกเดิมไม่ขาด | chunk ที่มีอยู่ไม่ถูกแตะ; chunk ใหม่ของโลกเดิมใช้ generator เดิม 100%; ถ้าจะเปลี่ยน generator ต้องสั่งเองและมี **frontier snapshot + แถบเบลนด์** |
-| อุปสรรคใหญ่ของ "โลกเดิม + ยอดเขา 2048" | ความสูงโลกของโลกเดิม (ปกติ 384) **เปลี่ยนย้อนหลังไม่ได้แบบปลอดภัย** → ต้องมีขั้นตอนอัปเกรดความสูงแบบ offline (M8) พร้อม backup และทดสอบบนสำเนาก่อน |
-| ลำดับที่ปลอดภัย | pin โลกเดิมเป็น `legacy` (ไม่ทำอะไร) → สร้าง/ทดสอบ `twg_v1` บนสำเนาโลก → อัปเกรดความสูง + migrate พร้อมเบลนด์ในหน้าต่างปิดเซิร์ฟเวอร์ → rollback ได้ทุกขั้น |
+| โลกที่ใช้ | **โลกใหม่ `world_twg`** สร้างด้วย `twg_v1` (ความสูง 2112, ยอดถึง 2047) — โลกหลักเดิมไม่ถูกแตะเลย |
+| โลกใหม่ไม่ขาดเมื่ออัปเดต | chunk ที่มีอยู่ไม่ถูกแตะ; chunk ใหม่ใช้ bundle ที่ pin ไว้; ถ้าจะเปลี่ยนเป็น bundle ใหม่ (`twg_v2`) ต้องสั่งเองและมี frontier snapshot + แถบเบลนด์ |
 | กันพลาดข้าม MC | Golden Fixture Test ใน CI (seed/พิกัดตายตัวเทียบ hash) + bundle เก่าแช่แข็งตลอดไป |
-| ขอบเขต | ม็อดแยก `worldgen/` (mod id `twg`) ไม่แตะโค้ด/ไฟล์/หน้าเว็บของ `timesmp` |
+| ขอบเขต | ม็อดแยก `twg` (mod id `twg`) — `timesmp` ไม่ต้องแก้แม้แต่บรรทัดเดียว |
 
 ---
 
 ## 1. ขอบเขตและกติกาพื้นฐาน
 
 **อยู่ในขอบเขต**
-- ม็อด Fabric server-only `twg` (Java 25, MC 26.3) ใน `worldgen/`
+- โปรเจกต์ Fabric server-only `twg` (Java 25, MC 26.3) ที่รากของ branch นี้
 - สเปกข้อมูลของเราเอง + เครื่องมือสร้าง bundle + ตัวตรวจสอบ
-- ระบบ pin โลก, migrate + blend, height upgrade, pregen, คำสั่ง `/twg`, config, golden test, CI
+- ระบบ pin โลก, migrate + blend (สำหรับ bundle ในอนาคต), pregen, คำสั่ง `/twg`, config, golden test, CI
 
 **นอกขอบเขต**
 - client mod / singleplayer
-- การแก้ไข block ที่ผู้เล่นสร้าง หรือ chunk ที่เจนแล้ว (ยกเว้น metadata ความสูงใน M8 ที่ไม่แตะบล็อก)
-- การเชื่อมกับ `timesmp` (ไม่มี HTTP, ไม่มีไฟล์ config ร่วม, ไม่มีคำสั่งร่วม) — "แยกขาด" ตามข้อ 4
-- การแทนที่ `PregenManager` ของ `timesmp` (ของใครของมัน)
+- การแก้ไข block หรือ chunk ที่เจนแล้ว
+- การเชื่อมกับ `timesmp` (ไม่มี HTTP, ไม่มี route, ไม่มีไฟล์ config/state ร่วม, ไม่มีคำสั่งร่วม)
+- การย้าย/แปลงโลกหลักเดิม (ดูภาคผนวกข้อ 8 — เก็บไว้เป็นทางเลือกในอนาคต ไม่ใช่งานของแผนนี้)
 
 **กติกาเหล็ก 8 ข้อ (ใช้ตอนรีวิว PR)**
 1. ห้ามแก้ bundle ที่รีลีสแล้ว (`twg_v1/`, ...) — เปลี่ยน generator = สร้าง bundle ใหม่ + CI ตรวจ sha256
@@ -58,25 +59,25 @@
 
 | เอามา | หมายเหตุ |
 |---|---|
-| โครงชั้นข้อมูล: `density_function` แยกกลุ่ม `determiner/`, `combination/`, `realism/`, `new_surface/`, `caves/`, `biome/` | เป็นวิธีจัดระเบียบที่อ่านง่าย เราจัดกลุ่มใหม่ตามสเปกของเรา |
+| โครงชั้นข้อมูล: `density_function` แยกกลุ่ม `determiner/`, `combination/`, `realism/`, `new_surface/`, `caves/`, `biome/` | วิธีจัดระเบียบที่อ่านง่าย — เราจัดกลุ่มใหม่ตามสเปกของเรา |
 | แนวคิด "climate → factor/jagged/offset → density" | หลักการทั่วไปของ multi-noise worldgen ไม่ใช่ลิขสิทธิ์ของ pack ใด |
 | แนวคิด override มิติ overworld ผ่าน datapack | เราใช้เฉพาะใน `twg_pin` ของโลก |
-| บทเรียนว่า noise/DF ของ vanilla เปลี่ยนได้ | เป็นเหตุผลที่เราต้องมี golden test + namespace แยก |
+| บทเรียนว่า noise/DF ของ vanilla เปลี่ยนได้ | เป็นเหตุผลที่ต้องมี golden test + namespace แยก |
 
 ### 2.2 สิ่งที่ **ไม่** เอามา (ห้ามอยู่ใน repo/jar)
 
 - ไฟล์ JSON ใด ๆ จาก zip ต้นแบบ (ทั้ง 279 ไฟล์)
 - ค่า `firstOctave`/`amplitudes` ของ noise, ค่า spline, ค่า threshold, รายการ biome parameter, รายการ feature/structure ของ pack
-- ชื่อ biome ที่ pack สร้าง (`molten_peaks*`, `sulfur_caves`, `underground*`) — ของเราจะใช้ชื่อชุดใหม่ของตัวเอง
+- ชื่อ biome ที่ pack สร้าง (`molten_peaks*`, `sulfur_caves`, `underground*`) — ของเราใช้ชื่อชุดใหม่ของตัวเอง
 - โลโก้/คำอธิบาย/ข้อความใน `pack.mcmeta`
 
 ### 2.3 วิธีพิสูจน์ว่า "ข้อมูลเอง"
 
-- ทุก noise ใน bundle เป็น `twg_v1:noise/<ชื่อของเรา>` ที่ประกาศค่าเองใน `worldgen/spec/v1/noise.json`
+- ทุก noise ใน bundle เป็น `twg_v1:noise/<ชื่อของเรา>` ที่ประกาศค่าเองใน `spec/v1/noise.json`
 - ค่า climate/spline/height ทั้งหมดมาจากไฟล์สเปกที่เรียงเป็นตารางอ่านได้ (`spec/v1/terrain.json`) ไม่ใช่ค่าที่ลอกจาก pack
-- `worldgen/tools/build_bundle.py` เป็นตัวเดียวที่สร้าง JSON → ผลลัพธ์ deterministic (เรียงคีย์, ทศนิยมคงที่) → `bundle.json` เก็บ sha256 ต่อไฟล์
-- CI task `verifyNoForeignData` สแกนว่า bundle ไม่มี hash ตรงกับไฟล์ใน zip ต้นแบบ (เก็บเฉพาะ sha256 ของ zip ไว้เทียบ ไม่เก็บไฟล์) + ไม่มีชื่อ/biome ของ pack
-- `worldgen/README.md` ระบุเครดิตแรงบันดาลใจ ("โครงสร้างได้แนวคิดจาก JJThunder To The Max") โดยไม่แจกจ่ายไฟล์ของเขา
+- `tools/build_bundle.py` เป็นตัวเดียวที่สร้าง JSON → ผลลัพธ์ deterministic (เรียงคีย์, ทศนิยมคงที่) → `bundle.json` เก็บ sha256 ต่อไฟล์
+- CI task `verifyNoForeignData` สแกนว่า bundle ไม่มี hash ตรงกับไฟล์ใน zip ต้นแบบ (เก็บเฉพาะรายการ sha256 ไว้เทียบ ไม่เก็บไฟล์) + ไม่มีชื่อ/biome ของ pack
+- `README.md` ระบุเครดิตแรงบันดาลใจ ("โครงสร้างได้แนวคิดจาก JJThunder To The Max") โดยไม่แจกจ่ายไฟล์ของเขา
 
 ---
 
@@ -95,7 +96,7 @@
 | `spawn_target` | ช่วงต่ำ (Y ~60–120) | กันไปเกิดบนยอดเขา |
 | เพดานภูมิประเทศ | **≤ 2047 ทุกคอลัมน์** | ใส่ `clamp`/`y_clamped_gradient` ปิดท้าย `final_density` |
 
-> หมายเหตุ: datapack ต้นแบบใช้ `height = 2096` (ยอดได้ ~2031) — เราเลือก 2112 เพื่อให้ยอดแตะ 2048 ตาม requirement และยังเป็น จำนวนเท่าของ 16
+> หมายเหตุ: datapack ต้นแบบใช้ `height = 2096` (ยอดได้ ~2031) — เราเลือก 2112 เพื่อให้ยอดแตะ 2048 ตาม requirement และยังเป็นจำนวนเท่าของ 16
 
 ### 3.2 การแบ่งชั้นความสูง (ออกแบบเอง)
 
@@ -121,7 +122,7 @@
 
 - chunk สูงขึ้น 5.5 เท่า (24 → 132 sections) → เวลาเจน/แสง/หน่วยความจำต่อ chunk เพิ่ม (ประเมิน +60–120% ไม่ใช่ 5.5 เท่า เพราะ section ส่วนบนเป็นอากาศ)
 - ดิสก์ต่อ chunk โตขึ้น; pregen ต้องมีพื้นที่เหลือมาก (ตั้ง `pregenMinFreeDiskGb = 40`)
-- light engine ทำงานหนักขึ้นตอนเจน chunk ใหม่ → แนะนำให้เซิร์ฟเวอร์ที่รัน `twg` มี c2me + ScalableLux (จากชุด perf ของ `timesmp`) แต่ **ติดตั้งแยก ไม่ผูกโค้ด**
+- light engine ทำงานหนักขึ้นตอนเจน chunk ใหม่ → แนะนำให้เซิร์ฟเวอร์ที่รัน `twg` มี c2me + ScalableLux ติดตั้งแยกต่างหาก **ไม่ผูกโค้ด/ไม่ฝังใน jar ของ twg**
 - ถ้าวัดแล้วเกินงบ (ข้อ 12) ทางถอยคือลดยอดเป็น 1024 (`height = 1088`) — เป็นการตัดสินใจของเจ้าของเซิร์ฟเวอร์ ไม่ทำอัตโนมัติ
 
 ---
@@ -129,25 +130,24 @@
 ## 4. สถาปัตยกรรมข้อมูล: สเปก → bundle
 
 ```
-worldgen/
-  spec/
-    v1/
-      world.json            # min_y=-64, height=2112, logical_height=2112, sea_level=63
-      terrain.json          # continentalness → base height, erosion → relief, ridges → peak
-      climate.json          # ชั้นภูมิอากาศ + ตาราง biome parameter (ของเรา)
-      biomes.json           # รายชื่อ biome/อุณหภูมิ/ฟีเจอร์ (ของเรา)
-      features.json         # รายการ placed/configured feature (ของเรา)
-      structures.json       # mineshaft/stronghold/ancient city/trial chamber (ตั้งค่าของเรา)
-      noise.json            # firstOctave/amplitudes ของเรา
-      surface.json          # surface rule (ของเรา)
-    v2/ ...                 # เวอร์ชันถัดไป (ห้ามแตะ v1)
-  tools/
-    build_bundle.py         # spec → data/twg_v1/** (deterministic)
-    validate_bundle.py      # ตรวจ reference, ช่วงค่า, เพดาน 2047, biome ครบ, hash
-  src/main/resources/data/
-    twg_v1/
-      bundle.json           # id, spec_version, sha256 ต่อไฟล์, mc_tested, origin="own"
-      worldgen/...          # ไฟล์ที่ generate ขึ้นมา
+spec/
+  v1/
+    world.json            # min_y=-64, height=2112, logical_height=2112, sea_level=63
+    terrain.json          # continentalness → base height, erosion → relief, ridges → peak
+    climate.json          # ชั้นภูมิอากาศ + ตาราง biome parameter (ของเรา)
+    biomes.json           # รายชื่อ biome/อุณหภูมิ/ฟีเจอร์ (ของเรา)
+    features.json         # รายการ placed/configured feature (ของเรา)
+    structures.json       # mineshaft/stronghold/ancient city/trial chamber (ตั้งค่าของเรา)
+    noise.json            # firstOctave/amplitudes ของเรา
+    surface.json          # surface rule (ของเรา)
+  v2/ ...                 # เวอร์ชันถัดไป (ห้ามแตะ v1)
+tools/
+  build_bundle.py         # spec → src/main/resources/data/twg_v1/** (deterministic)
+  validate_bundle.py      # ตรวจ reference, ช่วงค่า, เพดาน 2047, biome ครบ, hash
+src/main/resources/data/
+  twg_v1/
+    bundle.json           # id, spec_version, sha256 ต่อไฟล์, mc_tested, origin="own"
+    worldgen/...          # ไฟล์ที่ generate ขึ้นมา
 ```
 
 - ไฟล์ JSON ที่อยู่ใน jar **ถูก generate** จาก `spec/` เท่านั้น — แก้ที่ spec แล้วรัน build ใหม่
@@ -180,27 +180,24 @@ worldgen/
 ```json
 {
   "schema": 1,
-  "bundle": "legacy",
-  "legacy_generator": "current",
-  "legacy_height": 384,
+  "bundle": "twg_v1",
   "seed": -4172144997902289642,
   "created_mc": "26.3",
   "pinned_at": "2026-12-20T00:00:00Z",
-  "frontier": null,
-  "height_upgrade": null
+  "frontier": null
 }
 ```
 
 | ค่า `bundle` | ความหมาย |
 |---|---|
-| `legacy` | โลกเดิมก่อนติดตั้งม็อด — ไม่แตะ generator/ความสูงเลย (ค่าเริ่มต้นของโลกที่มีอยู่แล้ว) |
-| `twg_v1` | ใช้ generator ของเรา (ต้องผ่าน height upgrade ถ้าโลกเดิมสูง 384) |
+| `twg_v1` | โลกใหม่ของ `twg` — generator ของเราความสูง 2112 (ค่าเริ่มต้นของโลกที่สร้างใหม่) |
+| `legacy` | โลกเก่าที่ไม่ใช่ของ `twg` (เช่นโลกหลักเดิม) — ม็อดไม่แตะ generator/ความสูงเลย |
 | `missing` | pin ชี้ bundle ที่ jar ไม่มี → ปฏิเสธเปิดพร้อมข้อความ (ไม่ fallback เงียบ) |
 
 ### 5.2 datapack ในโฟลเดอร์โลก
 
 ```
-world/datapacks/twg_pin/
+world_twg/datapacks/twg_pin/
   pack.mcmeta                     {"pack":{"pack_format":107,"supported_formats":[1,999],"description":"Time WorldGen pin: twg_v1"}}
   data/minecraft/dimension/overworld.json
   data/minecraft/dimension_type/overworld.json
@@ -231,9 +228,9 @@ world/datapacks/twg_pin/
 3. มี `twg_pin`?
    - มี + bundle มีใน jar → ใช้ต่อ
    - มี + bundle ไม่มี → **ปฏิเสธเปิด** พร้อมบอกชื่อ bundle ที่ต้องใช้ (กัน downgrade ทำโลกพัง)
-   - ไม่มี + โลกใหม่ → pin = bundle ล่าสุด (ปัจจุบัน `twg_v1`)
+   - ไม่มี + โลกใหม่ → pin = bundle ล่าสุด (ปัจจุบัน `twg_v1`) → เขียน `twg_pin` + `world.json`
    - ไม่มี + โลกเก่า → pin = `legacy`, **ไม่เขียน dimension ทับ**
-4. `SERVER_STARTED`: ถ้า frontier active → เปิด blend; ถ้ามี `height_upgrade` ค้าง → ตรวจสถานะและแจ้ง OP
+4. `SERVER_STARTED`: ถ้า frontier active → เปิด blend; log สรุปสถานะให้ OP
 
 ---
 
@@ -241,12 +238,12 @@ world/datapacks/twg_pin/
 
 ### 6.1 อัปเดตเวอร์ชันแบบปกติ (ไม่แตะโลกเดิม)
 
-- โลก pin `legacy`/`twg_v1` → chunk ใหม่ใช้ generator เดิมทุกไบต์ → **ไม่มีตะเข็บ**
+- โลก pin `twg_v1` → chunk ใหม่ใช้ generator เดิมทุกไบต์ → **ไม่มีตะเข็บ**
 - chunk เดิมไม่ถูกอ่าน/เขียนใหม่
 - อัปเดต `twg` ที่มี `twg_v2` → โลกเดิมยังใช้ `twg_v1` (bundle เก่าอยู่ใน jar ตลอดไป)
 - อัปเดต MC → ชุด golden test เป็นตัวตัดสินว่าปล่อยได้หรือไม่
 
-### 6.2 การย้าย bundle (`/twg migrate`)
+### 6.2 การย้าย bundle ในอนาคต (`/twg migrate twg_v2`)
 
 ```mermaid
 flowchart LR
@@ -274,82 +271,56 @@ flowchart LR
 
 ---
 
-## 7. "ใช้โลกหลักเดิม" vs "เปิดโลกใหม่" — หมายถึงอะไร และเลือกอะไร
+## 7. การเปิดโลกใหม่สำหรับ `twg` (ข้อตัดสินใจ: เปิดโลกใหม่)
 
-### 7.1 ความหมายแบบภาษาคน
+### 7.1 ทำไมเลือกโลกใหม่
 
-| | ใช้โลกหลักเดิม (`world`) | เปิดโลกใหม่แยก (`world_twg`) |
+| | โลกหลักเดิม | **โลกใหม่ `world_twg` (เลือก)** |
 |---|---|---|
-| ผู้เล่น | อยู่ที่เดิม บ้าน/ฟาร์ม/โซน claim/วาร์ปเดิมใช้ได้หมด | ต้องย้ายไปโลกใหม่ (ของเดิมอยู่โลกเก่า) |
-| chunk เดิม | ไม่แตะ (ปลอดภัย 100%) | ไม่มี |
-| ภูมิประเทศใหม่ | เกิดเฉพาะ chunk ที่ยังไม่เคยเจน + ต้อง migrate | ได้เต็มรูปแบบตั้งแต่ chunk แรก |
-| ความสูงโลก | ติดกับความสูงเดิมของโลก (ปกติ 384) → **ต้องอัปเกรดก่อนจึงจะมียอด 2048** | ตั้ง 2112 ได้ตั้งแต่สร้าง |
-| ความเสี่ยง | สูงกว่า (โลกจริงมีข้อมูลผู้เล่น) | ต่ำ (ลบ/rollback ได้) |
-| งานเพิ่ม | height upgrade + blend + ทดสอบบนสำเนา | แค่สร้างโลก + จุดวาร์ป/เลือกโลก |
-| ดิสก์ | เพิ่มตามการอัปเกรด metadata + chunk ใหม่ | เพิ่มเป็นโลกใหม่ทั้งใบ |
+| ความสูงโลก | ติดที่ความสูงเดิม (ปกติ 384 → ยอดได้แค่ Y 319) | ตั้ง 2112 ได้ตั้งแต่สร้าง → **ยอดถึง 2048** |
+| ข้อมูลผู้เล่น | เสี่ยงถ้าแตะ | ไม่มีข้อมูลเดิม — ปลอดภัย 100% |
+| ภูมิประเทศใหม่ | ต้อง height upgrade + migrate + เบลนด์ (เสี่ยง/ซับซ้อน) | ได้เต็มรูปแบบตั้งแต่ chunk แรก |
+| rollback | ต้องคืน backup ทั้งโลก | ลบ/สร้างโฟลเดอร์โลกใหม่ได้ทันที |
+| โลกเดิม | — | **ไม่ถูกแตะเลย** (pin `legacy`) |
 
-### 7.2 ข้อจำกัดสำคัญที่ชี้ขาด: ความสูงโลกเปลี่ยนย้อนหลังไม่ได้แบบปลอดภัย
+> การเปลี่ยนความสูงโลกย้อนหลังไม่รองรับโดย Minecraft (chunk ผูกจำนวน section/heightmap/light กับความสูงเดิม) — การเปิดโลกใหม่จึงเป็นทางเดียวที่ได้ยอด 2048 อย่างสะอาดและปลอดภัย
 
-- ความสูงของมิติมาจาก `dimension_type` (data-driven) แต่ chunk ที่เซฟไว้ถูกเขียนด้วยความสูงเดิม: จำนวน section, ขนาด `Heightmaps` (long array) และ light data ถูกคำนวณตามความสูงตอนนั้น
-- เปลี่ยน 384 → 2112 บนโลกที่มีข้อมูลแล้ว = vanilla ไม่รองรับ (ไม่ใช่แค่ "ควรระวัง") — เสี่ยง chunk อ่านไม่ได้/heightmap เพี้ยน/แสงเพี้ยน
-- ดังนั้นถ้าต้องการ **ยอดเขา 2048 บนโลกเดิม** จำเป็นต้องมีขั้นตอนแปลงข้อมูลแบบ offline (M8) ที่rewrite heightmap/light อย่างถูกต้อง + ทดสอบบนสำเนา + backup — ไม่ใช่แค่สลับ datapack
+### 7.2 แผนเปิดโลกใหม่ (ขั้นตอนปฏิบัติ)
 
-### 7.3 แผนที่เลือก: ใช้โลกหลักเดิม แบบค่อยเป็นค่อยไป (ไม่สร้างโลกใหม่)
+1. **สร้างโฟลเดอร์โลกใหม่** แยกจากโลกเดิม เช่น `world_twg` (ไม่ทับ `world`)
+   - ตั้งผ่าน `level-name` ของเซิร์ฟเวอร์ หรือให้ `twg` สร้างให้ตอน boot แรกเมื่อไม่มี `level.dat`
+   - ต้องมี `twg_pin` (bundle `twg_v1`, height 2112) ตั้งแต่ก่อน chunk แรกเกิด — `twg` เขียนให้อัตโนมัติใน boot sequence ข้อ 5.3
+2. **สร้างโลกครั้งแรก** ด้วย seed ที่เลือก (seed มาจาก `level.dat` เท่านั้น; ถ้าต้องการ seed เจาะจงให้ตั้งตอนสร้าง/ใช้ `/twg seed` เฉพาะตอนยังไม่มี chunk — ใส่ใน M2)
+3. **ตรวจรับโลกใหม่** (M4):
+   - `/twg status` → bundle `twg_v1`, height 2112, pin ตรง
+   - `/twg peakcheck 2000` → ยอดสูงสุด ∈ [1990, 2047], ไม่มีบล็อกเหนือ 2047
+   - ตรวจ spawn อยู่ช่วง Y 60–120, ไม่มี chunk error ใน log
+4. **gen ล่วงหน้า** รัศมีเริ่มต้น (เช่น 2,000 บล็อก) ด้วย `/twg pregen start 2000` ก่อนเปิดให้ผู้เล่น
+5. **เปิดใช้กับผู้เล่น**: จุดวาร์ป/พอร์ทัล/เลือกโลกตามเครื่องมือที่มีอยู่ของเซิร์ฟเวอร์ (การย้ายผู้เล่นเป็นงานปฏิบัติการ ไม่ใช่โค้ดใน `twg`; `twg` ไม่แก้ข้อมูล `timesmp`)
+6. **โลกหลักเดิม**: คงสถานะเดิม 100% — `twg` แค่ pin เป็น `legacy` และไม่แตะไฟล์ใด ๆ ของโลกนั้น
 
-**ระยะ 1 — ปลอดภัยสุด (ทำได้ทันทีหลัง M2):**
-- โลกเดิม pin = `legacy` → ม็อดไม่แตะอะไรเลย, ผู้เล่นเล่นได้ปกติ
-- `/twg status` รายงานความสูงจริงของโลก, จำนวน chunk เดิม, รัศมีที่เจนแล้ว
+### 7.3 สิ่งที่โลกใหม่ต้องมีเพิ่มจากโลกทั่วไป
 
-**ระยะ 2 — ทดสอบบนสำเนา (ไม่กระทบผู้เล่น):**
-- คัดลอกโฟลเดอร์โลกเป็น `world-staging` (สำเนาไว้ทดสอบ ไม่ใช่โลกใหม่สำหรับผู้เล่น)
-- รัน height upgrade + migrate บนสำเนา แล้ววัด: ตะเข็บที่ขอบ, ยอดสูงสุด, TPS, แสง, structure
-- ผ่านเกณฑ์ข้อ 11 และ 13 แล้วเท่านั้นจึงไประยะ 3
-
-**ระยะ 3 — หน้าต่างปิดเซิร์ฟเวอร์ (M8):**
-- backup เต็ม → หยุดเซิร์ฟเวอร์ → height upgrade บนโลกจริง (rewrite metadata, ไม่แตะบล็อก) → สลับ `twg_pin` เป็น `twg_v1` + frontier snapshot จากก่อนอัปเกรด → เปิดเซิร์ฟเวอร์
-- chunk เดิม: บล็อกเดิมทุกก้อน, บิลด์เดิมครบ; chunk ใหม่: ภูมิประเทศใหม่ + เบลนด์จากขอบเดิม
-- rollback: คืน backup + pin `legacy` (ใช้เวลาไม่กี่นาที)
-
-> เหตุผลที่เลือกแบบนี้: ตรงกับ "ใช้โลกหลักเดิม" และ "ไม่ต้องทำใหม่" — เราไม่สร้างโลกใหม่ให้ผู้เล่นย้าย และไม่เจน chunk เดิมซ้ำ แต่ยอมรับว่าการเปลี่ยนความสูงเป็นงาน risky ที่ต้องมีขั้นตอน backup/ทดสอบชัดเจน
+- `twg_pin` (เขียนโดยม็อด) + `world/data/twg/world.json`
+- สำรองข้อมูลโลกใหม่ตามรอบปกติของเซิร์ฟเวอร์ (แผน backup เดิมใช้ได้ ไม่มีอะไรพิเศษ)
+- งบดิสก์: โลกสูง 2112 ใช้พื้นที่ต่อ chunk มากกว่าโลกปกติ ประมาณ 30–60 KB/chunk → รัศมี 2,000 บล็อก ≈ 39k chunk ≈ 1.2–2.4 GB (ดูข้อ 10)
 
 ---
 
-## 8. M8 — ขั้นตอนอัปเกรดความสูงโลกเดิม (384 → 2112)
+## 8. ภาคผนวก (ไม่ใช่งานของแผนนี้): ถ้าวันหน้าอยากย้ายโลกเดิมมาใช้ `twg`
 
-### 8.1 เครื่องมือ `twg-tools` (offline)
+เก็บไว้เป็นทางเลือกในอนาคต — **ไม่ทำตอนนี้**
 
-`java -jar twg-tools.jar height-upgrade --world <path> --from 384 --to 2112 --dry-run|--apply`
-
-1. อ่าน `level.dat` + ทุก `region/*.mca`
-2. ต่อ chunk: อ่าน NBT, คง `sections`/block entities เดิมทั้งหมด, **คำนวณ `Heightmaps` ใหม่** ตามความสูงใหม่, ตั้ง `isLightOn = 0` เพื่อให้เกมคำนวณแสงใหม่, ตรวจว่าไม่มี section เหนือความสูงเดิมที่มีข้อมูล
-3. เขียน region ใหม่แบบ atomic (tmp → rename), เก็บ report: จำนวน chunk, chunk ที่ผิดปกติ, hash ก่อน/หลังของบล็อก
-4. `--dry-run` ออกรายงานอย่างเดียว (ไม่เขียน)
-
-### 8.2 ลำดับปฏิบัติ (ทุกครั้ง)
-
-| ขั้น | สิ่งที่ทำ | เกณฑ์ผ่าน |
-|---|---|---|
-| 1 | `/twg status` + บันทึกความสูง/จำนวน chunk | รู้ค่าจริงก่อนแตะ |
-| 2 | backup เต็ม (`cp -a world world-backup-<date>`) + ตรวจขนาด/ไฟล์ครบ | restore ได้ |
-| 3 | คัดลอกเป็น staging แล้วรัน `height-upgrade --dry-run` | ไม่มี chunk ผิดปกติ |
-| 4 | รัน `--apply` บน staging | report ผ่าน, hash บล็อกไม่เปลี่ยน |
-| 5 | เปิด staging ด้วย pin `twg_v1` + frontier snapshot + blend | ข้อ 11 ผ่าน |
-| 6 | ตรวจด้วยตา 20 จุด (สปอว์น, บ้านผู้เล่น, ฟาร์ม, ชายฝั่ง, ถ้ำ) | ไม่มีบล็อกหาย/แสงเพี้ยน |
-| 7 | หน้าต่างปิดเซิร์ฟเวอร์: ทำซ้ำขั้น 2–4 บนโลกจริง → สลับ pin → เปิด | ผู้เล่นเข้าได้, `/twg verify-world` ผ่าน |
-| 8 | เฝ้าดู 48 ชม. (MSPT, chunk gen error, รายงานผู้เล่น) | ไม่มี regression |
-
-### 8.3 สิ่งที่เครื่องมือนี้ **ไม่** ทำ
-
-- ไม่เจน chunk ใหม่
-- ไม่แก้บล็อก/ของในกล่อง/entity
-- ไม่ย้ายผู้เล่น/spawn (ยกเว้นถ้า spawn อยู่เหนือ 2047 ซึ่งเป็นไปไม่ได้บนโลกเดิม)
-- ไม่แตะ claim/ข้อมูล `timesmp`
+- ต้องมีเครื่องมือ `twg-tools height-upgrade --world <path> --from 384 --to 2112` (offline): rewrite `Heightmaps` ตามความสูงใหม่, ตั้ง `isLightOn=0`, คง `sections`/block entities/บล็อกเดิมทั้งหมด
+- ต้อง backup เต็ม + ทดสอบบนสำเนาโลก (`world-staging`) ก่อน + สลับ `twg_pin` เป็น `twg_v1` พร้อม frontier snapshot + blend
+- เกณฑ์ผ่าน: ไม่มีบล็อกหาย, แสงปกติ, ตะเข็บต่อเนื่อง (ΔY ≤ 2 ต่อ 16 บล็อก), rollback ได้
+- ความเสี่ยงสูง — ถ้าจะทำต้องเป็น milestone แยกพร้อมหน้าต่างปิดเซิร์ฟเวอร์และการอนุมัติ
 
 ---
 
 ## 9. Golden Fixtures (กันโลกขาดข้าม MC/ม็อด)
 
-- `worldgen/src/test/resources/golden/twg_v1/<mc>.json`:
+- `src/test/resources/golden/twg_v1/<mc>.json`:
   - seed: `0`, `12345`, `-4172144997902289642`
   - ค่า DF ทุก slot ที่จุดสุ่ม 64 คอลัมน์ × y ∈ {-60, 0, 40, 63, 200, 600, 1200, 1800, 2040}
   - biome 256 จุด, ความสูงผิว 256 คอลัมน์, **ยอดสูงสุดใน 64×64 chunk**
@@ -357,14 +328,14 @@ flowchart LR
 - test ใน CI: คำนวณใหม่เทียบ fixture; ไม่ตรง = พิมพ์จุดแรกที่ต่าง + ห้าม merge
 - integration (M4): dedicated server seed ตายตัว gen 9×9 chunk → hash block state (ไม่รวม timestamp) เทียบ fixture
 - bump MC: เปลี่ยน `gradle.properties` → `goldenTest` ต้องผ่าน v1 → ถ้าไม่ผ่าน = API break (แก้ adapter) หรือ semantic break (เข้า M5)
-- เพิ่ม test เฉพาะ requirement: `peakHeightTest` — ยอดสูงสุด ∈ [1990, 2047] และไม่มีบล็อกเหนือ 2047
+- test เฉพาะ requirement: `peakHeightTest` — ยอดสูงสุด ∈ [1990, 2047] และไม่มีบล็อกเหนือ 2047
 
 ---
 
 ## 10. Pregen (โลกสูง 2112)
 
 - วงแหวน (ring), ข้าม chunk เดิมด้วย header `.mca`, state resume ข้าม restart, adaptive throttle ตามจำนวนคน/MSPT, disk/RAM guard
-- งบดิสก์: ประมาณ 30–60 KB/chunk (สูงกว่าโลกปกติเพราะ 132 sections) → รัศมี 2,000 บล็อก ≈ 39k chunk ≈ 1.2–2.4 GB; 10,000 บล็อก ≈ 980k chunk ≈ 30–60 GB → ตั้ง `pregenMinFreeDiskGb = 40` และให้แอดมินสั่งเองเท่านั้น
+- งบดิสก์: ประมาณ 30–60 KB/chunk → รัศมี 2,000 บล็อก ≈ 39k chunk ≈ 1.2–2.4 GB; 10,000 บล็อก ≈ 980k chunk ≈ 30–60 GB → `pregenMinFreeDiskGb = 40` และให้แอดมินสั่งเองเท่านั้น
 - frontier-aware: รายงานแยก "ในแถบเบลนด์ / v1 เดิม / v2 ล้วน"
 - `/twg pregen start <radius> [--only-empty]`, `stop`, `status`, `resume`
 
@@ -374,13 +345,11 @@ flowchart LR
 
 | คำสั่ง `/twg` (OP 4) | ทำอะไร |
 |---|---|
-| `status` | โลก, pin, seed (ย่อ), ความสูงจริง vs ที่ pin, frontier, height upgrade, pregen |
+| `status` | โลก, pin, seed (ย่อ), ความสูงจริง vs ที่ pin, frontier, pregen |
 | `bundles` | bundle ใน jar + hash + MC ที่ทดสอบ |
 | `verify` | ตรวจ manifest/hash, `twg_pin` ตรงกับ `world.json` |
-| `verify-world` | สแกน chunk: heightmap/ความสูง/แสงผิดปกติ |
-| `migrate <bundle> [--blend <n>] [--dry-run]` | snapshot → สลับ pin → เปิด blend |
+| `migrate <bundle> [--blend <n>] [--dry-run]` | snapshot → สลับ pin → เปิด blend (สำหรับ bundle ใหม่ในอนาคต) |
 | `migrate status|cancel` | ดู/ยกเลิก (ยกเลิกได้เฉพาะยังไม่มี chunk ใหม่ในแถบ) |
-| `height-upgrade status` | รายงานสถานะ/คำแนะนำ (งานจริงทำ offline ด้วย `twg-tools`) |
 | `pregen start|stop|status|resume` | gen ล่วงหน้า |
 | `peakcheck [radius]` | สแกนยอดสูงสุด/ตรวจเพดาน 2047 |
 | `sample <x> <y> <z>` | debug density/ภูมิอากาศ/น้ำหนัก blend |
@@ -415,7 +384,7 @@ flowchart LR
 | boot | ตรวจ manifest ≤ 50 ms, ตรวจ pin ≤ 5 ms |
 | snapshot | 1 บิต/chunk (โลก 20k×20k ≈ 49 KB) |
 
-ถ้าวัดแล้วเกิน: ลด `blendBlocks` → ลด `height` (ยอด 1024) → เพิ่ม c2me/ScalableLux (แยก) ตามลำดับ
+ถ้าวัดแล้วเกิน: ลด `blendBlocks` → ลด `height` (ยอด 1024) → เพิ่ม c2me/ScalableLux (แยกติดตั้ง) ตามลำดับ
 
 ---
 
@@ -423,17 +392,17 @@ flowchart LR
 
 | M | งาน | เกณฑ์ผ่าน |
 |---|---|---|
-| **M0** ✅ | โครงตั้งต้น + CI + แผน v2 | `WorldGen Build` ผ่าน ได้ `twg.jar` |
+| **M0** ✅ | โครงตั้งต้นแบบ standalone (มีแค่ `twg`) + CI + แผน v3 | `Build` ผ่าน ได้ `twg.jar` |
 | **M1** | เขียน `spec/v1/*` + `build_bundle.py` + `validate_bundle.py` + `bundle.json`/hash + `verifyBundleManifests`/`verifyNoForeignData` | สร้าง `twg_v1` จากศูนย์ได้ซ้ำได้ deterministic; ไม่มีไฟล์/ค่าจาก pack ต้นแบบ; validator ผ่าน (reference ครบ, ยอด ≤ 2047) |
-| **M2** | `WorldPin`, `PinStore`, `PinDatapackWriter`, boot hook, `/twg status|bundles|verify`, config | โลกเดิมถูก pin `legacy` โดยไม่ถูกแก้; ลบ `twg_pin` แล้วซ่อมกลับได้; โลกใหม่ pin `twg_v1` |
-| **M3** | `FrontierSnapshot`, `FrontierDistance`, `BlendWeight`, blended density/biome/surface, structure gating, `/twg migrate` + `--dry-run` + `cancel` | migrate บน staging: ความสูงต่อเนื่องที่ขอบ (ΔY ≤ 2 ต่อ 16 บล็อก), ไม่มีกำแพง, chunk เดิมไม่เปลี่ยน, crash/resume ได้ |
-| **M4** | Golden fixtures (unit + region) + `peakHeightTest` + CI matrix + เอกสาร bump | `goldenTest` ผ่านบน 26.3; ยอดสูงสุด ∈ [1990, 2047]; ไม่มีบล็อกเหนือ 2047 |
+| **M2** | `WorldPin`, `PinStore`, `PinDatapackWriter`, boot hook, `/twg status|bundles|verify`, config | โลกใหม่ถูก pin `twg_v1` อัตโนมัติ; โลกเก่าถูก pin `legacy` โดยไม่ถูกแก้; ลบ `twg_pin` แล้วซ่อมกลับได้ |
+| **M3** | `FrontierSnapshot`, `FrontierDistance`, `BlendWeight`, blended density/biome/surface, structure gating, `/twg migrate` + `--dry-run` + `cancel` | migrate `twg_v1→twg_v2` (ทดสอบ) บนโลกทดสอบ: ความสูงต่อเนื่องที่ขอบ (ΔY ≤ 2 ต่อ 16 บล็อก), ไม่มีกำแพง, chunk เดิมไม่เปลี่ยน, crash/resume ได้ |
+| **M4** | Golden fixtures (unit + region) + `peakHeightTest` + CI matrix + เอกสาร bump | `goldenTest` ผ่านบน 26.3; ยอดสูงสุด ∈ [1990, 2047]; ไม่มีบล็อกเหนือ 2047; โลกใหม่ผ่าน `/twg peakcheck` |
 | **M5** | Frozen Kernel (`twg:*` DF + `twg:frozen` generator + `twg_v1_frozen`) | fixture frozen ตรงกับ fixture เดิมทุกจุด; โลกเดิมยังใช้ path เดิม |
 | **M6** | Pregen ring + resume + throttle + frontier-aware + disk guard | pregen 1,000 chunk, stop/resume ต่อได้, ไม่มี chunk ซ้ำ, MSPT ≤ 38 |
-| **M7** | Hardening + release pipeline + เอกสารติดตั้ง/อัปเดต/migrate/height-upgrade | รีลีส `twg.jar` ผ่าน CI; คู่มือครบ |
-| **M8** | `twg-tools height-upgrade` + ขั้นตอน staging/backup/rollback | staging ผ่านทุกเกณฑ์; โลกจริงอัปเกรดแล้วผู้เล่นเล่นได้, `/twg verify-world` ผ่าน, rollback ซ้อมได้จริง |
+| **M7** | Hardening + release pipeline + เอกสารติดตั้ง/อัปเดต/migrate | รีลีส `twg.jar` ผ่าน CI; คู่มือครบ |
+| *(M8)* | ภาคผนวก: height upgrade โลกเก่า | ไม่ทำในแผนนี้ — เฉพาะเมื่อมีการอนุมัติแยก |
 
-ลำดับที่แนะนำ: **M1 → M2 → (M4 unit ก่อน) → M3 → M6 → M8 → M5 → M7** (M8 ต้องมี M3 + M4 พร้อมก่อน)
+ลำดับที่แนะนำ: **M1 → M2 → (M4 unit ก่อน) → M3 → M6 → M5 → M7**
 
 ---
 
@@ -441,21 +410,21 @@ flowchart LR
 
 | ความเสี่ยง | ระดับ | ทางลด |
 |---|---|---|
-| เปลี่ยนความสูงโลกเดิม (M8) ทำ chunk/heightmap เสีย | **สูง** | backup เต็ม, ทำ staging ก่อนเสมอ, `--dry-run`, hash บล็อกก่อน/หลัง, rollback ที่ซ้อมแล้ว |
 | chunk สูง 2112 ทำให้ TPS/เวลาเจนสูงเกิน | กลาง–สูง | วัดใน M3, งบข้อ 12, ทางถอยลดยอดเป็น 1024 |
+| ดิสก์โลกใหม่โตเร็ว | กลาง | งบข้อ 10, `pregenMinFreeDiskGb = 40`, pregen สั่งเอง |
 | hook density เปราะเมื่อ MC เปลี่ยน | กลาง | รวม hook คลาสเดียว + golden + ทางหนี M5 |
-| stronghold/structure ข้ามตะเข็บ | กลาง | gating `w ≥ 1`, คง ring v1 |
-| m็อด/datapack อื่นชน ID | ต่ำ | namespace แยก + boot ตรวจ conflict |
+| stronghold/structure ข้ามตะเข็บตอน migrate v1→v2 | กลาง | gating `w ≥ 1`, คง ring v1 |
+| ม็อด/datapack อื่นชน ID | ต่ำ | namespace แยก + boot ตรวจ conflict |
 | ผู้เล่นแก้/ลบ `twg_pin` | ต่ำ | ซ่อมจาก `world.json`/`pin.json`; หายทั้งคู่ = pin legacy + เตือน OP |
 | downgrade jar (bundle หาย) | ต่ำ | `allowUnknownPin=false` → ปฏิเสธเปิด |
-| แสง (light) ผิดหลังอัปเกรด | กลาง | `isLightOn=0` + relight ตอนโหลด + `verify-world` |
+| โลกใหม่ถูกสร้างก่อน `twg_pin` พร้อม (chunk แรกเป็น vanilla) | ต่ำ | boot sequence เขียน `twg_pin` ก่อน world โหลด; ถ้าตรวจพบว่าไม่ตรง → แจ้ง OP ให้ลบโลกใหม่ตั้งแต่ยังไม่มีผู้เล่น |
 
 ---
 
-## 15. คำถามที่เหลือ (ตัดสินใจก่อน M8)
+## 15. คำถามที่เหลือ (ตัดสินใจก่อน M1/M2)
 
-1. **ความสูงจริงของโลกหลักตอนนี้** — `/twg status` (หรืออ่าน `dimension_type` ปัจจุบัน) บอกได้ว่า 384 หรือสูงกว่า; ถ้าสูง ≥ 2112 อยู่แล้ว ข้าม M8 ได้เลย
-2. **แถบเบลนด์ 512 บล็อก** โอเคไหม (256 เร็วขึ้น / 1024 นุ่มขึ้น)
-3. **หน้าต่างปิดเซิร์ฟเวอร์สำหรับ M8** ยอมรับได้กี่ชั่วโมง และใครเป็นคนอนุมัติ (แผนเผื่อ 2–4 ชม. รวม backup/ตรวจ)
-4. **M5 Frozen Kernel** ทำต่อหลัง M8 เลย หรือรอสัญญาณว่า vanilla เปลี่ยนความหมายจริง
+1. **ชื่อ/ที่ตั้งโฟลเดอร์โลกใหม่** เช่น `world_twg` (แยกจาก `world` เดิม) และจะให้ `twg` สร้างให้อัตโนมัติตอน boot หรือตั้ง `level-name` เอง
+2. **seed ของโลกใหม่** — สุ่มใหม่ หรือระบุเอง (ต้องระบุก่อนมี chunk แรก)
+3. **แถบเบลนด์ 512 บล็อก** สำหรับ migrate ในอนาคต โอเคไหม (256 เร็วขึ้น / 1024 นุ่มขึ้น)
+4. **M5 Frozen Kernel** ทำต่อหลัง M6 เลย หรือรอสัญญาณว่า vanilla เปลี่ยนความหมายจริง
 5. **ชื่อ biome/ธีมภูมิประเทศของ v1** — ใช้ชุดใหม่ของเรา (แนะนำ) หรือคงชื่อกลาง ๆ แบบ vanilla เพื่อให้ผู้เล่นคุ้นเคย
