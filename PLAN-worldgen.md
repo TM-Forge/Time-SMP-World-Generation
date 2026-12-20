@@ -1,6 +1,6 @@
 # แผนงาน: Time WorldGen (`twg`) — world generation Minecraft 26.3 (ข้อมูลของเราเอง, ยอดเขา 2048, วางบล็อกได้ถึง 2560, โลกใหม่ `world_twg`, อัปเดต MC ไม่มีรอยขาด)
 
-> **สถานะ:** ร่างแผน v5 ตามข้อตัดสินใจล่าสุด — โครงตั้งต้น (M0) อยู่ที่รากของ branch นี้แล้ว
+> **สถานะ:** แผน v5 ตามข้อตัดสินใจล่าสุด — **M0 ✅, M1 ✅ (spec bundle + validator), M2 kernel core ✅ (golden ผ่าน CI)**; ขั้นถัดไป M3 (adapter + `twg:frozen` + world pin)
 > **สภาพแวดล้อม:** Minecraft 26.3 (Fabric Loader 0.20.1, Loom 1.19-SNAPSHOT, Fabric API 0.165.2+26.3, Java 25)
 > **บิลด์:** GitHub Actions เท่านั้น (`.github/workflows/build.yml`)
 >
@@ -453,8 +453,8 @@ studio.timeandtime.worldgen
 | M | งาน | เกณฑ์ผ่าน |
 |---|---|---|
 | **M0** ✅ | โครงตั้งต้น standalone (มีแค่ `twg`) + CI + แผน v5 | `Build` ผ่าน ได้ `twg.jar` |
-| **M1** | `spec/v1/*` (schema ของเรา) + `build_bundle.py` + `validate_bundle.py` + `bundle.json`/hash + `verifyBundleManifests`/`verifyNoForeignData` | ประกอบ `twg_v1` ได้ซ้ำได้ deterministic; ไม่มีไฟล์/ค่าจาก pack ต้นแบบ; validator ผ่าน (reference ครบ, เพดานธรรมชาติ 2047, ยอด 2048, `height=2640`/`buildTopY=2575`) |
-| **M2** | **Frozen Kernel**: DF 11 ชนิด, noise sampler, multi-noise biome selector, surface engine + `twg:frozen` generator + adapter + unit test determinism | kernel evaluate ค่าเดียวกันทุกครั้ง (bit-exact); ประกอบ generator จาก spec ได้; ยังไม่ต้องเข้าเกม |
+| **M1** ✅ | `spec/v1/*` (schema ของเรา) + `build_bundle.py` + `validate_bundle.py` + `bundle.json`/hash + `verifyBundleManifests`/`verifyNoForeignData` | ประกอบ `twg_v1` ได้ซ้ำได้ deterministic; ไม่มีไฟล์/ค่าจาก pack ต้นแบบ; validator ผ่าน (reference ครบ, เพดานธรรมชาติ 2047, ยอด 2048, `height=2640`/`buildTopY=2575`) — ผ่าน CI แล้ว |
+| **M2** ◐ | **Frozen Kernel**: noise sampler, spline/expr evaluator, multi-noise biome selector, surface engine + `SpecBundle` (fail-closed hash) + golden test | **kernel core ✅** — Java kernel ตรงกับ Python reference ทุกบิต (3 seeds × 12 samples + peak 2047/2048) และ `verifyBundle` ผ่าน CI; **เหลือ** `twg:frozen` generator + adapter เข้าเกม (ทำคู่กับ M3) |
 | **M3** | ต่อ kernel เข้าเกม: worldgen ทำงานจริงบน dedicated server, `WorldPin`/`PinStore`/`PinDatapackWriter`, boot hook, `/twg status|bundles|verify`, config | โลกใหม่ `world_twg` ถูก pin `twg_v1` อัตโนมัติด้วย seed สุ่ม; โลกเก่าถูก pin `legacy` โดยไม่ถูกแก้; เข้าเกมแล้วภูมิประเทศตรงกับ kernel sample; วางบล็อกที่ Y 2560 ได้ |
 | **M4** | Golden fixtures (unit + region) + `peakHeightTest` (`heightmap == 2048`, build limit 2575) + CI matrix + คู่มือ bump MC | `goldenTest` ผ่านบน 26.3; `/twg peakcheck`: ยอดธรรมชาติ = 2048, ไม่มีบล็อกธรรมชาติเหนือ 2047; วางบล็อกที่ Y 2560 ได้จริง; ทดลอง bump MC แล้ว v1 ผ่านหรือหยุดก่อน merge |
 | **M5** | `FrontierSnapshot`, `FrontierDistance`, `BlendWeight`, blended kernel, structure gating, `/twg migrate` + `--dry-run` + `cancel` | migrate `twg_v1→twg_v2` (ทดสอบ) บนโลกทดสอบ: ΔY ≤ 2 ต่อ 16 บล็อกที่ขอบ, ไม่มีกำแพง, chunk เดิมไม่เปลี่ยน, crash/resume ได้ |

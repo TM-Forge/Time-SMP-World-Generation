@@ -3,7 +3,7 @@
 ม็อด Fabric (server-only) สำหรับ world generation ของ Minecraft 26.3 (Java 25) — รีโปนี้มี **เฉพาะม็อด `twg`** เท่านั้น (ไม่มี `timesmp` หรือม็อดอื่นปนอยู่)
 
 - **แผนฉบับเต็ม:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (v5: ข้อมูลสร้างเอง, ยอดเขา 2048, วางบล็อกได้ถึง 2560 (Y 2575), โลกใหม่ `world_twg`, Frozen Kernel กันรอยขาดตอนอัปเดต MC)
-- **สถานะปัจจุบัน:** M0 — โครงตั้งต้น (initializer อย่างเดียว ยังไม่มีข้อมูล generator)
+- **สถานะปัจจุบัน:** M1 ✅ (spec/v1 → bundle `twg_v1` + validator ผ่าน CI) · M2 kernel core ✅ (Frozen Kernel คณิตศาสตร์ของเราเอง + golden test ตรงกับ Python reference ทุกบิต) — ขั้นถัดไป M3: adapter เข้าเกม + world pin (`twg:frozen`, `twg_pin`)
 - **บิลด์:** ผ่าน GitHub Actions เท่านั้น (`.github/workflows/build.yml`) — ไม่บิลด์ในเครื่อง
 - **แยกขาดจาก `timesmp`:** ไม่มีคำสั่ง/ไฟล์ state/หน้าเว็บร่วมกัน
 
@@ -26,8 +26,12 @@
 ```
 src/main/java/studio/timeandtime/worldgen/   โค้ดม็อด (mod id twg)
 src/main/resources/fabric.mod.json
-spec/v1/                                     สเปกข้อมูล worldgen ของเรา (M1)
-tools/                                       build_bundle.py / validate_bundle.py (M1)
-src/main/resources/twg/spec/twg_v1/          bundle ที่ประกอบแล้ว + bundle.json (M1)
+spec/v1/                                     สเปกข้อมูล worldgen ของเรา (ที่มาเดียวของ bundle)
+tools/build_bundle.py                        spec/v1 → bundle (deterministic) + bundle.json sha256
+tools/validate_bundle.py                     ตรวจ reference/height lock/manifest/verifyNoForeignData
+tools/speceval.py + tools/gen_golden.py      reference evaluator (Python) + golden fixture
+src/main/resources/twg/spec/twg_v1/          bundle ที่ประกอบแล้ว + bundle.json
+src/main/java/.../worldgen/kernel/           Frozen Kernel: KernelMath, NoiseSampler, SpecBundle, KernelEvaluator
+src/test/java/.../kernel/                    GoldenFixtureTest (bit-exact) + SpecAndPeakTest (2047/2575)
 PLAN-worldgen.md                             แผนงานฉบับเต็ม
 ```
