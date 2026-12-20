@@ -31,6 +31,7 @@ spec/v1/                                     สเปกข้อมูล worl
 tools/build_bundle.py                        spec/v1 → bundle (deterministic) + bundle.json sha256
 tools/validate_bundle.py                     ตรวจ reference/height lock/manifest/verifyNoForeignData
 tools/speceval.py + tools/gen_golden.py      reference evaluator (Python) + golden fixture
+tools/verify_world.py                        ตรวจโลกที่ generate จริงจาก region file (heightmap 2048, ไม่มีบล็อกเหนือ Y 2047, probe Y 2047/2048)
 src/main/resources/twg/spec/twg_v1/          bundle ที่ประกอบแล้ว + bundle.json
 src/main/java/.../worldgen/kernel/           Frozen Kernel: KernelMath, NoiseSampler, SpecBundle, KernelEvaluator
 src/test/java/.../kernel/                    GoldenFixtureTest (bit-exact) + SpecAndPeakTest (2047 heightmap 2048)

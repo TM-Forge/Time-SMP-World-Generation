@@ -351,7 +351,8 @@ flowchart LR
 1. ตั้ง `level-name=world_twg` ใน `server.properties` (หรือปล่อยให้ค่าเริ่มต้นชี้โฟลเดอร์นี้) — `twg` อ่านค่านี้และดูแลโฟลเดอร์ `world_twg`
 2. boot ครั้งแรก: ยังไม่มี `level.dat` → `twg` เขียน `world_twg/datapacks/twg_pin/` (bundle `twg_v1`, height 2640) + `world_twg/data/twg/world.json` ก่อน vanilla สร้างโลก
 3. vanilla สร้างโลกด้วย **seed สุ่ม** (พฤติกรรมปกติของ dedicated server เมื่อไม่มี seed ระบุ) — `twg` ไม่แตะ seed
-4. ตรวจรับ (M4):
+4. ตรวจรับ (M4): รัน `python3 tools/verify_world.py run/world_twg --expect-blocks` (decode region file) — ต้องได้ `max WORLD_SURFACE 2048`, `blocks above 2047: 0`, probe (8,2047,8)=stone, (9,2048,8)=None
+
    - `/twg status` → bundle `twg_v1`, height 2640, `buildTopY 2575`, pin ตรง
    - `/twg peakcheck 2000` → `max(heightmap) == 2048`, ไม่มีบล็อกธรรมชาติเหนือ 2047
    - ทดสอบวางบล็อกที่ Y 2560 ได้

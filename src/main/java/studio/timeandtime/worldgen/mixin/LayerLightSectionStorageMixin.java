@@ -3,44 +3,54 @@ package studio.timeandtime.worldgen.mixin;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.chunk.DataLayer;
+import net.minecraft.world.level.lighting.DataLayerStorageMap;
 import net.minecraft.world.level.lighting.LayerLightSectionStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Keeps the light engine null-safe for the topmost world section.
+ * Makes the light storage safe for the topmost section of a frozen twg world.
  *
- * <p>{@code LayerLightSectionStorage.getStoredLevel} dereferences the stored
- * {@link DataLayer} without a null check. Vanilla never queries a section
- * without a layer, but a frozen {@code twg} world fills its highest section
- * (the 2048-heightmap summit at Y 2047) and {@code SkyLightEngine}'s source
- * walk can then ask for a section whose layer was never materialised. That
- * threw {@code NullPointerException: ... "layer" is null} on the light thread
- * as soon as a summit chunk loaded.
+ * <p>A {@code twg} world fills its highest section: the natural summit lands on
+ * Y 2047 so the heightmap reaches exactly 2048. Vanilla never does that (its
+ * terrain stays below the top section), so the light engine assumes every
+ * section it touches already owns a {@link DataLayer}. Touching a section
+ * without one throws:
  *
- * <p>The fallback mirrors {@code SkyLightSectionStorage.getLightValue}: walk up
- * to the nearest section that does own a layer and read that one, otherwise
- * report full sky light (15), which is what a column above all stored light
- * data means.
+ * <ul>
+ *   <li>{@code getStoredLevel} - {@code "... \"layer\" is null"}</li>
+ *   <li>{@code setStoredLevel} - {@code copyDataLayer} dereferences a missing map entry</li>
+ * </ul>
+ *
+ * <p>Reads fall back to vanilla's own "no data above" semantics (climb to the
+ * nearest stored layer, otherwise full sky light). Writes allocate the missing
+ * layer first, so normal light propagation continues unchanged.
  */
 @Mixin(LayerLightSectionStorage.class)
 public abstract class LayerLightSectionStorageMixin {
     @Shadow
+    protected DataLayerStorageMap<?> updatingSectionData;
+
+    @Shadow
     protected abstract DataLayer getDataLayer(long sectionNode, boolean updating);
+
+    @Shadow
+    protected abstract DataLayer createDataLayer(long sectionNode);
 
     @Inject(method = "getStoredLevel", at = @At("HEAD"), cancellable = true)
     private void twg$nullSafeStoredLevel(long blockNode, CallbackInfoReturnable<Integer> cir) {
-        DataLayer layer = this.getDataLayer(SectionPos.blockToSection(blockNode), true);
-        if (layer != null) {
+        long sectionNode = SectionPos.blockToSection(blockNode);
+        if (this.getDataLayer(sectionNode, true) != null) {
             return;
         }
-        // No layer for this section: climb until a stored layer exists, bounded
-        // by the height of the world's section space.
-        long above = SectionPos.blockToSection(blockNode);
-        for (int guard = 0; guard < 4096; guard++) {
+        // Model vanilla's "above all stored light" path: use the nearest layer
+        // above this one, else report full sky light.
+        long above = sectionNode;
+        for (int guard = 0; guard <= 512; guard++) {
             above = SectionPos.offset(above, net.minecraft.core.Direction.UP);
             DataLayer found = this.getDataLayer(above, true);
             if (found != null) {
@@ -52,7 +62,26 @@ public abstract class LayerLightSectionStorageMixin {
                 return;
             }
         }
-        // Above every stored layer: a column there is open to the sky.
         cir.setReturnValue(15);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    @Inject(method = "setStoredLevel", at = @At("HEAD"), cancellable = true)
+    private void twg$allocateLayerBeforeWrite(long blockNode, int level, CallbackInfo ci) {
+        long sectionNode = SectionPos.blockToSection(blockNode);
+        DataLayer layer = this.getDataLayer(sectionNode, true);
+        if (layer == null) {
+            // Section never materialised a layer (top-of-world section): make
+            // one so the write lands instead of throwing.
+            layer = this.createDataLayer(sectionNode);
+            ((DataLayerStorageMap) this.updatingSectionData).setLayer(sectionNode, layer);
+        }
+        layer.set(
+            SectionPos.sectionRelative(BlockPos.getX(blockNode)),
+            SectionPos.sectionRelative(BlockPos.getY(blockNode)),
+            SectionPos.sectionRelative(BlockPos.getZ(blockNode)),
+            level
+        );
+        ci.cancel();
     }
 }
