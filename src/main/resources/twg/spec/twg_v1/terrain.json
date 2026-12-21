@@ -1,0 +1,411 @@
+{
+  "density": {
+    "a": {
+      "a": {
+        "a": {
+          "a": {
+            "a": {
+              "a": {
+                "name": "height",
+                "op": "var"
+              },
+              "b": {
+                "a": {
+                  "name": "jag_amp",
+                  "op": "var"
+                },
+                "b": {
+                  "name": "detail",
+                  "op": "var"
+                },
+                "op": "mul"
+              },
+              "op": "add"
+            },
+            "b": {
+              "op": "y"
+            },
+            "op": "sub"
+          },
+          "b": 1.0,
+          "op": "add"
+        },
+        "b": 0.015625,
+        "op": "mul"
+      },
+      "max": 1.2,
+      "min": -1.0,
+      "op": "clamp"
+    },
+    "b": {
+      "a": {
+        "a": {
+          "a": {
+            "input": {
+              "a": {
+                "a": {
+                  "noise": "cave",
+                  "op": "noise",
+                  "xz_scale": 0.35,
+                  "y_scale": 0.55
+                },
+                "b": 2.8,
+                "op": "mul"
+              },
+              "max": 1,
+              "min": -1,
+              "op": "clamp"
+            },
+            "op": "spline",
+            "points": [
+              {
+                "at": 0.3,
+                "value": 0
+              },
+              {
+                "at": 0.52,
+                "value": 1
+              }
+            ]
+          },
+          "b": {
+            "input": {
+              "op": "y"
+            },
+            "op": "spline",
+            "points": [
+              {
+                "at": -64,
+                "value": 0.55
+              },
+              {
+                "at": -20,
+                "value": 1
+              },
+              {
+                "at": 180,
+                "value": 0.8
+              },
+              {
+                "at": 420,
+                "value": 0.25
+              },
+              {
+                "at": 700,
+                "value": 0
+              }
+            ]
+          },
+          "op": "mul"
+        },
+        "b": {
+          "input": {
+            "name": "height",
+            "op": "var"
+          },
+          "op": "spline",
+          "points": [
+            {
+              "at": 1880,
+              "value": 1
+            },
+            {
+              "at": 2000,
+              "value": 0
+            }
+          ]
+        },
+        "op": "mul"
+      },
+      "b": 1.6,
+      "op": "mul"
+    },
+    "op": "sub"
+  },
+  "eval_order": [
+    "cont_base",
+    "ridge_sharp",
+    "erosion_relief",
+    "cont_peak",
+    "gain",
+    "h0",
+    "height",
+    "amp_taper",
+    "jag_amp",
+    "detail"
+  ],
+  "vars": {
+    "amp_taper": {
+      "input": {
+        "name": "h0",
+        "op": "var"
+      },
+      "op": "spline",
+      "points": [
+        {
+          "at": 1850,
+          "value": 1
+        },
+        {
+          "at": 2000,
+          "value": 0.25
+        },
+        {
+          "at": 2047,
+          "value": 0
+        }
+      ]
+    },
+    "cont_base": {
+      "input": {
+        "name": "continentalness",
+        "op": "var"
+      },
+      "op": "spline",
+      "points": [
+        {
+          "at": -1,
+          "value": -58
+        },
+        {
+          "at": -0.6,
+          "value": -48
+        },
+        {
+          "at": -0.35,
+          "value": 0
+        },
+        {
+          "at": -0.2,
+          "value": 42
+        },
+        {
+          "at": -0.12,
+          "value": 58
+        },
+        {
+          "at": -0.04,
+          "value": 64
+        },
+        {
+          "at": 0.06,
+          "value": 70
+        },
+        {
+          "at": 0.25,
+          "value": 88
+        },
+        {
+          "at": 0.45,
+          "value": 150
+        },
+        {
+          "at": 0.62,
+          "value": 300
+        },
+        {
+          "at": 0.76,
+          "value": 560
+        },
+        {
+          "at": 0.88,
+          "value": 880
+        },
+        {
+          "at": 0.95,
+          "value": 1150
+        },
+        {
+          "at": 0.99,
+          "value": 1350
+        },
+        {
+          "at": 1,
+          "value": 1400
+        }
+      ]
+    },
+    "cont_peak": {
+      "input": {
+        "name": "continentalness",
+        "op": "var"
+      },
+      "op": "spline",
+      "points": [
+        {
+          "at": 0.42,
+          "value": 0
+        },
+        {
+          "at": 0.62,
+          "value": 0.25
+        },
+        {
+          "at": 0.8,
+          "value": 0.7
+        },
+        {
+          "at": 0.9,
+          "value": 1
+        },
+        {
+          "at": 1,
+          "value": 1
+        }
+      ]
+    },
+    "detail": {
+      "a": {
+        "a": {
+          "noise": "detail",
+          "op": "noise",
+          "xz_scale": 0.18,
+          "y_scale": 0.0
+        },
+        "b": 2.6,
+        "op": "mul"
+      },
+      "max": 1,
+      "min": -1,
+      "op": "clamp"
+    },
+    "erosion_relief": {
+      "input": {
+        "name": "erosion",
+        "op": "var"
+      },
+      "op": "spline",
+      "points": [
+        {
+          "at": -1,
+          "value": 1
+        },
+        {
+          "at": -0.7,
+          "value": 0.85
+        },
+        {
+          "at": -0.4,
+          "value": 0.55
+        },
+        {
+          "at": -0.1,
+          "value": 0.3
+        },
+        {
+          "at": 0.2,
+          "value": 0.12
+        },
+        {
+          "at": 0.5,
+          "value": 0.04
+        },
+        {
+          "at": 0.8,
+          "value": 0
+        },
+        {
+          "at": 1,
+          "value": 0
+        }
+      ]
+    },
+    "gain": {
+      "a": {
+        "a": {
+          "name": "cont_peak",
+          "op": "var"
+        },
+        "b": {
+          "name": "erosion_relief",
+          "op": "var"
+        },
+        "op": "mul"
+      },
+      "b": {
+        "a": {
+          "name": "ridge_sharp",
+          "op": "var"
+        },
+        "b": 920.0,
+        "op": "mul"
+      },
+      "op": "mul"
+    },
+    "h0": {
+      "a": {
+        "name": "cont_base",
+        "op": "var"
+      },
+      "b": {
+        "name": "gain",
+        "op": "var"
+      },
+      "op": "add"
+    },
+    "height": {
+      "a": {
+        "name": "h0",
+        "op": "var"
+      },
+      "max": 2047,
+      "min": -64,
+      "op": "clamp"
+    },
+    "jag_amp": {
+      "a": {
+        "name": "amp_taper",
+        "op": "var"
+      },
+      "b": {
+        "a": 4.0,
+        "b": {
+          "a": {
+            "name": "erosion_relief",
+            "op": "var"
+          },
+          "b": 9.0,
+          "op": "mul"
+        },
+        "op": "add"
+      },
+      "op": "mul"
+    },
+    "ridge_sharp": {
+      "input": {
+        "a": {
+          "name": "ridges",
+          "op": "var"
+        },
+        "op": "abs"
+      },
+      "op": "spline",
+      "points": [
+        {
+          "at": 0,
+          "value": 0
+        },
+        {
+          "at": 0.3,
+          "value": 0.02
+        },
+        {
+          "at": 0.55,
+          "value": 0.15
+        },
+        {
+          "at": 0.75,
+          "value": 0.5
+        },
+        {
+          "at": 0.9,
+          "value": 0.85
+        },
+        {
+          "at": 1,
+          "value": 1
+        }
+      ]
+    }
+  }
+}

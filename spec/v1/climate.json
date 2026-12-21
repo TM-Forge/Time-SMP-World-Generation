@@ -1,0 +1,102 @@
+{
+  "vars": {
+    "temperature": {
+      "op": "clamp",
+      "a": {
+        "op": "mul",
+        "a": {
+          "op": "noise",
+          "noise": "temperature",
+          "xz_scale": 0.28,
+          "y_scale": 0.0
+        },
+        "b": 4.0
+      },
+      "min": -1,
+      "max": 1
+    },
+    "humidity": {
+      "op": "clamp",
+      "a": {
+        "op": "mul",
+        "a": {
+          "op": "noise",
+          "noise": "humidity",
+          "xz_scale": 0.32,
+          "y_scale": 0.0
+        },
+        "b": 4.0
+      },
+      "min": -1,
+      "max": 1
+    },
+    "continentalness": {
+      "op": "clamp",
+      "a": {
+        "op": "mul",
+        "a": {
+          "op": "noise",
+          "noise": "continent",
+          "xz_scale": 0.36,
+          "y_scale": 0.0
+        },
+        "b": 4.2
+      },
+      "min": -1,
+      "max": 1
+    },
+    "erosion": {
+      "op": "clamp",
+      "a": {
+        "op": "mul",
+        "a": {
+          "op": "noise",
+          "noise": "erosion",
+          "xz_scale": 0.5,
+          "y_scale": 0.0
+        },
+        "b": 4.2
+      },
+      "min": -1,
+      "max": 1
+    },
+    "ridges": {
+      "op": "clamp",
+      "a": {
+        "op": "mul",
+        "a": {
+          "op": "noise",
+          "noise": "ridge",
+          "xz_scale": 0.75,
+          "y_scale": 0.0
+        },
+        "b": 4.6
+      },
+      "min": -1,
+      "max": 1
+    },
+    "weirdness": {
+      "op": "clamp",
+      "a": {
+        "op": "mul",
+        "a": {
+          "op": "noise",
+          "noise": "weird",
+          "xz_scale": 1.1,
+          "y_scale": 0.0
+        },
+        "b": 3.2
+      },
+      "min": -1,
+      "max": 1
+    }
+  },
+  "eval_order": [
+    "temperature",
+    "humidity",
+    "continentalness",
+    "erosion",
+    "ridges",
+    "weirdness"
+  ]
+}
