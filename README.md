@@ -31,11 +31,17 @@
 src/main/java/studio/timeandtime/worldgen/   โค้ดม็อด (mod id twg)
 src/main/resources/fabric.mod.json
 spec/v1/                                     สเปกข้อมูล worldgen ของเรา (ที่มาเดียวของ bundle)
-tools/build_bundle.py                        spec/v1 → bundle (deterministic) + bundle.json sha256
-tools/validate_bundle.py                     ตรวจ reference/height lock/manifest/verifyNoForeignData
+spec/v2/                                     สเปกของ twg_v2 (v1 + uplift +24 เท่านั้น)
+spec/bundles.txt                             รายชื่อ bundle ทั้งหมด; ตัวสุดท้ายคือ latest
+tools/build_bundle.py                        spec/vN → bundle (deterministic) + bundle.json sha256
+tools/validate_bundle.py                     ตรวจ reference/height lock/manifest/verifyNoForeignData (ทุก bundle)
 tools/speceval.py + tools/gen_golden.py      reference evaluator (Python) + golden fixture
 tools/verify_world.py                        ตรวจโลกที่ generate จริงจาก region file (heightmap 2048, ไม่มีบล็อกเหนือ Y 2047, probe Y 2047/2048)
+tools/seam_probe.py                          วัดตะเข็บจากการ์ดจริง: เทียบขอบ chunk ทีละคอลัมน์ (exit 0 ok / 1 ชันเกิน / 3 ยังไม่มีตะเข็บ)
+tools/blend_check.py                         ยืนยันว่าแต่ละ chunk เป็น bundle ตาม weight ที่ frontier กำหนด
+tools/chunk_content.py                       เทียบ "เนื้อภูมิประเทศ" ก่อน/หลัง migration (ไม่นับ NBT ที่ถูกเขียนใหม่)
 src/main/resources/twg/spec/twg_v1/          bundle ที่ประกอบแล้ว + bundle.json
+src/main/resources/twg/spec/twg_v2/          bundle ที่ประกอบแล้ว + bundle.json
 src/main/java/.../worldgen/kernel/           Frozen Kernel: KernelMath, NoiseSampler, SpecBundle, KernelEvaluator
 src/test/java/.../kernel/                    GoldenFixtureTest (bit-exact) + SpecAndPeakTest (2047 heightmap 2048)
 src/main/java/.../worldgen/migrate/           BlendWeight, FrontierSnapshot, FrontierStore, BlendKernel, MigrationPlan
