@@ -140,7 +140,7 @@ When it finishes, `/twg status` shows how much of the world is on disk
 |---|---|---|
 | `enabled` | `true` | master switch |
 | `defaultBundle` | `latest` | bundle for newly created worlds |
-| `blendBlocks` | `2048` | default band width for migratated worlds |
+| `blendBlocks` | `2048` | default band width for migrated worlds |
 | `pregenMinFreeDiskGb` | `40` | refuse pregen below this free space |
 | `pregenMaxMspt` | `38` | load advice threshold |
 
