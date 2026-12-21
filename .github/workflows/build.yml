@@ -40,6 +40,8 @@ jobs:
   test:
     # M4 matrix: every test class that guards a release runs on its own so a
     # single failure names the subsystem instead of one opaque "test failed".
+    # M5 added the five migration suites: a seam regression is silent in game, so
+    # it has to fail here instead.
     needs: bundle
     runs-on: ubuntu-latest
     strategy:
@@ -54,6 +56,12 @@ jobs:
           - PregenAdvisorTest
           - PeakScannerTest
           - RegionFixtureTest
+          - BlendWeightTest
+          - FrontierSnapshotTest
+          - FrontierStoreTest
+          - BlendKernelTest
+          - MigrationPlanTest
+          - SeamAcceptanceTest
     steps:
       - uses: actions/checkout@v4
 
