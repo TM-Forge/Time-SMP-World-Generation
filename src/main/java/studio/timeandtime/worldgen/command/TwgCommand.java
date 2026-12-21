@@ -18,8 +18,10 @@ import studio.timeandtime.worldgen.kernel.SpecBundle;
 import studio.timeandtime.worldgen.pin.PinDatapackWriter;
 import studio.timeandtime.worldgen.pin.PinStore;
 import studio.timeandtime.worldgen.pin.WorldPin;
+import studio.timeandtime.worldgen.pregen.PeakScanner;
 import studio.timeandtime.worldgen.pregen.PregenAdvisor;
 import studio.timeandtime.worldgen.pregen.RegionIndex;
+import studio.timeandtime.worldgen.pregen.RegionPeakScan;
 import studio.timeandtime.worldgen.pregen.WorldStorage;
 
 /**
@@ -37,6 +39,8 @@ public final class TwgCommand {
                 .then(Commands.literal("status").executes(TwgCommand::status))
                 .then(Commands.literal("bundles").executes(TwgCommand::bundles))
                 .then(Commands.literal("verify").executes(TwgCommand::verify))
+                .then(Commands.literal("peakcheck")
+                    .executes(TwgCommand::peakcheck))
                 .then(Commands.literal("pregen")
                     .executes(ctx -> pregenInfo(ctx, PregenAdvisor.DEFAULT_RADIUS_BLOCKS))
                     .then(Commands.literal("info")
@@ -172,6 +176,62 @@ public final class TwgCommand {
         lines.add("result: FAILED (" + failures.size() + ")");
         for (String failure : failures) {
             lines.add("- " + failure);
+        }
+        source.sendFailure(Component.literal(String.join("\n", lines)));
+        return 0;
+    }
+
+    private static int peakcheck(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        ServerLevel overworld = server.overworld();
+        PinStore.Result boot = TwgRuntime.bootResult();
+        Path worldDir = boot == null ? null : boot.worldDir();
+
+        List<String> lines = new ArrayList<>();
+        lines.add("Time WorldGen peakcheck (reads heightmaps from saved chunks on disk)");
+        lines.add("heightmap bits: " + PeakScanner.bitsPerEntry(PeakScanner.HEIGHT)
+            + " per entry (world height " + PeakScanner.HEIGHT + ")");
+        lines.add("live dimension: min_y=" + overworld.getMinY() + " height=" + overworld.getHeight());
+        if (worldDir == null) {
+            lines.add("FAIL: no world directory; boot result unavailable");
+            source.sendFailure(Component.literal(String.join("\n", lines)));
+            return 0;
+        }
+
+        Path overworldDir = WorldStorage.overworldDir(worldDir);
+        RegionPeakScan.Result result = RegionPeakScan.scan(overworldDir);
+        lines.add("scanned: " + result.regionFiles() + " region file(s), " + result.chunks() + " chunk(s)");
+        if (result.isEmpty()) {
+            lines.add("FAIL: no saved chunks to check — run /twg pregen info and generate first");
+            source.sendFailure(Component.literal(String.join("\n", lines)));
+            return 0;
+        }
+
+        WorldPin pin = boot.pin();
+        int expected = pin == null ? 2048 : pin.peakHeightmap();
+        int ceiling = pin == null ? 2047 : pin.buildTopY();
+        lines.add("peak WORLD_SURFACE: " + result.peakWorldSurface()
+            + " at chunk (" + result.peakChunkX() + ", " + result.peakChunkZ() + ")");
+        lines.add("chunks at the peak: " + result.chunksAtOrAbove147());
+        lines.add("expected peak: " + expected + " (build_top_y " + ceiling + ")");
+
+        boolean ok = true;
+        if (result.peakWorldSurface() > expected) {
+            lines.add("FAIL: a heightmap exceeds the pinned peak (" + result.peakWorldSurface() + " > " + expected + ")");
+            ok = false;
+        }
+        if (result.peakWorldSurface() == Integer.MIN_VALUE) {
+            lines.add("FAIL: no chunk carried a WORLD_SURFACE heightmap");
+            ok = false;
+        }
+        if (result.chunksAtOrAbove147() == 0) {
+            lines.add("WARN: no saved chunk reaches the peak yet — generate closer to the summit to confirm the contract");
+        }
+        lines.add(ok ? "result: OK" : "result: FAILED");
+        if (ok) {
+            source.sendSuccess(() -> Component.literal(String.join("\n", lines)), false);
+            return 1;
         }
         source.sendFailure(Component.literal(String.join("\n", lines)));
         return 0;

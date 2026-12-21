@@ -121,10 +121,19 @@ def unpack_long_array(longs, bits: int, count: int) -> list[int]:
 
 
 def palette_id(entry):
-    """26.3 palette entries are {"Name": ..., "Properties": {...}} dicts; older
-    data used plain strings. Normalise both to a block id string."""
+    """Palette entries vary by version: 26.3 writes {"": "minecraft:stone"}
+    (an unnamed single field), some builds used {"Name": ...}, and older data
+    used plain strings. Normalise all of them to a block id string."""
     if isinstance(entry, dict):
-        return entry.get("Name") or entry.get("name") or "minecraft:air"
+        for key in ("Name", "name", "id", ""):
+            value = entry.get(key)
+            if isinstance(value, str):
+                return value
+        # Fall back to the first string value, whatever the key is called.
+        for value in entry.values():
+            if isinstance(value, str):
+                return value
+        return "minecraft:air"
     return entry
 
 
