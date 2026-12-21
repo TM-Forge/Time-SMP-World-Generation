@@ -392,27 +392,37 @@ flowchart LR
   ทำให้สั่งบนโลกหลาย GiB ได้ทันที
 - คำนวณเป็น pure math (`PregenAdvisor`) แยกจาก MC type → unit test ได้
 
-### 9.2 ฝั่ง timesmp: ทำให้ `/pregen` รู้จักโลก twg
+### 9.2 เจ้าของ pregen: twg แต่ผู้เดียว
 
-1. อ่าน `<world>/data/twg/world.json` → รู้ `bundle`, `height` (2112), `min_y`, `build_top_y`
-2. ประเมินดิสก์ด้วย `height` จริง ไม่ใช่ 384 แบบ vanilla (+ กันสำรอง 40 GiB)
-3. **ปฏิเสธถ้า Chunky กำลังรัน** — สองตัวโหลด chunk พร้อมกันได้ผลเท่าเดิมแต่โหลดคู่
-4. รายงาน `twg` ใน `/pregen status` และเก็บ pin ลง state ที่ resume ได้
-5. pin หาย/พัง → ถอยไปพฤติกรรมเดิม (NONE) ไม่ทำให้โลกที่ไม่ใช่ twg เปลี่ยน
-6. ตรวจ Chunky แบบ reflective → build ไม่ต้องพึ่ง Chunky
+`timesmp-openworld` **ไม่มีระบบ pregen แล้ว** — ลบ `PregenManager`, `/pregen`,
+ตัวเรียกใน tick loop และ `/api/pregen` ออกแล้ว (branch `tsmp-openworld-nopregen`)
+
+เหตุผล: เคยมี pregen 3 ตัวอยู่พร้อมกัน (PregenManager ของ openworld, ของ
+`tsmp-pregen-twg`, และ advisor ของ twg) ซึ่งแย่ง chunk pipeline เดียวกัน และมีได้
+ตัวเดียวเท่านั้นที่ถูก
+
+แยกหน้าที่ให้ชัด:
+
+| ใคร | ทำอะไร |
+|---|---|
+| **twg mod** | เจ้าของ pregen: `/twg pregen info [radius]`, `/twg status` (`pregen/frontier`), `/twg peakcheck` |
+| **Chunky** | engine ที่สร้าง chunk จริง (twg ไม่มี engine ของตัวเอง) |
+| **`tsmp-pregen-twg`** | branch ที่เก็บ PregenManager แบบ twg-aware ไว้เป็นทางเลือก (disk estimate ด้วย height จริง, ปฏิเสธถ้า Chunky กำลังรัน, resume ได้) |
+| **`timesmp-openworld`** | ไม่มี pregen — ไม่ gen chunk ล่วงหน้าเลย |
 
 ### 9.3 ลำดับการรัน
 
 1. `/twg status` → ยืนยัน `height_match: true`
 2. `/twg pregen info 1000` → copy คำสั่ง Chunky
-3. รัน Chunky จนจบ (ดู `/chunky progress`) — **ห้ามรัน `/pregen` พร้อมกัน**
+3. รัน Chunky จนจบ (ดู `/chunky progress`) — **ห้ามรัน pregen ตัวอื่นพร้อมกัน**
 4. `/twg status` → ดู `pregen/frontier` ว่า chunk ครอบรัศมีที่ต้องการจริง
 
 ### 9.4 เกณฑ์ผ่าน M6
 
 - `/twg pregen info` พิมพ์คำสั่ง Chunky ที่ใช้ได้จริง (unit test ครอบ `chunkyCommands`)
 - `RegionIndex` นับ chunk จาก header ถูกต้อง ทั้ง layout ใหม่และ legacy (unit test ครอบ)
-- timesmp `/pregen` รู้ `height`/`build_top_y` ของ twg, ข้าม chunk เดิมได้, และปฏิเสธเมื่อ Chunky กำลังทำงาน
+- `timesmp-openworld` ไม่มี pregen เหลือ (grep แล้วไม่เจอ `PregenManager`) และ `compileJava` ผ่าน
+- `tsmp-pregen-twg` รู้ `height`/`build_top_y` ของ twg, ข้าม chunk เดิมได้, และปฏิเสธเมื่อ Chunky กำลังทำงาน
 - MSPT ตอนไม่มีคน ≤ 38
 
 ---
