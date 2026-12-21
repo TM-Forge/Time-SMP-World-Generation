@@ -1,0 +1,1248 @@
+{
+  "biomes": {
+    "ash_flats": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "grass_dry",
+        "stone_boulder"
+      ]
+    },
+    "beach": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_andesite_blob"
+      ],
+      "9": [
+        "grass_dry"
+      ]
+    },
+    "deep_frozen_ocean": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "seagrass_bed"
+      ]
+    },
+    "deep_ocean": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "seagrass_bed"
+      ]
+    },
+    "desert": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "grass_dry"
+      ]
+    },
+    "forest": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "8": [
+        "spring_water_pool"
+      ],
+      "9": [
+        "tree_oak_birch",
+        "grass_tuft",
+        "flower_temperate",
+        "berry_bush"
+      ]
+    },
+    "frost_ridge": {
+      "10": [
+        "snow_drift"
+      ],
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_andesite_blob"
+      ],
+      "9": [
+        "tree_spruce",
+        "stone_boulder"
+      ]
+    },
+    "highlands": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_diamond_band",
+        "ore_emerald_high",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "8": [
+        "spring_water_pool"
+      ],
+      "9": [
+        "tree_spruce",
+        "grass_tuft",
+        "stone_boulder"
+      ]
+    },
+    "jungle": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "8": [
+        "spring_water_pool"
+      ],
+      "9": [
+        "tree_jungle_tall",
+        "grass_tuft",
+        "flower_temperate"
+      ]
+    },
+    "lush_basin": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "8": [
+        "spring_water_pool"
+      ],
+      "9": [
+        "tree_oak_birch",
+        "grass_tuft",
+        "flower_temperate",
+        "berry_bush"
+      ]
+    },
+    "ocean": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "seagrass_bed"
+      ]
+    },
+    "peaks": {
+      "10": [
+        "snow_drift"
+      ],
+      "6": [
+        "ore_coal_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_emerald_high",
+        "ore_andesite_blob"
+      ],
+      "9": [
+        "stone_boulder"
+      ]
+    },
+    "plains": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "8": [
+        "spring_water_pool"
+      ],
+      "9": [
+        "tree_oak_birch",
+        "grass_tuft",
+        "flower_temperate"
+      ]
+    },
+    "savanna": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "tree_acacia",
+        "grass_tuft"
+      ]
+    },
+    "snowy_plains": {
+      "10": [
+        "snow_drift"
+      ],
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "tree_spruce",
+        "grass_dry"
+      ]
+    },
+    "summit": {
+      "10": [
+        "snow_drift"
+      ],
+      "6": [
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_emerald_high"
+      ],
+      "9": [
+        "stone_boulder"
+      ]
+    },
+    "swamp": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "8": [
+        "spring_water_pool"
+      ],
+      "9": [
+        "tree_oak_birch",
+        "grass_tuft"
+      ]
+    },
+    "taiga": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "8": [
+        "spring_water_pool"
+      ],
+      "9": [
+        "tree_spruce",
+        "grass_tuft",
+        "berry_bush"
+      ]
+    }
+  },
+  "configured": {
+    "berry_bush": {
+      "to_place": {
+        "id": "minecraft:sweet_berry_bush"
+      },
+      "type": "minecraft:simple_block"
+    },
+    "flower_temperate": {
+      "to_place": {
+        "entries": [
+          {
+            "data": "minecraft:poppy",
+            "weight": 2
+          },
+          {
+            "data": "minecraft:dandelion",
+            "weight": 2
+          },
+          {
+            "data": "minecraft:oxeye_daisy",
+            "weight": 1
+          },
+          {
+            "data": "minecraft:cornflower",
+            "weight": 1
+          }
+        ],
+        "type": "minecraft:weighted"
+      },
+      "type": "minecraft:simple_block"
+    },
+    "grass_dry": {
+      "to_place": {
+        "id": "minecraft:dead_bush"
+      },
+      "type": "minecraft:simple_block"
+    },
+    "grass_tuft": {
+      "to_place": {
+        "id": "minecraft:short_grass"
+      },
+      "type": "minecraft:simple_block"
+    },
+    "ore_andesite_blob": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 33,
+      "targets": [
+        {
+          "state": "minecraft:andesite",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_coal_band": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 17,
+      "targets": [
+        {
+          "state": "minecraft:coal_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_copper_band": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 13,
+      "targets": [
+        {
+          "state": "minecraft:copper_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_diamond_band": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 8,
+      "targets": [
+        {
+          "state": "minecraft:diamond_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_emerald_high": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 3,
+      "targets": [
+        {
+          "state": "minecraft:emerald_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_gold_band": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 9,
+      "targets": [
+        {
+          "state": "minecraft:gold_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_iron_band": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 9,
+      "targets": [
+        {
+          "state": "minecraft:iron_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_lapis_band": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 7,
+      "targets": [
+        {
+          "state": "minecraft:lapis_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_redstone_band": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 8,
+      "targets": [
+        {
+          "state": "minecraft:redstone_ore",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "ore_tuff_blob": {
+      "discard_chance_on_air_exposure": 0.0,
+      "size": 33,
+      "targets": [
+        {
+          "state": "minecraft:tuff",
+          "target": {
+            "predicate_type": "minecraft:tag_match",
+            "tag": "minecraft:stone_ore_replaceables"
+          }
+        }
+      ],
+      "type": "minecraft:ore"
+    },
+    "seagrass_bed": {
+      "to_place": {
+        "id": "minecraft:seagrass"
+      },
+      "type": "minecraft:simple_block"
+    },
+    "snow_drift": {
+      "state_provider": {
+        "id": "minecraft:snow",
+        "properties": {
+          "layers": "1"
+        }
+      },
+      "type": "minecraft:block_pile"
+    },
+    "spring_water_pool": {
+      "state": {
+        "id": "minecraft:water",
+        "properties": {
+          "falling": "true"
+        }
+      },
+      "type": "minecraft:spring_feature",
+      "valid_blocks": [
+        "minecraft:stone",
+        "minecraft:andesite",
+        "minecraft:diorite",
+        "minecraft:granite",
+        "minecraft:tuff",
+        "minecraft:dirt",
+        "minecraft:gravel"
+      ]
+    },
+    "stone_boulder": {
+      "state_provider": {
+        "id": "minecraft:cobblestone"
+      },
+      "type": "minecraft:block_pile"
+    },
+    "tree_acacia": {
+      "below_trunk_provider": "minecraft:soil_beneath_tree",
+      "decorators": [],
+      "foliage_placer": {
+        "offset": 0,
+        "radius": 2,
+        "type": "minecraft:acacia_foliage_placer"
+      },
+      "foliage_provider": {
+        "id": "minecraft:acacia_leaves"
+      },
+      "ignore_vines": true,
+      "minimum_size": {
+        "limit": 1,
+        "lower_size": 0,
+        "type": "minecraft:two_layers_feature_size",
+        "upper_size": 2
+      },
+      "trunk_placer": {
+        "base_height": 5,
+        "height_rand_a": 2,
+        "height_rand_b": 2,
+        "type": "minecraft:forking_trunk_placer"
+      },
+      "trunk_provider": {
+        "id": "minecraft:acacia_log"
+      },
+      "type": "minecraft:tree"
+    },
+    "tree_jungle_tall": {
+      "below_trunk_provider": "minecraft:soil_beneath_tree",
+      "decorators": [],
+      "foliage_placer": {
+        "height": 3,
+        "offset": 0,
+        "radius": 2,
+        "type": "minecraft:jungle_foliage_placer"
+      },
+      "foliage_provider": {
+        "id": "minecraft:jungle_leaves"
+      },
+      "ignore_vines": true,
+      "minimum_size": {
+        "limit": 1,
+        "lower_size": 0,
+        "type": "minecraft:two_layers_feature_size",
+        "upper_size": 2
+      },
+      "trunk_placer": {
+        "base_height": 10,
+        "height_rand_a": 2,
+        "height_rand_b": 19,
+        "type": "minecraft:mega_jungle_trunk_placer"
+      },
+      "trunk_provider": {
+        "id": "minecraft:jungle_log"
+      },
+      "type": "minecraft:tree"
+    },
+    "tree_oak_birch": {
+      "below_trunk_provider": "minecraft:soil_beneath_tree",
+      "decorators": [],
+      "foliage_placer": {
+        "height": 3,
+        "offset": 0,
+        "radius": 2,
+        "type": "minecraft:blob_foliage_placer"
+      },
+      "foliage_provider": {
+        "id": "minecraft:oak_leaves"
+      },
+      "ignore_vines": true,
+      "minimum_size": {
+        "type": "minecraft:two_layers_feature_size"
+      },
+      "trunk_placer": {
+        "base_height": 4,
+        "height_rand_a": 2,
+        "height_rand_b": 0,
+        "type": "minecraft:straight_trunk_placer"
+      },
+      "trunk_provider": {
+        "entries": [
+          {
+            "data": "minecraft:oak_log",
+            "weight": 3
+          },
+          {
+            "data": "minecraft:birch_log",
+            "weight": 1
+          }
+        ],
+        "type": "minecraft:weighted"
+      },
+      "type": "minecraft:tree"
+    },
+    "tree_spruce": {
+      "below_trunk_provider": "minecraft:soil_beneath_tree",
+      "decorators": [],
+      "foliage_placer": {
+        "offset": {
+          "max_inclusive": 2,
+          "min_inclusive": 0,
+          "type": "minecraft:uniform"
+        },
+        "radius": {
+          "max_inclusive": 3,
+          "min_inclusive": 2,
+          "type": "minecraft:uniform"
+        },
+        "trunk_height": {
+          "max_inclusive": 6,
+          "min_inclusive": 4,
+          "type": "minecraft:uniform"
+        },
+        "type": "minecraft:spruce_foliage_placer"
+      },
+      "foliage_provider": {
+        "id": "minecraft:spruce_leaves"
+      },
+      "ignore_vines": true,
+      "minimum_size": {
+        "type": "minecraft:two_layers_feature_size"
+      },
+      "trunk_placer": {
+        "base_height": 6,
+        "height_rand_a": 3,
+        "height_rand_b": 0,
+        "type": "minecraft:straight_trunk_placer"
+      },
+      "trunk_provider": {
+        "id": "minecraft:spruce_log"
+      },
+      "type": "minecraft:tree"
+    }
+  },
+  "note": "Own-namespace features for the twg_v2 bundle. Every entry here is emitted as data/twg_v2/worldgen/feature/<name>.json (configured) and data/twg_v2/worldgen/placed_feature/<name>.json (placed). Shapes follow vanilla 26.3 exactly, but no vanilla JSON is copied and nothing is emitted into the minecraft namespace (rule 3).",
+  "placed": {
+    "berry_bush": {
+      "feature": "twg_v3:berry_bush",
+      "placement": [
+        {
+          "count": 6,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "heightmap": "WORLD_SURFACE_WG",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "flower_temperate": {
+      "feature": "twg_v3:flower_temperate",
+      "placement": [
+        {
+          "count": 3,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "heightmap": "WORLD_SURFACE_WG",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "state": "minecraft:poppy",
+            "type": "minecraft:would_survive"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "grass_dry": {
+      "feature": "twg_v3:grass_dry",
+      "placement": [
+        {
+          "count": 4,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "heightmap": "WORLD_SURFACE_WG",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "state": "minecraft:dead_bush",
+            "type": "minecraft:would_survive"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "grass_tuft": {
+      "feature": "twg_v3:grass_tuft",
+      "placement": [
+        {
+          "count": 12,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "heightmap": "WORLD_SURFACE_WG",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "state": "minecraft:short_grass",
+            "type": "minecraft:would_survive"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_andesite_blob": {
+      "feature": "twg_v3:ore_andesite_blob",
+      "placement": [
+        {
+          "count": 2,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 256
+            },
+            "min_inclusive": {
+              "absolute": 0
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_coal_band": {
+      "feature": "twg_v3:ore_coal_band",
+      "placement": [
+        {
+          "count": 20,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 192
+            },
+            "min_inclusive": {
+              "absolute": 0
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_copper_band": {
+      "feature": "twg_v3:ore_copper_band",
+      "placement": [
+        {
+          "count": 16,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 112
+            },
+            "min_inclusive": {
+              "absolute": -16
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_diamond_band": {
+      "feature": "twg_v3:ore_diamond_band",
+      "placement": [
+        {
+          "count": 4,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": -8
+            },
+            "min_inclusive": {
+              "absolute": -64
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_emerald_high": {
+      "feature": "twg_v3:ore_emerald_high",
+      "placement": [
+        {
+          "count": 3,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 900
+            },
+            "min_inclusive": {
+              "absolute": 400
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_gold_band": {
+      "feature": "twg_v3:ore_gold_band",
+      "placement": [
+        {
+          "count": 6,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 48
+            },
+            "min_inclusive": {
+              "absolute": -48
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_iron_band": {
+      "feature": "twg_v3:ore_iron_band",
+      "placement": [
+        {
+          "count": 16,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 96
+            },
+            "min_inclusive": {
+              "absolute": -32
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_lapis_band": {
+      "feature": "twg_v3:ore_lapis_band",
+      "placement": [
+        {
+          "count": 4,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 32
+            },
+            "min_inclusive": {
+              "absolute": -64
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_redstone_band": {
+      "feature": "twg_v3:ore_redstone_band",
+      "placement": [
+        {
+          "count": 8,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 16
+            },
+            "min_inclusive": {
+              "absolute": -64
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "ore_tuff_blob": {
+      "feature": "twg_v3:ore_tuff_blob",
+      "placement": [
+        {
+          "count": 2,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 64
+            },
+            "min_inclusive": {
+              "absolute": -64
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "seagrass_bed": {
+      "feature": "twg_v3:seagrass_bed",
+      "placement": [
+        {
+          "count": 14,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "heightmap": "OCEAN_FLOOR_WG",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "blocks": [
+              "minecraft:water"
+            ],
+            "type": "minecraft:matching_blocks"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "snow_drift": {
+      "feature": "twg_v3:snow_drift",
+      "placement": [
+        {
+          "count": 6,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "heightmap": "WORLD_SURFACE_WG",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "spring_water_pool": {
+      "feature": "twg_v3:spring_water_pool",
+      "placement": [
+        {
+          "count": 12,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "height": {
+            "max_inclusive": {
+              "absolute": 120
+            },
+            "min_inclusive": {
+              "absolute": -60
+            },
+            "type": "minecraft:uniform"
+          },
+          "type": "minecraft:height_range"
+        }
+      ]
+    },
+    "stone_boulder": {
+      "feature": "twg_v3:stone_boulder",
+      "placement": [
+        {
+          "count": 2,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "heightmap": "WORLD_SURFACE_WG",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "tree_acacia": {
+      "feature": "twg_v3:tree_acacia",
+      "placement": [
+        {
+          "count": 2,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "max_water_depth": 0,
+          "type": "minecraft:surface_water_depth_filter"
+        },
+        {
+          "heightmap": "OCEAN_FLOOR",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "state": "minecraft:acacia_sapling",
+            "type": "minecraft:would_survive"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "tree_jungle_tall": {
+      "feature": "twg_v3:tree_jungle_tall",
+      "placement": [
+        {
+          "count": 6,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "max_water_depth": 0,
+          "type": "minecraft:surface_water_depth_filter"
+        },
+        {
+          "heightmap": "OCEAN_FLOOR",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "state": "minecraft:jungle_sapling",
+            "type": "minecraft:would_survive"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "tree_oak_birch": {
+      "feature": "twg_v3:tree_oak_birch",
+      "placement": [
+        {
+          "count": 6,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "max_water_depth": 0,
+          "type": "minecraft:surface_water_depth_filter"
+        },
+        {
+          "heightmap": "OCEAN_FLOOR",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "state": "minecraft:oak_sapling",
+            "type": "minecraft:would_survive"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    },
+    "tree_spruce": {
+      "feature": "twg_v3:tree_spruce",
+      "placement": [
+        {
+          "count": 8,
+          "type": "minecraft:count"
+        },
+        {
+          "type": "minecraft:in_square"
+        },
+        {
+          "max_water_depth": 0,
+          "type": "minecraft:surface_water_depth_filter"
+        },
+        {
+          "heightmap": "OCEAN_FLOOR",
+          "type": "minecraft:heightmap"
+        },
+        {
+          "predicate": {
+            "state": "minecraft:spruce_sapling",
+            "type": "minecraft:would_survive"
+          },
+          "type": "minecraft:block_predicate_filter"
+        },
+        {
+          "type": "minecraft:biome"
+        }
+      ]
+    }
+  },
+  "schema": 1
+}
