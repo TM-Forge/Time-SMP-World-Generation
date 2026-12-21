@@ -38,6 +38,20 @@ ID_RE = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
 BIOME_SHORT_RE = re.compile(r"^[a-z0-9_]+$")
 FORBIDDEN_NAMES = ["molten_peaks", "sulfur_caves", "underground_deep", "underground"]
 
+# Tokens that are legitimate vanilla worldgen *vocabulary* rather than biome
+# ids. They have to be excluded from the foreign-name scan because a structure
+# may legally contain e.g. {"placement": "underground"}, and rejecting vanilla
+# enum values as "foreign biome data" makes the check unusable the moment a
+# bundle ships structures. A biome genuinely named `underground` is still caught
+# by the biome-table check above, which looks at declarations, not prose.
+STRUCTURAL_VOCABULARY = {
+    "underground",
+    "underground_structures",
+    "underground_decoration",
+    "surface_structures",
+    "strongholds",
+}
+
 failures: list[str] = []
 
 
@@ -270,8 +284,14 @@ def validate_bundle_files(bundle: dict[str, dict], paths) -> None:
             if hashlib.sha256(raw).hexdigest() in foreign:
                 fail(f"verifyNoForeignData: {path} is byte-identical to a reference pack file")
             text = raw.decode("utf-8", errors="replace").lower()
+            # Whole-token match, not a substring: the point is to catch biome ids
+            # copied from the reference pack (twg must not ship molten_peaks etc),
+            # not to reject vanilla vocabulary. A raw `in` test flagged the vanilla
+            # generation step `underground_structures` because it contains
+            # "underground", which is a legitimate value, not foreign biome data.
+            tokens = set(re.findall(r"[a-z0-9_]+", text))
             for bad in FORBIDDEN_NAMES:
-                if bad in text:
+                if bad in tokens and bad not in STRUCTURAL_VOCABULARY:
                     fail(f"verifyNoForeignData: {path} mentions forbidden reference name {bad!r}")
 
 
@@ -402,6 +422,72 @@ def validate_emitted_biomes(paths) -> None:
                     fail(f"{name}: step {index} references missing configured feature {feature}")
 
 
+def validate_structures(structures: dict, biomes: dict, paths) -> None:
+    """Check the structure table against what the game will actually accept.
+
+    A structure table is the one part of a bundle that the validator used to
+    treat as opaque JSON: it was loaded, confirmed parseable, and then trusted.
+    That is how a `preferred_biomes` value without its `#` reached a live world
+    and killed registry loading with
+
+        Unbound values in registry ... biome: [minecraft:stronghold_biased_to]
+
+    The game read the intended tag as a biome id. Everything checked here is a
+    rule that failure proved worth checking:
+
+      tag prefix     any field that accepts a tag (preferred_biomes) must start
+                     with '#' or the game resolves it as a registry id
+      biome ids      every name in a structure's biome list must be a biome this
+                     bundle declares, or the structure can never generate
+      references     a structure_set must reference a structure in this bundle
+      placement      random_spread needs spacing >= separation, or the game
+                     throws while building the placement grid
+    """
+    entries = structures.get("structures")
+    sets = structures.get("structure_sets")
+    if entries is None and sets is None:
+        return  # v1-v3 carry a note instead of a table
+
+    declared = {e["biome"].split(":", 1)[-1] for e in biomes["biomes"]}
+    declared_full = {b if ":" in b else f"{paths.id}:{b}" for b in declared}
+
+    for name, body in (entries or {}).items():
+        biome_refs = body.get("biomes", [])
+        if not biome_refs:
+            fail(f"{paths.id}: structure {name} has an empty biome list")
+        for ref in biome_refs:
+            full = ref if ":" in ref else f"{paths.id}:{ref}"
+            if full not in declared_full:
+                fail(f"{paths.id}: structure {name} names undeclared biome {ref}")
+        for field in ("preferred_biomes",):
+            value = body.get(field)
+            if value is not None and not value.startswith("#"):
+                fail(f"{paths.id}: structure {name}.{field} = {value!r} must start "
+                     f"with '#' (a bare id is read as a biome, not a tag)")
+
+    for name, body in (sets or {}).items():
+        refs = body.get("structures", [])
+        if not refs:
+            fail(f"{paths.id}: structure_set {name} is empty")
+        for ref in refs:
+            target = ref["structure"]
+            short = target.split(":", 1)[-1]
+            if short not in (entries or {}):
+                fail(f"{paths.id}: structure_set {name} references unknown structure {target}")
+        placement = body.get("placement", {})
+        for field in ("preferred_biomes",):
+            value = placement.get(field)
+            if value is not None and not value.startswith("#"):
+                fail(f"{paths.id}: structure_set {name}.placement.{field} = {value!r} "
+                     f"must start with '#' (a bare id is read as a biome, not a tag)")
+        if placement.get("type") == "minecraft:random_spread":
+            spacing = placement.get("spacing", 0)
+            separation = placement.get("separation", 0)
+            if separation > spacing:
+                fail(f"{paths.id}: structure_set {name} separation {separation} > "
+                     f"spacing {spacing}")
+
+
 def validate_one(paths) -> None:
     """Validate one bundle: spec, emitted data, manifest and rule 3."""
     bundle_dir = paths.out_dir
@@ -412,7 +498,7 @@ def validate_one(paths) -> None:
     biomes = json.load(open(os.path.join(bundle_dir, "biomes.json"), encoding="utf-8"))
     surface = json.load(open(os.path.join(bundle_dir, "surface.json"), encoding="utf-8"))
     features = json.load(open(os.path.join(bundle_dir, "features.json"), encoding="utf-8"))
-    json.load(open(os.path.join(bundle_dir, "structures.json"), encoding="utf-8"))
+    structures = json.load(open(os.path.join(bundle_dir, "structures.json"), encoding="utf-8"))
 
     print(
         f"validate {paths.id}: {len(noises)} noises, {len(biomes['biomes'])} biomes,"
@@ -456,6 +542,7 @@ def validate_one(paths) -> None:
     validate_noise(noises, refs)
     validate_biomes(biomes, surface, paths.id)
     validate_features(features, paths.id)
+    validate_structures(structures, biomes, paths)
     validate_emitted_biomes(paths)
 
     bundle = load_bundle(bundle_dir)

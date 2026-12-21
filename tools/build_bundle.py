@@ -48,6 +48,8 @@ class Paths:
         self.biome_dir = os.path.join(data, "biome")
         self.feature_dir = os.path.join(data, "feature")
         self.placed_dir = os.path.join(data, "placed_feature")
+        self.structure_dir = os.path.join(data, "structure")
+        self.structure_set_dir = os.path.join(data, "structure_set")
 
     def spec_slug(self) -> str:
         """spec/twg_v2 lives in spec/v2; spec/twg_v1 lives in spec/v1."""
@@ -117,6 +119,42 @@ def spawn_attributes(profiles: dict, profile_name: str) -> list:
 def load_features(paths: "Paths") -> dict:
     with open(os.path.join(paths.spec_dir, "features.json"), "r", encoding="utf-8") as fh:
         return json.load(fh)
+
+
+def load_structures(paths: "Paths") -> dict:
+    with open(os.path.join(paths.spec_dir, "structures.json"), "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def build_structure_files(structures: dict, paths: "Paths") -> tuple[dict[str, bytes], dict[str, bytes]]:
+    """Emit own-namespace structure and structure_set JSONs.
+
+    Vanilla gates structure placement on `minecraft:has_structure/*` biome tags,
+    so a bundle cannot reuse the vanilla definitions: the tag is minecraft data
+    and rule 3 forbids shipping it. Each entry therefore carries an explicit
+    biome list in our own namespace, which is also the only way a structure can
+    generate in a twg biome that vanilla has never heard of.
+
+    The structure *type* and any template pool are still referenced from
+    minecraft: — referencing is not shipping, and the jigsaw pieces only exist
+    there.
+    """
+    out: dict[str, bytes] = {}
+    sets: dict[str, bytes] = {}
+    for name, body in structures.get("structures", {}).items():
+        entry = dict(body)
+        entry["biomes"] = [b if ":" in b else f"{paths.id}:{b}" for b in body["biomes"]]
+        entry.setdefault("spawn_overrides", {})
+        out[f"{name}.json"] = canonical(entry)
+    for name, body in structures.get("structure_sets", {}).items():
+        entry = dict(body)
+        entry["structures"] = [
+            {"structure": s["structure"] if ":" in s["structure"] else f"{paths.id}:{s['structure']}",
+             "weight": s.get("weight", 1)}
+            for s in body["structures"]
+        ]
+        sets[f"{name}.json"] = canonical(entry)
+    return out, sets
 
 
 def build_feature_files(features: dict, paths: "Paths") -> tuple[dict[str, bytes], dict[str, bytes]]:
@@ -237,12 +275,21 @@ def targets_for(paths: "Paths") -> list[tuple[str, dict[str, bytes]]]:
     out = build(paths)
     biome_out = build_biome_files(paths)
     configured, placed = build_feature_files(load_features(paths), paths)
-    return [
+    targets = [
         (paths.out_dir, out),
         (paths.biome_dir, biome_out),
         (paths.feature_dir, configured),
         (paths.placed_dir, placed),
     ]
+    # Only bundles that actually declare structures get the directories. v1-v3
+    # carry a note instead of a table, and emitting empty dirs there would make
+    # `--check` report them as EXTRA on every run.
+    structures = load_structures(paths)
+    if structures.get("structures") or structures.get("structure_sets"):
+        structure_out, set_out = build_structure_files(structures, paths)
+        targets.append((paths.structure_dir, structure_out))
+        targets.append((paths.structure_set_dir, set_out))
+    return targets
 
 
 def main(argv: list[str]) -> int:
@@ -306,11 +353,8 @@ def main(argv: list[str]) -> int:
             for name, data in files.items():
                 with open(os.path.join(directory, name), "wb") as fh:
                     fh.write(data)
-        out, biome_out, configured, placed = (t[1] for t in targets)
-        print(
-            f"wrote {bundle_id}: {len(out)} spec files, {len(biome_out)} biome files,"
-            f" {len(configured)} configured + {len(placed)} placed features"
-        )
+        parts = [f"{len(t[1])} files in {os.path.basename(t[0])}" for t in targets]
+        print(f"wrote {bundle_id}: " + ", ".join(parts))
 
     if check and failures:
         print("run: python3 tools/build_bundle.py")
