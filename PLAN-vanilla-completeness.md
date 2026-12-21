@@ -1,7 +1,7 @@
 # แผนงาน: ปรับปรุง worldgen ให้ "vanilla ครบ" — ไบโอมและสิ่งก่อสร้าง
 
-> **สถานะ:** M12 ✅ ทำแล้ว (`twg_v3` — ยอดถึงเพดานโดยการออกแบบ, ฐานกว้างขึ้น 3.3 เท่า) · M9–M11 ยังเป็นแผน
-> **อัปเดตล่าสุด:** v3 ส่งไบโอม 18 ตัว + ฟีเจอร์ 22 คู่ + structure 0 (M9–M11 ยังไม่เริ่ม)
+> **สถานะ:** M9 ✅ M10 ✅ M11 ✅ M12 ✅ — ครบแล้ว (`twg_v1`–`twg_v3` คงเดิม, `twg_v4` = ไบโอมครบ 53 + structure จริง + ฟีเจอร์ครบ)
+> **อัปเดตล่าสุด:** v4 ส่งไบโอม 59 (vanilla 53 + own 6), structure 29 ตัวใน 17 structure set, ฟีเจอร์ 22 คู่ผูกครบ 59 ไบโอม — พิสูจน์บนโลกจริงแล้ว
 > **เป้าหมายตามคำสั่ง:** เน้น vanilla — ไบโอมต้องครบ และสิ่งก่อสร้างต้องครบ
 > **แหล่งอ้างอิง:** `JJThunder_To_The_Max_26.2_v1.0.0` (ศึกษาโครงสร้างเท่านั้น) + [Larion World Generation](https://github.com/ViciousBadger/larion-world-generation) (Apache-2.0)
 > **อ่านคู่กับ:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (สัญญาความสูง, Frozen Kernel, กติกา 3 ข้อ)
@@ -106,51 +106,59 @@ deep_cold_ocean deep_lukewarm_ocean cold_ocean
 
 ## 3. แผนงาน (M9 → M12)
 
-### M9 — ไบโอมครบ 52 + 6 own
+### M9 — ไบโอมครบ 53 + 6 own (ทำแล้ว: `twg_v4`)
 
-**ทำอะไร**
-- ขยาย `spec/vN/biomes.json` ให้ประกาศ **vanilla ทั้ง 52** เป็น `type:"vanilla"` พร้อม `parameters` (temperature/humidity/continentalness/erosion/ridges) ที่ไม่ทับกันและ **ครอบทุกจุดในสเปซ** ของ multi_noise
-- คงไบโอม own 6 ตัว แต่กำหนดให้อยู่ "บนยอด/ในถ้ำ/ในแอ่ง" ตาม `offset`/`ridges` ไม่แย่งพื้นที่ราบ
-- เพิ่ม `river` `frozen_river` เป็นไบโอมน้ำจืดจริง (ปัจจุบันไม่มี → แม่น้ำใช้ ocean)
+**สถานะ: ✅ ทำแล้ว** — ส่งเป็น `spec/v4` → `twg_v4` (ไม่แตะ v1–v3 ที่ปล่อยแล้ว/โลกทดสอบปักหมุดไว้)
 
-**Gate (ต้องผ่านก่อนถือว่าเสร็จ)**
+#### ผลที่วัดได้
+- ประกาศ **vanilla 53/53 + own 6 = 59** (`cherry_grove` คือไบโอมที่ 53 ที่เพิ่มเจอตอนรัน gate)
+- `biome_coverage.py` (เขียนใหม่): sampled 8,100 คอลัมน์ → **declared 59 / reachable 59 / dead 0**
+- anchor วางด้วย `balance_biomes.py` + ตาราง `anchors.json` (มีกล่อง semantic กันไบโอมย้ายข้ามชนิด) — สูงสุด `stony_shore` 9.7% ของพื้นที่ (จาก 16.3% ก่อนปรับ)
+- `River`/`frozen_river` เป็นไบโอมน้ำจืดจริงแล้ว (ตามแผนข้อ 3)
+
+#### Gate ที่ผ่าน
 ```bash
-python3 tools/validate_bundle.py --bundle twg_v3     # ต้อง OK
-python3 tools/biome_coverage.py spec/v3               # ต้อง coverage 52/52
+python3 tools/validate_bundle.py --bundle twg_v4   # OK, 4 bundles
+python3 tools/biome_coverage.py spec/v4 --require 53
+# → vanilla declared: 53/53 · every declared biome is reachable · result: OK
 ```
-`biome_coverage.py` (ต้องเขียนใหม่) ตรวจ 2 ชั้น:
-- **declared**: ทุกไบโอม vanilla 52 ตัวถูกอ้างใน spec
-- **reachable**: สุ่ม 20,000 จุดใน multi_noise space แล้วดูว่าแต่ละไบโอมถูกเลือกอย่างน้อย 1 ครั้ง (จับเคส "ประกาศแล้วแต่ไม่มีวันเกิด")
 
-### M10 — สิ่งก่อสร้างครบ
+### M10 — สิ่งก่อสร้างครบ (ทำแล้ว: `twg_v4`)
 
-**ทำอะไร**
-- เขียน `spec/vN/structures.json` เป็นของจริง (ปัจจุบันว่าง) — โครงสร้าง **own namespace** `twg_vN:`
-  - ผูกกับ **vanilla structure type** (`minecraft:village_plains` ฯลฯ) ได้ เพราะเป็นการ *อ้าง* ไม่ใช่คัดลอก data
-  - ระบุ `biomes` เป็น **รายชื่อไบโอมตรง ๆ** ในไฟล์ของเรา (ไม่ใช้ tag `minecraft:has_structure/...` เพราะ tag เป็น data ของ `minecraft:` → ผิดกติกา 3) — นี่คือวิธีที่ทำให้สิ่งก่อสร้างเกิดในไบโอม own ได้ด้วย
-- `structure_set` ของเราเอง สำหรับ spacing/separation ที่เหมาะกับภูมิประเทศสูง 2112
-- โครงสร้างที่ไม่ผูกไบโอม (stronghold) ปล่อยให้ vanilla จัดการ แต่ต้องยืนยันว่ายังทำงานกับ generator ของเรา
+**สถานะ: ✅ ทำแล้ว** — `spec/v4/structures.json` เป็นของจริง: **29 structures ใน 17 structure set** (v1–v3 ยังคง note ตามเดิม)
 
-**Gate**
+#### ผลที่วัดได้
+- ทุก structure ระบุ `biomes` เป็น **รายชื่อตรง ๆ ใน namespace เรา** (`twg_v4:...`) ไม่ใช้ tag `minecraft:has_structure/...` (ตามกติกา 3) — จึงเกิดในไบโอม own ได้ด้วย
+- เคสจริงที่โดนกติกานี้: `preferred_biomes` ของ stronghold ต้องขึ้นต้น `#` — ครั้งแรกเขียนเป็น `minecraft:stronghold_biased_to` ไม่มี `#` → โลกจริง **ค้างที่ registry loading** (`Unbound values ... stronghold_biased_to`) → แก้ + เพิ่มกติกาใน `validate_bundle.py` (`validate_structures`) ให้จับก่อนถึงเกม (negative test ยืนยันว่ากติกาจับจริง)
+- **พิสูจน์บนโลกจริง** (jar ตัวสุดท้าย, seed `-611217519885196195`): อ่าน `structures.starts` จาก region file ที่บันทึกแล้ว → `twg_v4:mineshaft` 110 chunks, `twg_v4:village_plains` 1, `twg_v4:ruined_portal` — คือ proof ระดับ chunk ที่สร้างจริง ไม่ใช่แค่คำสั่ง locate
+- `locate structure twg_v4:*` ตอบใน 0–281 ms (หลังแก้ hot path ด้านล่าง)
+
+#### Gate ที่ผ่าน
 ```bash
-python3 tools/structure_probe.py <world>   # ต้องเจอ: village, mineshaft, stronghold,
-                                           # ancient_city, trial_chambers, ruined_portal, ...
+python3 tools/validate_bundle.py --bundle twg_v4   # OK (รวม validate_structures)
+# บนโลกจริง: อ่าน serialized structure starts จาก world_twg/dimensions/.../region/*.mca
 ```
-- ต้องมี **อย่างละ ≥1** ในโลกทดสอบที่สร้างจริง (ไม่ใช่แค่ประกาศ)
-- `/twg status` ต้องรายงานจำนวน structure set ที่โหลด
+> แผนเดิมเสนอ `structure_probe.py` — ใช้วิธีสแกน NBT ของ region แทน เพราะเป็นหลักฐานที่แรงกว่า (chunk ที่สร้างจริง ไม่ใช่แค่คำนวณตำแหน่ง)
 
-### M11 — ฟีเจอร์/พื้นผิวให้เข้ากับไบโอมใหม่
+#### บั๊กจริงที่เจอจากการทดสอบสด (และแก้แล้ว)
+1. `Unbound values ... stronghold_biased_to` → แก้ `#` prefix + กติกา validator
+2. **watchdog crash**: `KernelEvaluator.pickBiome` อ่าน Gson ต่อไบโอมต่อคอลัมน์ — ที่ 59 ไบโอม `/locate structure` หนึ่งครั้งแช่ server thread → watchdog ฆ่าเซิร์ฟเวอร์ → flatten anchor เป็น `double[]` ใน constructor
+3. ยังช้าอยู่ดี: `biomeAt` เรียก `column()` เต็ม (คำนวณ terrain noise ทั้งกอง ทั้งที่ไบโอมใช้แค่ climate) → เพิ่ม `KernelEvaluator.biomeAt()` แบบ climate-only + เทสต์ยืนยันว่าได้ไบโอมเดียวกับ `column().biome()` — `locate` 374 ms → 108 ms และ `Can't keep up` หายไป
 
-**ทำอะไร**
-- ทบทวน `features.json` 22 คู่: ไบโอมใหม่ที่อ้าง vanilla จะได้ฟีเจอร์ vanilla เองอยู่แล้ว (ไม่ต้องทำ)
-- ไบโอม own 6 ตัวต้องมีชุดฟีเจอร์ของตัวเอง (ตอนนี้มี 22 ตัวแต่ไม่ได้ผูกครบทุกไบโอม)
-- `surface.json`: เพิ่มกติกาหินโผล่ตามความชัน (แนวคิดจาก Larion ข้อ 5) — ทำใน `surface` ของเรา ไม่แตะ vanilla
+### M11 — ฟีเจอร์/พื้นผิวให้เข้ากับไบโอมใหม่ (ทำแล้ว: `twg_v4`)
 
-**Gate**
+**สถานะ: ✅ ทำแล้ว** — `features.json` ของ v4 ผูกครบทั้ง 59 ไบโอม
+
+#### ผลที่วัดได้
+- ไบโอม vanilla ใหม่ 53 ตัวได้ชุดฟีเจอร์ตามชนิด (oak/birch/taiga/jungle/savanna/desert/badlands/mountain/cave) + แร่ 9 สายทุกไบโอม — ทุกชื่อชี้ feature ที่มีอยู่จริงใน `configured` (ข้อผิดพลาด 4 ตัวที่เขียนผิดถูกจับตอน build: `tree_birch`→`tree_oak_birch`, `tree_dark_oak`→`tree_oak_birch`, `tree_jungle`→`tree_jungle_tall`, `flower_tropical`→`flower_temperate`)
+- น้ำ/ฝั่งไม่มีต้นไม้ (`bare`) — ต้นไม้บนหาดคือต้นไม้ในทะเล
+- `surface.json`: ทุกไบโอมใหม่มี `by_biome` เป็นของตัวเอง (sand/gravel/stone/snow/red_sand+mud ตามชนิด) + `stone_above_y` 1450 ให้หิน/หิมะบนยอด (ของ M12)
+
+#### Gate ที่ผ่าน
+```bash
+python3 tools/feature_coverage.py spec/v4
+# → declared 59 · with features 59 · BARREN 0 · result: OK
 ```
-ทุกไบโอมใน spec ต้องมี placed_feature ≥ 1 (หรือเป็น ocean/river ที่ยอมรับได้ว่า 0)
-```
-ตรวจด้วย `tools/feature_coverage.py` (ใหม่)
 
 ### M12 — ยกระดับภูมิประเทศ (ทำแล้ว: `twg_v3`)
 

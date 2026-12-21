@@ -31,6 +31,21 @@ public final class KernelEvaluator {
     private final Map<String, Integer> slots;
     private final int ySlot;
     private final JsonArray biomeEntries;
+    /**
+     * Flat copy of the biome table, used by {@link #pickBiome(Map)}.
+     *
+     * <p>The biome lookup runs once per column and once per biome, so it is the
+     * hottest loop in the generator. Reading it out of the {@link JsonArray} with
+     * Gson means several map lookups and a boxing conversion per biome per
+     * column; at 18 biomes that was survivable, but twg_v4 declares 59 and a
+     * single {@code /locate structure} over ocean biomes tripped the server
+     * watchdog (the thread sat inside this method). The same data is therefore
+     * flattened once in the constructor: the inner loop becomes plain array
+     * arithmetic with no allocation and no map access.
+     */
+    private final double[] biomeAnchorParams;
+    private final double[] biomeAnchorOffsets;
+    private final String[] biomeAnchorNames;
     private final Map<String, JsonObject> surfaceByBiome;
     private final double seaLevel;
     private final int terrainMaxY;
@@ -71,6 +86,26 @@ public final class KernelEvaluator {
             }
         }
         this.surfaceByBiome = Collections.unmodifiableMap(surfaceMap);
+
+        // Flatten the biome anchors once. See the field comment: this loop runs
+        // per column * per biome, and twg_v4 has 59 of them.
+        int anchorCount = this.biomeEntries.size();
+        int paramCount = BIOME_PARAMETERS.length;
+        this.biomeAnchorParams = new double[anchorCount * paramCount];
+        this.biomeAnchorOffsets = new double[anchorCount];
+        this.biomeAnchorNames = new String[anchorCount];
+        for (int i = 0; i < anchorCount; i++) {
+            JsonObject entry = this.biomeEntries.get(i).getAsJsonObject();
+            JsonObject params = entry.getAsJsonObject("parameters");
+            for (int p = 0; p < paramCount; p++) {
+                JsonElement value = params.get(BIOME_PARAMETERS[p]);
+                this.biomeAnchorParams[i * paramCount + p] =
+                    value == null ? 0.0 : value.getAsDouble();
+            }
+            JsonElement offset = entry.get("offset");
+            this.biomeAnchorOffsets[i] = offset == null ? 0.0 : offset.getAsDouble();
+            this.biomeAnchorNames[i] = entry.get("biome").getAsString();
+        }
 
         Map<String, Integer> slotMap = new LinkedHashMap<>();
         for (String name : climateOrder) {
@@ -390,22 +425,58 @@ public final class KernelEvaluator {
         return new Column(x, z, Collections.unmodifiableMap(ctx), top, biome, env);
     }
 
+    /**
+     * The biome at a column, without evaluating the terrain stack.
+     *
+     * <p>{@link #column} computes every terrain noise because it also reports a
+     * surface height. Biome lookup needs none of that: {@link #pickBiome} reads
+     * only the five climate parameters. The biome source is asked for a biome
+     * far more often than for a height (four times per chunk section, plus once
+     * per candidate structure position during {@code /locate}), so evaluating
+     * terrain there was pure waste — about a minute of it for one
+     * {@code locate} across ocean biomes, which pushed the server nearly a
+     * thousand ticks behind.
+     *
+     * <p>Must agree with {@code column(x, z).biome()} exactly. Both call
+     * {@link #pickBiome} on the same climate values, and a test pins that.
+     */
+    public String biomeAt(double x, double z) {
+        double[] env = new double[slots.size()];
+        Map<String, Double> ctx = new LinkedHashMap<>();
+        for (String name : climateOrder) {
+            double value = climateExprs.get(name).eval(env, x, 0.0, z);
+            env[slot(name)] = value;
+            ctx.put(name, value);
+        }
+        return pickBiome(ctx);
+    }
+
     public String pickBiome(Map<String, Double> ctx) {
+        // Hot path: once per column, over every biome. Reads the flat anchor
+        // arrays built in the constructor rather than the JsonArray, keeping the
+        // arithmetic, the offset subtraction and the strict `<` tie-break
+        // identical to the previous Gson version so golden output cannot drift.
+        int paramCount = BIOME_PARAMETERS.length;
+        // Hoist the column climate values out of the map once; indexing a
+        // LinkedHashMap per biome was the second half of the cost.
+        double[] target = new double[paramCount];
+        for (int p = 0; p < paramCount; p++) {
+            target[p] = ctx.getOrDefault(BIOME_PARAMETERS[p], 0.0);
+        }
         String best = null;
         double bestD = Double.POSITIVE_INFINITY;
-        for (JsonElement entryEl : biomeEntries) {
-            JsonObject entry = entryEl.getAsJsonObject();
-            JsonObject params = entry.getAsJsonObject("parameters");
+        int anchorCount = biomeAnchorNames.length;
+        for (int i = 0; i < anchorCount; i++) {
+            int base = i * paramCount;
             double d = 0.0;
-            for (String key : BIOME_PARAMETERS) {
-                double diff = ctx.getOrDefault(key, 0.0) - params.get(key).getAsDouble();
+            for (int p = 0; p < paramCount; p++) {
+                double diff = target[p] - biomeAnchorParams[base + p];
                 d += diff * diff;
             }
-            double offset = entry.has("offset") ? entry.get("offset").getAsDouble() : 0.0;
-            d -= offset;
+            d -= biomeAnchorOffsets[i];
             if (d < bestD) {
                 bestD = d;
-                best = entry.get("biome").getAsString();
+                best = biomeAnchorNames[i];
             }
         }
         return best;

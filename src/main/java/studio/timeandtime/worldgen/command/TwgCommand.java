@@ -1,6 +1,7 @@
 package studio.timeandtime.worldgen.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.google.gson.JsonObject;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -111,6 +112,23 @@ public final class TwgCommand {
             && boot.pin().height() == overworld.getHeight()
             && boot.pin().logicalHeight() == overworld.getLogicalHeight();
         lines.add("height_match: " + matches);
+        // Structure inventory of the pinned bundle. Without this a world that
+        // loaded zero structures looks identical to a healthy one in /twg
+        // status, which is how "declared but never generating" hides.
+        if (boot != null && boot.pin() != null) {
+            try {
+                SpecBundle bundle = Bundles.require(boot.pin().bundle());
+                JsonObject table = bundle.structures();
+                int defs = table != null && table.has("structures")
+                    ? table.getAsJsonObject("structures").size() : 0;
+                int sets = table != null && table.has("structure_sets")
+                    ? table.getAsJsonObject("structure_sets").size() : 0;
+                lines.add("structures: " + defs + " structures in " + sets
+                    + " sets (bundle " + bundle.id() + ")");
+            } catch (RuntimeException ex) {
+                lines.add("structures: unavailable (" + ex.getMessage() + ")");
+            }
+        }
         Path worldDir = boot == null ? null : boot.worldDir();
         Path overworldDir = worldDir == null ? null : WorldStorage.overworldDir(worldDir);
         RegionIndex.Summary onDisk = overworldDir == null ? RegionIndex.Summary.EMPTY : RegionIndex.scan(overworldDir);

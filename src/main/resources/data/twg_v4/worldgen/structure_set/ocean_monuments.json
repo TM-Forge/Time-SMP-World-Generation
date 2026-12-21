@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "salt": 10387313,
+    "separation": 5,
+    "spacing": 32,
+    "type": "minecraft:random_spread"
+  },
+  "structures": [
+    {
+      "structure": "twg_v4:ocean_monument",
+      "weight": 1
+    }
+  ]
+}

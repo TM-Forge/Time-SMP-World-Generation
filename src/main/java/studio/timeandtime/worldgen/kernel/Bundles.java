@@ -22,13 +22,18 @@ public final class Bundles {
      * the seam is a real terrain disagreement rather than two identical kernels.
      * Without a second bundle the whole migration path is untestable end to end.
      *
+     * <p>{@code twg_v4} completes the vanilla biome table (53 vanilla overworld
+     * biomes plus 6 own) and is the first bundle to ship structures: vanilla
+     * gates placement on {@code minecraft:has_structure/*} tags, which rule 3
+     * forbids shipping, so every structure names its biomes explicitly.
+     *
      * <p>{@code twg_v3} is the mountain redesign: relief is gated by a single
      * low-frequency massif field instead of the product of three independently
      * saturating noises, which turns needle summits into ranges with kilometres
      * of base. Its delta against v2 is not a constant, so it is the first bundle
      * that exercises the blend with a genuinely varying difference.
      */
-    private static final List<String> KNOWN = List.of("twg_v1", "twg_v2", "twg_v3");
+    private static final List<String> KNOWN = List.of("twg_v1", "twg_v2", "twg_v3", "twg_v4");
 
     private static volatile Map<String, SpecBundle> cached;
 

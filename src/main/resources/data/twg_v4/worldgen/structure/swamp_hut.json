@@ -1,0 +1,10 @@
+{
+  "biomes": [
+    "twg_v4:swamp",
+    "twg_v4:mangrove_swamp",
+    "twg_v4:lush_basin"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "type": "minecraft:swamp_hut"
+}

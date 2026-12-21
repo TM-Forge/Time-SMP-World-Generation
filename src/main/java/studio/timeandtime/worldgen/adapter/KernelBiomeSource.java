@@ -136,7 +136,9 @@ public final class KernelBiomeSource extends BiomeSource {
         }
         double blockX = (double) quartX * 4.0 + 2.0;
         double blockZ = (double) quartZ * 4.0 + 2.0;
-        String biomeId = ev.column(blockX, blockZ).biome();
+        // Climate-only: biome selection never reads a terrain variable, and the
+        // full column evaluation here was what made /locate stall the server.
+        String biomeId = ev.biomeAt(blockX, blockZ);
         Holder<Biome> holder = holders.get(biomeId);
         if (holder == null) {
             throw new IllegalStateException("kernel selected unknown biome '" + biomeId + "'");

@@ -96,20 +96,23 @@ class CrossBundleMigrationTest {
         SpecBundle v1 = Bundles.require("twg_v1");
         SpecBundle v2 = Bundles.require("twg_v2");
         SpecBundle v3 = Bundles.require("twg_v3");
+        SpecBundle v4 = Bundles.require("twg_v4");
         assertNotNull(v1);
         assertNotNull(v2);
         assertNotNull(v3);
+        assertNotNull(v4);
         assertEquals("twg_v1", v1.id());
         assertEquals("twg_v2", v2.id());
         assertEquals("twg_v3", v3.id());
+        assertEquals("twg_v4", v4.id());
         // Asserted against the registry rather than a literal: adding a bundle
         // must not require editing every test that asks "what is latest".
         assertEquals(Bundles.ids().get(Bundles.ids().size() - 1), Bundles.latest(),
             "a new world must be created on the newest bundle");
-        assertEquals("twg_v3", Bundles.latest());
+        assertEquals("twg_v4", Bundles.latest());
         // The height contract is shared by every bundle: a migration may not move
         // the world's bounds, and each new bundle must keep the 2048 peak lock.
-        for (SpecBundle b : List.of(v1, v2, v3)) {
+        for (SpecBundle b : List.of(v1, v2, v3, v4)) {
             assertEquals(v1.minY(), b.minY(), b.id() + " must keep min_y");
             assertEquals(v1.height(), b.height(), b.id() + " must keep height");
             assertEquals(v1.peakHeightmap(), b.peakHeightmap(), b.id() + " must keep peak_heightmap");
@@ -120,6 +123,8 @@ class CrossBundleMigrationTest {
             "the two bundles must not be byte-identical");
         assertFalse(v2.manifestSha256().equals(v3.manifestSha256()),
             "v3 is a terrain redesign, not a copy of v2");
+        assertFalse(v3.manifestSha256().equals(v4.manifestSha256()),
+            "v4 adds the biome table and structures, so it is not a copy of v3");
     }
 
     @Test
