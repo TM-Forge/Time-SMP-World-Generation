@@ -151,8 +151,14 @@ public final class KernelEvaluator {
 
     // --- compiled expression evaluator --------------------------------------
 
-    /** A spec expression compiled once at bundle load into a closure tree. */
-    private interface Expr {
+    /**
+     * A spec expression compiled once at bundle load into a closure tree.
+     *
+     * <p>Package-private (not private) so {@code CoordinateOpsTest} can compile
+     * a synthetic node: {@link #column} only ever compiles nodes that come from
+     * a shipped bundle, and the shipped bundles predate op {@code x}/{@code z}.
+     */
+    interface Expr {
         double eval(double[] env, double x, double y, double z);
     }
 
@@ -164,7 +170,8 @@ public final class KernelEvaluator {
         return slot;
     }
 
-    private Expr compile(JsonElement node) {
+    /** Compiles one JSON node. Package-private for {@code CoordinateOpsTest}. */
+    Expr compile(JsonElement node) {
         if (node instanceof JsonPrimitive primitive && primitive.isNumber()) {
             double value = primitive.getAsDouble();
             return (env, x, y, z) -> value;
@@ -185,6 +192,10 @@ public final class KernelEvaluator {
             }
             case "y":
                 return (env, x, y, z) -> y;
+            case "x":
+                return (env, x, y, z) -> x;
+            case "z":
+                return (env, x, y, z) -> z;
             case "noise": {
                 String name = obj.get("noise").getAsString();
                 NoiseSampler noise = noises.get(name);
@@ -195,10 +206,28 @@ public final class KernelEvaluator {
                 double ys = obj.has("y_scale") ? obj.get("y_scale").getAsDouble() : 0.0;
                 double ox = obj.has("offset_x") ? obj.get("offset_x").getAsDouble() : 0.0;
                 double oz = obj.has("offset_z") ? obj.get("offset_z").getAsDouble() : 0.0;
+                // Optional coordinate expressions: when present they warp the sampled
+                // position (domain warp), e.g. "x": {"op":"add","a":{"op":"x"}, ...}.
+                Expr cx = obj.has("x") ? compile(obj.get("x")) : null;
+                Expr cz = obj.has("z") ? compile(obj.get("z")) : null;
                 if (ys == 0.0) {
-                    return (env, x, y, z) -> noise.sample2(x * xs + ox, z * xs + oz);
+                    if (cx == null && cz == null) {
+                        return (env, x, y, z) -> noise.sample2(x * xs + ox, z * xs + oz);
+                    }
+                    return (env, x, y, z) -> {
+                        double sx = (cx == null ? x : cx.eval(env, x, y, z)) * xs + ox;
+                        double sz = (cz == null ? z : cz.eval(env, x, y, z)) * xs + oz;
+                        return noise.sample2(sx, sz);
+                    };
                 }
-                return (env, x, y, z) -> noise.sample3(x * xs + ox, y * ys, z * xs + oz);
+                if (cx == null && cz == null) {
+                    return (env, x, y, z) -> noise.sample3(x * xs + ox, y * ys, z * xs + oz);
+                }
+                return (env, x, y, z) -> {
+                    double sx = (cx == null ? x : cx.eval(env, x, y, z)) * xs + ox;
+                    double sz = (cz == null ? z : cz.eval(env, x, y, z)) * xs + oz;
+                    return noise.sample3(sx, y * ys, sz);
+                };
             }
             case "add": {
                 Expr a = compile(obj.get("a"));
@@ -316,6 +345,10 @@ public final class KernelEvaluator {
             }
             case "y":
                 return y;
+            case "x":
+                return x;
+            case "z":
+                return z;
             case "noise": {
                 String name = obj.get("noise").getAsString();
                 NoiseSampler noise = noises.get(name);
@@ -326,10 +359,12 @@ public final class KernelEvaluator {
                 double ys = obj.has("y_scale") ? obj.get("y_scale").getAsDouble() : 0.0;
                 double ox = obj.has("offset_x") ? obj.get("offset_x").getAsDouble() : 0.0;
                 double oz = obj.has("offset_z") ? obj.get("offset_z").getAsDouble() : 0.0;
+                double sx = obj.has("x") ? eval(obj.get("x"), ctx, x, y, z) : x;
+                double sz = obj.has("z") ? eval(obj.get("z"), ctx, x, y, z) : z;
                 if (ys == 0.0) {
-                    return noise.sample2(x * xs + ox, z * xs + oz);
+                    return noise.sample2(sx * xs + ox, sz * xs + oz);
                 }
-                return noise.sample3(x * xs + ox, y * ys, z * xs + oz);
+                return noise.sample3(sx * xs + ox, y * ys, sz * xs + oz);
             }
             case "add":
                 return eval(obj.get("a"), ctx, x, y, z) + eval(obj.get("b"), ctx, x, y, z);
