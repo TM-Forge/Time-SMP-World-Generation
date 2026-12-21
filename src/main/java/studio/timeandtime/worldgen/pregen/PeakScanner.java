@@ -13,7 +13,19 @@ package studio.timeandtime.worldgen.pregen;
 public final class PeakScanner {
     /** Heightmap values are offsets from the world's minimum Y. */
     public static final int MIN_Y = -64;
-    public static final int HEIGHT = 2112;
+    /**
+     * Total height of the newest world shape: {@code min_y -64 + 2096}. A packed
+     * heightmap stores {@code ceil(log2(height + 1))} bits per entry, and both
+     * 2032 and 2112 round up to the same 12 bits, so this value only has to
+     * describe a world at least as tall as the one being read.
+     */
+    public static final int HEIGHT = 2096;
+
+    /**
+     * Peak heightmap of the newest bundle ({@code terrain_max_y 2031 + 1}), used
+     * only when a caller has no pinned value to compare against.
+     */
+    public static final int PEAK_HEIGHTMAP = 2032;
 
     private PeakScanner() {
     }

@@ -104,7 +104,7 @@ public final class RegionPeakScan {
                 if (value == Integer.MIN_VALUE) {
                     continue;
                 }
-                if (value >= 2048) {
+                if (value >= PeakScanner.PEAK_HEIGHTMAP) {
                     atCeiling++;
                 }
                 if (value > peak) {

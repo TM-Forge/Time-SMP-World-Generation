@@ -1,0 +1,18 @@
+{
+  "state": {
+    "id": "minecraft:water",
+    "properties": {
+      "falling": "true"
+    }
+  },
+  "type": "minecraft:spring_feature",
+  "valid_blocks": [
+    "minecraft:stone",
+    "minecraft:andesite",
+    "minecraft:diorite",
+    "minecraft:granite",
+    "minecraft:tuff",
+    "minecraft:dirt",
+    "minecraft:gravel"
+  ]
+}

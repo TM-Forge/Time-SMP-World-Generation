@@ -1,0 +1,26 @@
+{
+  "files": {
+    "biomes.json": "32f0ad1476af28e4e1ebbad661316cf35510a84e21eb543f3ba858fced5773d8",
+    "climate.json": "daf2775604562f00d3030ad42c7d9d05ddefdff7327ba03d08dc516caad60783",
+    "features.json": "e02a7578f4a1a6f53901f339eee00e7fe1922a531674f1ebacf416da9920eb38",
+    "noise.json": "0e06d95e4a1d872a160d6643bb3f242968c0d11f03b664a3eaed0261bf6b0310",
+    "structures.json": "1a038630f7902db52c938594a70ccf047a688be930734fac65b90cf8fea0bbd7",
+    "surface.json": "b1e0841f111c7c08d59bd3552b83023fcf2b53427c77edad8a1361c1efd11279",
+    "terrain.json": "0bacdcb7a758e0edf262d3f626a501056844c0df149d829e3bccb4675f8d9afc",
+    "world.json": "cb077acb923987f5cf0155359f906767645cc1f24117fb4bf551704b3a2e7f97"
+  },
+  "id": "twg_v6",
+  "mc_tested": "26.3",
+  "namespace": "twg_v6",
+  "origin": "own",
+  "schema": 1,
+  "spec_version": 1,
+  "world": {
+    "build_top_y": 2031,
+    "height": 2096,
+    "logical_height": 2096,
+    "min_y": -64,
+    "peak_heightmap": 2032,
+    "terrain_max_y": 2031
+  }
+}

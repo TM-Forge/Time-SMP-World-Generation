@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "salt": 2100614127,
+    "separation": 4,
+    "spacing": 16,
+    "type": "minecraft:random_spread"
+  },
+  "structures": [
+    {
+      "structure": "twg_v5:buried_treasure",
+      "weight": 1
+    }
+  ]
+}

@@ -32,8 +32,32 @@ public final class Bundles {
      * saturating noises, which turns needle summits into ranges with kilometres
      * of base. Its delta against v2 is not a constant, so it is the first bundle
      * that exercises the blend with a genuinely varying difference.
+     *
+     * <p>{@code twg_v5} is the terrain realism pass, fixing four measured
+     * defects in v4: the cave carve could exceed the density term's own ceiling
+     * and punch through the surface (0.2% of columns had floating land, air runs
+     * to 32 blocks), a single massif field drove 91% of the height variance and
+     * left 68.9% of columns with no relief at all, nothing carved the
+     * {@code river} biome so 58% of its columns sat above sea level, and the
+     * sea floor was a featureless ramp. v5 gates the carve by depth below the
+     * surface (top 24 blocks solid by construction), gives erosion and ridges a
+     * signed roll term that exists everywhere, incises the river anchors' exact
+     * Voronoi cell, and keeps {@code peak_heightmap} 2048 with 53/53 vanilla
+     * biomes reachable.
+     *
+     * <p>{@code twg_v6} is the encodable-ceiling pass. A saved chunk stores each
+     * section's {@code Y} as TAG_Byte (-128..127), so with {@code min_y = -64}
+     * the last section a chunk can name is 127 and its top block is Y 2031. v5
+     * asked for height 2112 (top block 2047), which a chunk cannot address
+     * directly and only loaded because a mixin widened Minecraft's own
+     * {@code min_y + height <= 2032} guard. v6 declares {@code height = 2096},
+     * so {@code -64 + 2096 = 2032} is exactly that guard and the world loads as
+     * declared on any client. The mountain gain is resized from 1871 to 1847 so
+     * {@code h0} peaks on Y 2031 instead of overshooting to 2055 and being
+     * clipped: the summit is shaped, not truncated.
      */
-    private static final List<String> KNOWN = List.of("twg_v1", "twg_v2", "twg_v3", "twg_v4");
+    private static final List<String> KNOWN =
+            List.of("twg_v1", "twg_v2", "twg_v3", "twg_v4", "twg_v5", "twg_v6");
 
     private static volatile Map<String, SpecBundle> cached;
 

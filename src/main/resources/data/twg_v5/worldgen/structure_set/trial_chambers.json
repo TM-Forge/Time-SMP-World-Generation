@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "salt": 94251327,
+    "separation": 12,
+    "spacing": 34,
+    "type": "minecraft:random_spread"
+  },
+  "structures": [
+    {
+      "structure": "twg_v5:trial_chambers",
+      "weight": 1
+    }
+  ]
+}

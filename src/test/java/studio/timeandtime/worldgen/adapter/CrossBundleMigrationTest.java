@@ -97,27 +97,43 @@ class CrossBundleMigrationTest {
         SpecBundle v2 = Bundles.require("twg_v2");
         SpecBundle v3 = Bundles.require("twg_v3");
         SpecBundle v4 = Bundles.require("twg_v4");
+        SpecBundle v5 = Bundles.require("twg_v5");
+        SpecBundle v6 = Bundles.require("twg_v6");
         assertNotNull(v1);
         assertNotNull(v2);
         assertNotNull(v3);
         assertNotNull(v4);
+        assertNotNull(v5);
+        assertNotNull(v6);
         assertEquals("twg_v1", v1.id());
         assertEquals("twg_v2", v2.id());
         assertEquals("twg_v3", v3.id());
         assertEquals("twg_v4", v4.id());
+        assertEquals("twg_v5", v5.id());
+        assertEquals("twg_v6", v6.id());
         // Asserted against the registry rather than a literal: adding a bundle
         // must not require editing every test that asks "what is latest".
         assertEquals(Bundles.ids().get(Bundles.ids().size() - 1), Bundles.latest(),
             "a new world must be created on the newest bundle");
-        assertEquals("twg_v4", Bundles.latest());
-        // The height contract is shared by every bundle: a migration may not move
-        // the world's bounds, and each new bundle must keep the 2048 peak lock.
-        for (SpecBundle b : List.of(v1, v2, v3, v4)) {
+        assertEquals("twg_v6", Bundles.latest());
+        // v1..v5 share one height contract: a migration between them may not move
+        // the world's bounds, and each of them keeps the classic 2048 peak.
+        for (SpecBundle b : List.of(v1, v2, v3, v4, v5)) {
             assertEquals(v1.minY(), b.minY(), b.id() + " must keep min_y");
             assertEquals(v1.height(), b.height(), b.id() + " must keep height");
             assertEquals(v1.peakHeightmap(), b.peakHeightmap(), b.id() + " must keep peak_heightmap");
-            assertEquals(2048, b.peakHeightmap(), b.id() + " must keep the 2048 peak");
+            assertEquals(2048, b.peakHeightmap(), b.id() + " must keep the classic 2048 peak");
         }
+        // v6 is the encodable-ceiling pass and deliberately changes the ceiling:
+        // its top block is Y 2031 so `min_y + height` is exactly vanilla's own
+        // 2032 guard and no runtime widening is needed. Every later bundle has
+        // to keep *this* contract instead, which is what "latest" implies.
+        assertEquals(v5.minY(), v6.minY(), "v6 must keep min_y");
+        assertEquals(2096, v6.height(), "v6 declares the tallest encodable height");
+        assertEquals(2032, v6.peakHeightmap(), "v6 peak heightmap is the ceiling + 1");
+        assertEquals(2031, v6.buildTopY(), "v6 top block is the last block of section 126");
+        assertEquals(2032, v6.minY() + v6.height(), "v6 must sit exactly on vanilla's guard");
+        assertEquals(Bundles.latest(), v6.id(), "the newest bundle owns the world contract");
         // ... but different terrain, or there is nothing to blend.
         assertFalse(v1.manifestSha256().equals(v2.manifestSha256()),
             "the two bundles must not be byte-identical");
@@ -125,6 +141,10 @@ class CrossBundleMigrationTest {
             "v3 is a terrain redesign, not a copy of v2");
         assertFalse(v3.manifestSha256().equals(v4.manifestSha256()),
             "v4 adds the biome table and structures, so it is not a copy of v3");
+        assertFalse(v4.manifestSha256().equals(v5.manifestSha256()),
+            "v5 reworks terrain, so it is not a copy of v4");
+        assertFalse(v5.manifestSha256().equals(v6.manifestSha256()),
+            "v6 changes the ceiling and the summit, so it is not a copy of v5");
     }
 
     @Test

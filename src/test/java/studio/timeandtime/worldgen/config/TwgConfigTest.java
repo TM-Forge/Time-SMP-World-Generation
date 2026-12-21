@@ -29,9 +29,9 @@ class TwgConfigTest {
         assertEquals(40, config.pregenMinFreeDiskGb());
         assertTrue(config.strictBundleHash());
         assertFalse(config.allowUnknownPin());
-        assertEquals(2047, config.peakLimitY());
-        assertEquals(2048, config.peakHeightmap());
-        assertEquals(2047, config.buildTopY());
+        assertEquals(2031, config.peakLimitY());
+        assertEquals(2032, config.peakHeightmap());
+        assertEquals(2031, config.buildTopY());
         // every plan key is present in the created file
         String text = Files.readString(file);
         for (String key : TwgConfig.defaults().keySet()) {
