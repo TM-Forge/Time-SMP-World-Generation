@@ -1,0 +1,107 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "count": 6,
+              "type": "minecraft:bat",
+              "weight": 10
+            }
+          ],
+          "creature": [
+            {
+              "count": 2,
+              "type": "minecraft:parrot",
+              "weight": 12
+            },
+            {
+              "count": 1,
+              "type": "minecraft:ocelot",
+              "weight": 5
+            },
+            {
+              "count": 3,
+              "type": "minecraft:chicken",
+              "weight": 12
+            },
+            {
+              "count": 2,
+              "type": "minecraft:pig",
+              "weight": 8
+            }
+          ],
+          "monster": [
+            {
+              "count": 3,
+              "type": "minecraft:zombie",
+              "weight": 90
+            },
+            {
+              "count": 2,
+              "type": "minecraft:skeleton",
+              "weight": 85
+            },
+            {
+              "count": 3,
+              "type": "minecraft:spider",
+              "weight": 95
+            },
+            {
+              "count": 2,
+              "type": "minecraft:creeper",
+              "weight": 85
+            },
+            {
+              "count": 1,
+              "type": "minecraft:enderman",
+              "weight": 12
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/fog_color": "#c0d8ff",
+    "minecraft:visual/sky_color": "#7ba4ff",
+    "minecraft:visual/water_fog_color": "#050533"
+  },
+  "carvers": [],
+  "downfall": 0.9,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "twg_v2:ore_coal_band",
+      "twg_v2:ore_copper_band",
+      "twg_v2:ore_iron_band",
+      "twg_v2:ore_gold_band",
+      "twg_v2:ore_redstone_band",
+      "twg_v2:ore_lapis_band",
+      "twg_v2:ore_diamond_band",
+      "twg_v2:ore_andesite_blob",
+      "twg_v2:ore_tuff_blob"
+    ],
+    [],
+    [
+      "twg_v2:spring_water_pool"
+    ],
+    [
+      "twg_v2:tree_jungle_tall",
+      "twg_v2:grass_tuft",
+      "twg_v2:flower_temperate"
+    ],
+    []
+  ],
+  "has_precipitation": true,
+  "temperature": 0.95
+}

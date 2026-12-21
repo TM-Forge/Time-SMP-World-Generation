@@ -26,8 +26,8 @@ performance, not terrain, so they do not affect the height contract.
 3. Stop the server and confirm:
 
 ```
-[Time WorldGen] Time WorldGen initialized: bundles=[twg_v1] latest=twg_v1
-[Time WorldGen] Time WorldGen started: CREATED world=world_twg dir=... bundle=twg_v1 (pinned)
+[Time WorldGen] Time WorldGen initialized: bundles=[twg_v1, twg_v2] latest=twg_v2
+[Time WorldGen] Time WorldGen started: CREATED world=world_twg dir=... bundle=twg_v2 (pinned)
 ```
 
 4. In game or console:

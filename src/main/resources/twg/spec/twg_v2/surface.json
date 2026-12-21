@@ -1,0 +1,87 @@
+{
+  "by_biome": {
+    "ash_flats": {
+      "filler": "minecraft:gravel",
+      "top": "minecraft:stone"
+    },
+    "beach": {
+      "filler": "minecraft:sandstone",
+      "top": "minecraft:sand"
+    },
+    "deep_frozen_ocean": {
+      "filler": "minecraft:stone",
+      "top": "minecraft:gravel"
+    },
+    "deep_ocean": {
+      "filler": "minecraft:stone",
+      "top": "minecraft:gravel"
+    },
+    "desert": {
+      "filler": "minecraft:sandstone",
+      "top": "minecraft:sand"
+    },
+    "forest": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    },
+    "frost_ridge": {
+      "filler": "minecraft:stone",
+      "top": "minecraft:snow_block"
+    },
+    "highlands": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    },
+    "jungle": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    },
+    "lush_basin": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    },
+    "ocean": {
+      "filler": "minecraft:stone",
+      "top": "minecraft:gravel"
+    },
+    "peaks": {
+      "filler": "minecraft:stone",
+      "top": "minecraft:stone",
+      "top_snow": "minecraft:snow_block"
+    },
+    "plains": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    },
+    "savanna": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    },
+    "snowy_plains": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:snow_block"
+    },
+    "summit": {
+      "filler": "minecraft:stone",
+      "top": "minecraft:snow_block"
+    },
+    "swamp": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    },
+    "taiga": {
+      "filler": "minecraft:dirt",
+      "top": "minecraft:grass_block"
+    }
+  },
+  "default": {
+    "depth": 3,
+    "filler": "minecraft:dirt",
+    "top": "minecraft:grass_block"
+  },
+  "snow_above_y": 1750,
+  "underwater": {
+    "deep": "minecraft:gravel",
+    "shallow": "minecraft:sand"
+  }
+}

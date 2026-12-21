@@ -1,0 +1,91 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "count": 4,
+              "type": "minecraft:bat",
+              "weight": 10
+            }
+          ],
+          "creature": [
+            {
+              "count": 3,
+              "type": "minecraft:goat",
+              "weight": 10
+            },
+            {
+              "count": 2,
+              "type": "minecraft:sheep",
+              "weight": 8
+            },
+            {
+              "count": 1,
+              "type": "minecraft:llama",
+              "weight": 3
+            }
+          ],
+          "monster": [
+            {
+              "count": 2,
+              "type": "minecraft:zombie",
+              "weight": 80
+            },
+            {
+              "count": 3,
+              "type": "minecraft:skeleton",
+              "weight": 95
+            },
+            {
+              "count": 2,
+              "type": "minecraft:spider",
+              "weight": 80
+            },
+            {
+              "count": 1,
+              "type": "minecraft:creeper",
+              "weight": 70
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/fog_color": "#c0d8ff",
+    "minecraft:visual/sky_color": "#7da3ff",
+    "minecraft:visual/water_fog_color": "#050533"
+  },
+  "carvers": [],
+  "downfall": 0.5,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "twg_v2:ore_coal_band",
+      "twg_v2:ore_iron_band",
+      "twg_v2:ore_gold_band",
+      "twg_v2:ore_emerald_high",
+      "twg_v2:ore_andesite_blob"
+    ],
+    [],
+    [],
+    [
+      "twg_v2:stone_boulder"
+    ],
+    [
+      "twg_v2:snow_drift"
+    ]
+  ],
+  "has_precipitation": true,
+  "temperature": -0.3
+}

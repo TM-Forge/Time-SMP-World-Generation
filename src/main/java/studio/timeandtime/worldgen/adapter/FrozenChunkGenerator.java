@@ -13,6 +13,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
@@ -20,7 +21,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -40,6 +44,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.jspecify.annotations.Nullable;
 import studio.timeandtime.worldgen.kernel.Bundles;
 import studio.timeandtime.worldgen.kernel.KernelEvaluator;
@@ -387,6 +392,67 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
     @Override
     public void spawnOriginalMobs(WorldGenRegion worldGenRegion) {
         // No vanilla feature decoration in v1 yet; vanilla spawning handles mobs after generation.
+    }
+
+    /**
+     * Structure gating, consulted at generate time.
+     *
+     * <p>Structures are placed in a separate pass from terrain, and a structure that
+     * straddles the seam is the one thing a blend cannot smooth: its pieces are
+     * placed from a single bundle's template, so a half-placed village would be
+     * visibly wrong even where the ground is smooth. Rather than mix two bundles'
+     * structures, anything belonging to the new bundle waits until the chunk is
+     * past the band, where its terrain is pure new bundle.
+     *
+     * <p>This is a strict guard on purpose: during a migration the band chunks
+     * generate with the OLD bundle's structures (or none), and only fully new
+     * terrain gets the new bundle's. A migration therefore never places a
+     * structure it cannot finish.
+     */
+    private boolean structureGateAllows(ChunkPos pos) {
+        ColumnSource.Blended blended = blendedSourceIfMigrating();
+        if (blended == null) {
+            return true;
+        }
+        // Structures are chunk-granular; a chunk that is not yet at full weight is
+        // still being blended, so it must not receive new-bundle structures.
+        return blended.acceptsNewFeatures(pos.getMinBlockX(), pos.getMinBlockZ());
+    }
+
+    /** The blended source, or null when no migration is attached. */
+    private ColumnSource.Blended blendedSourceIfMigrating() {
+        studio.timeandtime.worldgen.migrate.BlendKernel local = this.blend;
+        if (local == null) {
+            return null;
+        }
+        return new ColumnSource.Blended(local, (blockX, blockZ) -> weightFor(local, blockX, blockZ));
+    }
+
+    @Override
+    public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
+        if (!structureGateAllows(chunk.getPos())) {
+            // The chunk is inside the band. Features from the new bundle are held
+            // back because their placed features were authored against new-bundle
+            // terrain that does not exist here yet; placing them on blended ground
+            // is how trees end up floating.
+            return;
+        }
+        super.applyBiomeDecoration(level, chunk, structureManager);
+    }
+
+    @Override
+    public void createStructures(
+        RegistryAccess registryAccess,
+        ChunkGeneratorStructureState structureState,
+        StructureManager structureManager,
+        ChunkAccess chunk,
+        StructureTemplateManager templateManager,
+        ResourceKey<Level> dimension
+    ) {
+        if (!structureGateAllows(chunk.getPos())) {
+            return;
+        }
+        super.createStructures(registryAccess, structureState, structureManager, chunk, templateManager, dimension);
     }
 
     @Override

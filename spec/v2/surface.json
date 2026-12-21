@@ -1,0 +1,87 @@
+{
+  "default": {
+    "top": "minecraft:grass_block",
+    "filler": "minecraft:dirt",
+    "depth": 3
+  },
+  "snow_above_y": 1750,
+  "underwater": {
+    "shallow": "minecraft:sand",
+    "deep": "minecraft:gravel"
+  },
+  "by_biome": {
+    "plains": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "forest": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "taiga": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "desert": {
+      "top": "minecraft:sand",
+      "filler": "minecraft:sandstone"
+    },
+    "savanna": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "snowy_plains": {
+      "top": "minecraft:snow_block",
+      "filler": "minecraft:dirt"
+    },
+    "jungle": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "swamp": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "beach": {
+      "top": "minecraft:sand",
+      "filler": "minecraft:sandstone"
+    },
+    "ocean": {
+      "top": "minecraft:gravel",
+      "filler": "minecraft:stone"
+    },
+    "deep_ocean": {
+      "top": "minecraft:gravel",
+      "filler": "minecraft:stone"
+    },
+    "deep_frozen_ocean": {
+      "top": "minecraft:gravel",
+      "filler": "minecraft:stone"
+    },
+    "summit": {
+      "top": "minecraft:snow_block",
+      "filler": "minecraft:stone"
+    },
+    "peaks": {
+      "top": "minecraft:stone",
+      "filler": "minecraft:stone",
+      "top_snow": "minecraft:snow_block"
+    },
+    "highlands": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "frost_ridge": {
+      "top": "minecraft:snow_block",
+      "filler": "minecraft:stone"
+    },
+    "lush_basin": {
+      "top": "minecraft:grass_block",
+      "filler": "minecraft:dirt"
+    },
+    "ash_flats": {
+      "top": "minecraft:stone",
+      "filler": "minecraft:gravel"
+    }
+  }
+}
