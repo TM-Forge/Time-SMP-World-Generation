@@ -377,11 +377,43 @@ flowchart LR
 
 ---
 
-## 9. Pregen (โลกสูง 2640)
+## 9. Pregen (โลกสูง 2112)
 
-- วงแหวน (ring), ข้าม chunk เดิมด้วย header `.mca`, state resume ข้าม restart, adaptive throttle ตามจำนวนคน/MSPT, disk/RAM guard
-- `/twg pregen start <radius> [--only-empty]`, `stop`, `status`, `resume`
-- frontier-aware: รายงานแยก "ในแถบเบลนด์ / v1 เดิม / v2 ล้วน"
+**twg ไม่มี pregen engine ของตัวเอง** — การ gen ล่วงหน้าเป็นงานของเครื่องมือที่ทำได้ดีกว่า
+(Chunky) ส่วน twg ทำหน้าที่แค่ "วางแผน + รายงาน" เพื่อไม่ต้องดูแล generator ที่สอง
+ที่ต้องตามทุก MC bump และไม่ต้องแย่ง chunk pipeline กับตัว generator หลัก
+
+### 9.1 ฝั่ง twg: ที่ปรึกษา pregen
+
+- `/twg pregen info [radius]` — พิมพ์แผนพร้อมคำสั่ง Chunky ที่ copy ไปใช้ได้จริง
+  (world id / center / radius / shape / start) + จำนวน chunk, ประมาณดิสก์, พื้นที่ว่าง, เพดาน MSPT
+- `/twg status` มีบรรทัด `pregen/frontier` — จำนวน region/chunk บนดิสก์, ขนาด, รัศมีที่เห็น, ดิสก์เหลือ
+- อ่าน chunk ที่มีอยู่จาก **header 1024 ช่อง** ของ `.mca` เท่านั้น (ไม่ inflate chunk)
+  ทำให้สั่งบนโลกหลาย GiB ได้ทันที
+- คำนวณเป็น pure math (`PregenAdvisor`) แยกจาก MC type → unit test ได้
+
+### 9.2 ฝั่ง timesmp: ทำให้ `/pregen` รู้จักโลก twg
+
+1. อ่าน `<world>/data/twg/world.json` → รู้ `bundle`, `height` (2112), `min_y`, `build_top_y`
+2. ประเมินดิสก์ด้วย `height` จริง ไม่ใช่ 384 แบบ vanilla (+ กันสำรอง 40 GiB)
+3. **ปฏิเสธถ้า Chunky กำลังรัน** — สองตัวโหลด chunk พร้อมกันได้ผลเท่าเดิมแต่โหลดคู่
+4. รายงาน `twg` ใน `/pregen status` และเก็บ pin ลง state ที่ resume ได้
+5. pin หาย/พัง → ถอยไปพฤติกรรมเดิม (NONE) ไม่ทำให้โลกที่ไม่ใช่ twg เปลี่ยน
+6. ตรวจ Chunky แบบ reflective → build ไม่ต้องพึ่ง Chunky
+
+### 9.3 ลำดับการรัน
+
+1. `/twg status` → ยืนยัน `height_match: true`
+2. `/twg pregen info 1000` → copy คำสั่ง Chunky
+3. รัน Chunky จนจบ (ดู `/chunky progress`) — **ห้ามรัน `/pregen` พร้อมกัน**
+4. `/twg status` → ดู `pregen/frontier` ว่า chunk ครอบรัศมีที่ต้องการจริง
+
+### 9.4 เกณฑ์ผ่าน M6
+
+- `/twg pregen info` พิมพ์คำสั่ง Chunky ที่ใช้ได้จริง (unit test ครอบ `chunkyCommands`)
+- `RegionIndex` นับ chunk จาก header ถูกต้อง ทั้ง layout ใหม่และ legacy (unit test ครอบ)
+- timesmp `/pregen` รู้ `height`/`build_top_y` ของ twg, ข้าม chunk เดิมได้, และปฏิเสธเมื่อ Chunky กำลังทำงาน
+- MSPT ตอนไม่มีคน ≤ 38
 
 ---
 
