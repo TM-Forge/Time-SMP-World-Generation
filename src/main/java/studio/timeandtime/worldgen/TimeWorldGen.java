@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import studio.timeandtime.worldgen.adapter.FrozenChunkGenerator;
 import studio.timeandtime.worldgen.adapter.KernelBiomeSource;
+import studio.timeandtime.worldgen.adapter.MigrationBinder;
 import studio.timeandtime.worldgen.boot.TwgRuntime;
 import studio.timeandtime.worldgen.command.TwgCommand;
 import studio.timeandtime.worldgen.config.TwgConfig;
@@ -41,6 +42,8 @@ public final class TimeWorldGen implements ModInitializer {
         ensureRuntimeState();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> TwgCommand.register(dispatcher));
         ServerLifecycleEvents.SERVER_STARTED.register(server -> logStartupSummary(server.overworld().getSeed()));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> MigrationBinder.attach(server, LOG));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> MigrationBinder.finishIfComplete(server, LOG));
         LOG.info("Time WorldGen initialized: bundles={} latest={}", Bundles.ids(), Bundles.latest());
     }
 

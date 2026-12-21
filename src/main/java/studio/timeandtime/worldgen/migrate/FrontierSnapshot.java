@@ -127,8 +127,8 @@ public final class FrontierSnapshot {
         return new FrontierSnapshot(bandBlocks, distances, minX, maxX, minZ, maxZ);
     }
 
-    /** Stable 2D chunk key. */
-    static long key(int chunkX, int chunkZ) {
+    /** Stable 2D chunk key. Public because the binder and status commands need it. */
+    public static long key(int chunkX, int chunkZ) {
         return ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
     }
 

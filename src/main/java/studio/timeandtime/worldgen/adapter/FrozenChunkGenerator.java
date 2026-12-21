@@ -45,6 +45,8 @@ import studio.timeandtime.worldgen.kernel.Bundles;
 import studio.timeandtime.worldgen.kernel.KernelEvaluator;
 import studio.timeandtime.worldgen.kernel.KernelMath;
 import studio.timeandtime.worldgen.kernel.SpecBundle;
+import studio.timeandtime.worldgen.migrate.BlendKernel;
+import studio.timeandtime.worldgen.migrate.FrontierSnapshot;
 
 /**
  * The {@code twg:frozen} chunk generator: terrain, surface, heightmaps and
@@ -73,6 +75,10 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
     private final BlockState bedrock;
     private final BlockState air;
     private final Map<String, BlockState> blockCache = new ConcurrentHashMap<>();
+
+    /** Non-null only while a migration is in progress; see {@link #attachMigration}. */
+    private volatile studio.timeandtime.worldgen.migrate.BlendKernel blend;
+    private volatile studio.timeandtime.worldgen.migrate.FrontierSnapshot frontier;
 
     private interface StateSink {
         void accept(int y, BlockState state);
@@ -111,6 +117,48 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
 
     public String bundleId() {
         return bundleId;
+    }
+
+    /**
+     * Chooses between one kernel and a blend for this chunk.
+     *
+     * <p>The blend is attached lazily and per generator instance, because the
+     * frontier is per world and this generator is recreated whenever the
+     * dimension is loaded. When no migration is in progress the cost is one
+     * volatile read, and every call below is the same direct kernel call it was
+     * before blending existed.
+     */
+    private ColumnSource columnSource(KernelEvaluator evaluator) {
+        BlendKernel blend = this.blend;
+        if (blend == null) {
+            return ColumnSource.plain(evaluator);
+        }
+        return new ColumnSource.Blended(blend, (blockX, blockZ) -> weightFor(blend, blockX, blockZ));
+    }
+
+    /** Chunk-resolution weight, resolved once per band cell and cached. */
+    private double weightFor(BlendKernel blend, int blockX, int blockZ) {
+        int chunkX = blockX >> 4;
+        int chunkZ = blockZ >> 4;
+        FrontierSnapshot frontier = this.frontier;
+        if (frontier == null) {
+            return 1.0;
+        }
+        return frontier.weight(chunkX, chunkZ);
+    }
+
+    /**
+     * Attaches a migration to this generator. Called once at boot from the pin
+     * reader when {@code data/twg/frontier.json} exists.
+     */
+    public void attachMigration(BlendKernel blend, FrontierSnapshot frontier) {
+        this.blend = blend;
+        this.frontier = frontier;
+    }
+
+    /** Whether this generator is currently blending two bundles. */
+    public boolean migrating() {
+        return blend != null;
     }
 
     public SpecBundle spec() {
@@ -164,13 +212,14 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
         Set<Holder<Biome>> possibleBiomes
     ) {
         KernelEvaluator evaluator = kernelSource.evaluatorFor(randomState.seed());
+        ColumnSource source = columnSource(evaluator);
         return CompletableFuture.supplyAsync(() -> {
-            fillChunk(chunk, evaluator);
+            fillChunk(chunk, source);
             return chunk;
         }, Util.backgroundExecutor().forName("twgTerrain"));
     }
 
-    private void fillChunk(ChunkAccess chunk, KernelEvaluator evaluator) {
+    private void fillChunk(ChunkAccess chunk, ColumnSource source) {
         ChunkPos chunkPos = chunk.getPos();
         int minBlockX = chunkPos.getMinBlockX();
         int minBlockZ = chunkPos.getMinBlockZ();
@@ -186,10 +235,10 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
                 int blockZ = minBlockZ + z;
                 for (int x = 0; x < 16; x++) {
                     int blockX = minBlockX + x;
-                    KernelEvaluator.Column col = evaluator.column(blockX, blockZ);
+                    KernelEvaluator.Column col = source.column(blockX, blockZ);
                     final int localX = x;
                     final int localZ = z;
-                    generateColumn(evaluator, col, minY, maxY, (y, state) -> {
+                    generateColumn(source, col, minY, maxY, (y, state) -> {
                         LevelChunkSection section = sections[chunk.getSectionIndex(y)];
                         section.setBlockState(localX, SectionPos.sectionRelative(y), localZ, state, false);
                         oceanFloor.update(localX, y, localZ, state);
@@ -215,9 +264,9 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
      * height plus the 3D density term; everything above is air, water below the
      * sea level, and a deterministic bedrock floor caps the world bottom.
      */
-    private void generateColumn(KernelEvaluator evaluator, KernelEvaluator.Column col, int minYLimit, int maxYLimit, StateSink sink) {
-        KernelEvaluator.SurfaceProfile profile = evaluator.surfaceProfile(col);
-        long seed = evaluator.seed();
+    private void generateColumn(ColumnSource source, KernelEvaluator.Column col, int minYLimit, int maxYLimit, StateSink sink) {
+        KernelEvaluator.SurfaceProfile profile = source.surfaceProfile(col);
+        long seed = source.seed();
         int topBound = Math.min(terrainMaxY, col.height() + TOP_SCAN_MARGIN);
         int yStart = Math.min(maxYLimit, Math.max(topBound, seaLevel));
         int topSolid = Integer.MIN_VALUE;
@@ -230,7 +279,7 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
                     state = water;
                 }
             } else {
-                double density = evaluator.density(col, y);
+                double density = source.density(col, y);
                 if (topSolid == Integer.MIN_VALUE) {
                     if (density > 0.0) {
                         topSolid = y;
@@ -283,10 +332,10 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
     }
 
     /** Highest solid terrain block in the column (or {@code minY - 1} when none). */
-    private int findTopSolid(KernelEvaluator evaluator, KernelEvaluator.Column col) {
+    private int findTopSolid(ColumnSource source, KernelEvaluator.Column col) {
         int topBound = Math.min(terrainMaxY, col.height() + TOP_SCAN_MARGIN);
         for (int y = topBound; y >= minY; y--) {
-            if (evaluator.density(col, y) > 0.0) {
+            if (source.density(col, y) > 0.0) {
                 return y;
             }
         }
@@ -303,8 +352,9 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor heightAccessor, RandomState randomState) {
         KernelEvaluator evaluator = kernelSource.evaluatorFor(randomState.seed());
-        KernelEvaluator.Column col = evaluator.column(x, z);
-        int topSolid = findTopSolid(evaluator, col);
+        ColumnSource source = columnSource(evaluator);
+        KernelEvaluator.Column col = source.column(x, z);
+        int topSolid = findTopSolid(source, col);
         int result = topSolid + 1;
         if (topSolid < seaLevel && heightmapIncludesFluid(type)) {
             result = seaLevel + 1;
@@ -320,11 +370,12 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState) {
         KernelEvaluator evaluator = kernelSource.evaluatorFor(randomState.seed());
-        KernelEvaluator.Column col = evaluator.column(x, z);
+        ColumnSource source = columnSource(evaluator);
+        KernelEvaluator.Column col = source.column(x, z);
         int baseMinY = heightAccessor.getMinY();
         BlockState[] states = new BlockState[heightAccessor.getHeight()];
         Arrays.fill(states, air);
-        generateColumn(evaluator, col, baseMinY, heightAccessor.getMaxY(), (y, state) -> {
+        generateColumn(source, col, baseMinY, heightAccessor.getMaxY(), (y, state) -> {
             int index = y - baseMinY;
             if (index >= 0 && index < states.length) {
                 states[index] = state;
@@ -341,8 +392,10 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
     @Override
     public void addDebugScreenInfo(List<String> result, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
         KernelEvaluator evaluator = kernelSource.evaluatorFor(randomState.seed());
-        KernelEvaluator.Column col = evaluator.column(feetPos.getX(), feetPos.getZ());
+        ColumnSource source = columnSource(evaluator);
+        KernelEvaluator.Column col = source.column(feetPos.getX(), feetPos.getZ());
         result.add("TWG " + spec.id() + " height=" + col.height() + " biome=" + col.biome()
-            + " density=" + String.format(Locale.ROOT, "%.4f", evaluator.density(col, feetPos.getY())));
+            + " density=" + String.format(Locale.ROOT, "%.4f", source.density(col, feetPos.getY()))
+            + " blend=" + String.format(Locale.ROOT, "%.3f", source.weightAt(feetPos.getX(), feetPos.getZ())));
     }
 }
