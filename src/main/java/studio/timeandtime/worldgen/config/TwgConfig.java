@@ -44,8 +44,8 @@ public final class TwgConfig {
         DEFAULTS.put(PREGEN_MIN_FREE_DISK_GB, "40");
         DEFAULTS.put(STRICT_BUNDLE_HASH, "true");
         DEFAULTS.put(ALLOW_UNKNOWN_PIN, "false");
-        DEFAULTS.put(PEAK_LIMIT_Y, "2031");
-        DEFAULTS.put(PEAK_HEIGHTMAP, "2032");
+        DEFAULTS.put(PEAK_LIMIT_Y, "2000");
+        DEFAULTS.put(PEAK_HEIGHTMAP, "2001");
         DEFAULTS.put(BUILD_TOP_Y, "2031");
     }
 

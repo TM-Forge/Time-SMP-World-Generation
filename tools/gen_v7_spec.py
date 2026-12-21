@@ -273,6 +273,91 @@ def build_noises(noises: dict) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------
+# terrain (M17) -- JJThunder peak sizing
+# --------------------------------------------------------------------------
+# The summit is `cont_base 160 + uplift 24 + relief * GAIN`, and `relief` reaches
+# exactly 1.0 where massif, ridge_sharp and erosion_relief are all at their
+# maximum. v6 sized GAIN to land that on 2031 because 2031 was its ceiling.
+#
+# v7 keeps the ceiling (the world is still -64/2096, buildable to 2031) but puts
+# the *terrain* peak at 2000: that is the vanilla relationship -- a dimension
+# 384 tall whose mountains top out near 320 -- and it is what makes a summit
+# read as rare rather than as a plateau clipping at a wall. Sizing follows from
+# the same arithmetic: (2000 - 184) / 1.0 = 1816.
+TERRAIN_PEAK_Y = 2000
+GAIN = float(TERRAIN_PEAK_Y - 184)
+
+# amp_taper kills every roughness term as h0 climbs, so the summit is reached
+# by the shaped surface and not by a noise spike that happens to be clipped.
+#
+# The ramp starts earlier than v6's did (1750 rather than 1819) because the
+# headroom it has to protect is smaller: h0 already sits at 1828 on the tallest
+# shoulders, leaving 172 blocks to the ceiling, and at the v6 ramp the roll term
+# there still spanned +/-175 -- so one measured column reached h_pre 2001.16 and
+# was clipped. Starting the taper at 1750 cuts the roll amplitude on those
+# shoulders to ~113, which cannot reach the ceiling.
+TAPER_FULL = TERRAIN_PEAK_Y - 250     # 1750
+TAPER_QUARTER = TERRAIN_PEAK_Y - 100  # 1900
+
+# Rivers keep their v6 shape. The carve is relative to the real ground (h_pre),
+# so lowering the peak does not move the sea floor; only the very tallest
+# columns see a difference, and there the carve still lands on the channel
+# floor because river_floor is an absolute level.
+RIVER_CARVE_CAP = 120.0
+RIVER_FLOOR_HIGH = 44.0
+RIVER_FLOOR_LOW = 30.0
+
+# The cave carve is masked out above 1880 -- near the summit there is no room
+# for a void under a top block that must stay solid. That mask has to follow
+# the peak down as well, or a v6-sized mask would start reaching into terrain
+# that no longer exists above it.
+CAVE_MASK_TOP = TERRAIN_PEAK_Y - 120          # 1880
+CAVE_MASK_FADE = float(CAVE_MASK_TOP)         # taper reaches zero at the peak
+
+
+def build_terrain(terrain: dict) -> dict:
+    """Re-sizes the v6 terrain stack onto the v7 peak.
+
+    Only four literals move. `relief`, `massif`, `peak_shape`, `erosion_relief`
+    and the whole density stack are carried over untouched -- v7 changes *how
+    tall the tallest thing is*, not the shape that gets there, and keeping the
+    rest byte-identical is what makes the peak measurable in isolation.
+    """
+    if terrain["vars"]["gain"]["b"] != 1847.0:
+        raise SystemExit("v7 terrain: expected v6's gain constant 1847")
+    if terrain["vars"]["height"]["max"] != 2031.0:
+        raise SystemExit("v7 terrain: expected v6's height clamp 2031")
+
+    terrain["vars"]["gain"]["b"] = GAIN
+    terrain["vars"]["height"]["max"] = float(TERRAIN_PEAK_Y)
+
+    taper = terrain["vars"]["amp_taper"]
+    at = {p["at"]: p["value"] for p in taper["points"]}
+    if at != {1850: 1, 1984: 0.25, 2031: 0}:
+        raise SystemExit(f"v7 terrain: unexpected v6 amp_taper points {sorted(at)}")
+    taper["points"] = [
+        {"at": TAPER_FULL, "value": 1},
+        {"at": TAPER_QUARTER, "value": 0.25},
+        {"at": TERRAIN_PEAK_Y, "value": 0},
+    ]
+    return terrain
+
+
+def build_world(world: dict) -> dict:
+    """Moves the peak only. The world shape is v6's and must not move.
+
+    `build_top_y` stays 2031: it is the encodable ceiling (the top block a
+    saved chunk can name), not the terrain peak. A world whose `terrain_max_y`
+    is 2000 still *builds* to 2031 -- that gap is exactly what makes the peak
+    read as a peak instead of as the top of a wall.
+    """
+    world["terrain_max_y"] = TERRAIN_PEAK_Y
+    world["peak_heightmap"] = TERRAIN_PEAK_Y + 1
+    world["build_top_y"] = 2031
+    return world
+
+
 def main() -> int:
     if not os.path.isdir(SRC):
         raise SystemExit(f"missing source bundle {SRC}")
@@ -311,19 +396,26 @@ def main() -> int:
                 json.dump(data, fh, indent=4, sort_keys=True)
             fh.write("\n")
 
-    # M16 does not touch world.json: the copy already carries -64/2096 and
-    # 2031/2032 from v6. M17 is the milestone that moves the peak to 2000.
+    # M17 moves the terrain peak to 2000 while the world shape stays v6's
+    # encodable one (-64/2096, buildable to 2031).
     world = read("world.json")
     if world.get("id") != BUNDLE or world.get("terrain_max_y") != 2031:
         raise SystemExit(f"unexpected world.json after rebrand: {world}")
+    world = build_world(world)
+    if world["peak_heightmap"] != TERRAIN_PEAK_Y + 1:
+        raise SystemExit(f"unexpected peak_heightmap after build_world: {world}")
+    write("world.json", world)
 
     noise = read("noise.json")
     noise["noises"] = build_noises(noise["noises"])
     write("noise.json", noise)
 
     write("climate.json", build_climate())
-    # terrain.json, biomes.json, surface.json, features.json, structures.json
-    # and anchors.json stay exactly as the copy produced them.
+
+    terrain = read("terrain.json")
+    write("terrain.json", build_terrain(terrain))
+    # biomes.json, surface.json, features.json, structures.json and
+    # anchors.json stay exactly as the copy produced them.
 
     with open(os.path.join(ROOT, "spec", "bundles.txt"), encoding="utf-8") as fh:
         bundles = [ln.strip() for ln in fh if ln.strip()]
@@ -337,7 +429,8 @@ def main() -> int:
     print(f"  noises    : {len(noise['noises'])} (added warp)")
     print(f"  climate   : {len(read('climate.json')['eval_order'])} vars "
           f"(band on z, erosion zones, landmass curve, shared domain warp)")
-    print(f"  world     : unchanged (-64/2096, peak 2031/2032 -- M17 moves it)")
+    print(f"  world     : -64/2096, terrain peak {world['terrain_max_y']} "
+          f"(peak_heightmap {world['peak_heightmap']}, build_top {world['build_top_y']})")
     print(f"  bundles   : {bundles}")
     return 0
 
