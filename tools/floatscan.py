@@ -35,6 +35,9 @@ from verify_world import parse_nbt, section_palette, unpack_long_array  # noqa: 
 
 AIR = frozenset({"minecraft:air", "minecraft:cave_air", "minecraft:void_air"})
 MIN_Y = -64
+# The tallest shape any shipped bundle declares (twg_v5's -64/2112). Heightmap
+# entries are `ceil(log2(height + 1))` bits wide, and 2112 and 2096 both round
+# to 12, so reading a v6 world with this constant is exact.
 WORLD_HEIGHT = 2112
 
 # `BlockPos` 12-bit Y: a saved chunk cannot hold a block above this.
