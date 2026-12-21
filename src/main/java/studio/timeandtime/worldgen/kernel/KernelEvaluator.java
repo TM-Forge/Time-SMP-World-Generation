@@ -468,11 +468,20 @@ public final class KernelEvaluator {
             rule = rules.getAsJsonObject("default");
         }
         String topId = rule.get("top").getAsString();
+        String filler = rule.get("filler").getAsString();
+        // Above the treeline rock replaces soil regardless of what the biome asked
+        // for. Without this the own `highlands` biome kept grass all the way up,
+        // which is how a 2000m summit ended up looking like a green hill. Applied
+        // before the snow test so a single rule covers every biome on the mountain.
+        int stone = rules.has("stone_above_y") ? rules.get("stone_above_y").getAsInt() : Integer.MAX_VALUE;
+        if (top >= stone) {
+            topId = "minecraft:stone";
+            filler = "minecraft:stone";
+        }
         int snow = rules.has("snow_above_y") ? rules.get("snow_above_y").getAsInt() : 999999;
         if (top >= snow && rule.has("top_snow")) {
             topId = rule.get("top_snow").getAsString();
         }
-        String filler = rule.get("filler").getAsString();
         int fillerDepth = rules.getAsJsonObject("default").get("depth").getAsInt();
         return new SurfaceProfile(topId, filler, fillerDepth, underwater, underwaterDepth);
     }

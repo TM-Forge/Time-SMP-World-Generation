@@ -1,0 +1,12 @@
+{
+  "noises": {
+    "temperature": { "first_octave": -9, "amplitudes": [1.0, 1.0, 0.0, 0.5] },
+    "humidity": { "first_octave": -9, "amplitudes": [1.0, 0.8, 0.4, 0.0, 0.3] },
+    "continent": { "first_octave": -10, "amplitudes": [1.0, 1.0, 0.6, 0.3] },
+    "erosion": { "first_octave": -9, "amplitudes": [1.0, 1.0, 0.0, 0.6, 0.4] },
+    "ridge": { "first_octave": -9, "amplitudes": [1.0, 1.0, 0.5, 0.25] },
+    "weird": { "first_octave": -8, "amplitudes": [1.0, 0.6, 0.3] },
+    "detail": { "first_octave": -6, "amplitudes": [1.0, 0.6, 0.35, 0.2] },
+    "cave": { "first_octave": -7, "amplitudes": [1.0, 0.7, 0.45, 0.25] }
+  }
+}

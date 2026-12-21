@@ -313,13 +313,20 @@ def surface_rule(spec: Spec, col: dict, y: int, depth: int) -> str | None:
         under = rules.get("underwater", {})
         return under.get("shallow" if top >= sea - 6 else "deep", "minecraft:gravel")
     b = rules.get("by_biome", {}).get(short) or rules.get("by_biome", {}).get(biome) or rules["default"]
+    top_block, filler_block = b["top"], b["filler"]
+    stone = int(rules.get("stone_above_y", 1 << 31))
+    if top >= stone:
+        # Above the treeline rock replaces soil whatever the biome asked for.
+        # Applied before the snow test so one rule covers every biome on the
+        # mountain; mirrors KernelEvaluator.surfaceProfile exactly.
+        top_block, filler_block = "minecraft:stone", "minecraft:stone"
     snow = int(rules.get("snow_above_y", 999999))
     if top >= snow and depth == 0:
-        return b.get("top_snow", b["top"])
+        return b.get("top_snow", top_block)
     if depth == 0:
-        return b["top"]
+        return top_block
     if depth < int(rules["default"]["depth"]):
-        return b["filler"]
+        return filler_block
     return None
 
 

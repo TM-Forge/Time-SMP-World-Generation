@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import studio.timeandtime.worldgen.kernel.Bundles;
 import studio.timeandtime.worldgen.kernel.KernelEvaluator;
@@ -94,18 +95,31 @@ class CrossBundleMigrationTest {
     void bothBundlesShipAndTheyAreNotTheSameSpec() {
         SpecBundle v1 = Bundles.require("twg_v1");
         SpecBundle v2 = Bundles.require("twg_v2");
+        SpecBundle v3 = Bundles.require("twg_v3");
         assertNotNull(v1);
         assertNotNull(v2);
+        assertNotNull(v3);
         assertEquals("twg_v1", v1.id());
         assertEquals("twg_v2", v2.id());
-        assertEquals("twg_v2", Bundles.latest(), "a new world must be created on the newest bundle");
-        // Same height contract: a migration may not move the world's bounds.
-        assertEquals(v1.minY(), v2.minY());
-        assertEquals(v1.height(), v2.height());
-        assertEquals(v1.peakHeightmap(), v2.peakHeightmap());
+        assertEquals("twg_v3", v3.id());
+        // Asserted against the registry rather than a literal: adding a bundle
+        // must not require editing every test that asks "what is latest".
+        assertEquals(Bundles.ids().get(Bundles.ids().size() - 1), Bundles.latest(),
+            "a new world must be created on the newest bundle");
+        assertEquals("twg_v3", Bundles.latest());
+        // The height contract is shared by every bundle: a migration may not move
+        // the world's bounds, and each new bundle must keep the 2048 peak lock.
+        for (SpecBundle b : List.of(v1, v2, v3)) {
+            assertEquals(v1.minY(), b.minY(), b.id() + " must keep min_y");
+            assertEquals(v1.height(), b.height(), b.id() + " must keep height");
+            assertEquals(v1.peakHeightmap(), b.peakHeightmap(), b.id() + " must keep peak_heightmap");
+            assertEquals(2048, b.peakHeightmap(), b.id() + " must keep the 2048 peak");
+        }
         // ... but different terrain, or there is nothing to blend.
         assertFalse(v1.manifestSha256().equals(v2.manifestSha256()),
             "the two bundles must not be byte-identical");
+        assertFalse(v2.manifestSha256().equals(v3.manifestSha256()),
+            "v3 is a terrain redesign, not a copy of v2");
     }
 
     @Test
