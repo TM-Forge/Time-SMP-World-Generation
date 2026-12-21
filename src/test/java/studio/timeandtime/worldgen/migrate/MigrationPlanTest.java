@@ -130,4 +130,76 @@ class MigrationPlanTest {
         assertTrue(joined.contains("2048 blocks"));
         assertTrue(joined.contains("verdict: ok"));
     }
+
+    @Test
+    void theHeightDeltaIsMeasuredByBlendingTheBundleWithItself() {
+        // A bundle against itself must measure a delta of exactly zero. This is
+        // the calibration for the whole seam estimate: if the measurement is
+        // noisy, every recommended band width is noise too.
+        studio.timeandtime.worldgen.kernel.KernelEvaluator a =
+            new studio.timeandtime.worldgen.kernel.KernelEvaluator(
+                studio.timeandtime.worldgen.kernel.SpecBundle.loadBundled(), 2026L);
+        studio.timeandtime.worldgen.kernel.KernelEvaluator b =
+            new studio.timeandtime.worldgen.kernel.KernelEvaluator(
+                studio.timeandtime.worldgen.kernel.SpecBundle.loadBundled(), 2026L);
+        MigrationPlan.Measure measure =
+            MigrationPlan.measureHeightDelta(a, b, someChunks(), 2000);
+        assertEquals(0.0, measure.maxHeightDelta(), 0.0);
+        assertEquals(0.0, measure.meanHeightDelta(), 0.0);
+        assertEquals(400, measure.samples(), "every chunk must be sampled");
+    }
+
+    @Test
+    void theMeasurementSamplesAcrossTheWholeFrontierNotJustTheStart() {
+        // A sorted frontier list must not bias the measurement to one corner, so
+        // the sample stride has to skip through the list rather than take a prefix.
+        studio.timeandtime.worldgen.kernel.KernelEvaluator a =
+            new studio.timeandtime.worldgen.kernel.KernelEvaluator(
+                studio.timeandtime.worldgen.kernel.SpecBundle.loadBundled(), 2026L);
+        int[][] wide = new int[400][];
+        int i = 0;
+        for (int x = 0; x < 20; x++) {
+            for (int z = 0; z < 20; z++) {
+                wide[i++] = new int[] {x * 50, z * 50};
+            }
+        }
+        MigrationPlan.Measure measure = MigrationPlan.measureHeightDelta(a, a, wide, 20);
+        assertEquals(20, measure.samples(), "the sample limit must be honoured");
+    }
+
+    @Test
+    void anEmptyFrontierMeasuresNothingInsteadOfDividingByZero() {
+        studio.timeandtime.worldgen.kernel.KernelEvaluator a =
+            new studio.timeandtime.worldgen.kernel.KernelEvaluator(
+                studio.timeandtime.worldgen.kernel.SpecBundle.loadBundled(), 2026L);
+        MigrationPlan.Measure measure = MigrationPlan.measureHeightDelta(a, a, new int[0][], 100);
+        assertEquals(0, measure.samples());
+        assertEquals(0.0, measure.meanHeightDelta());
+        assertThrows(IllegalArgumentException.class,
+            () -> MigrationPlan.measureHeightDelta(null, a, new int[0][], 100));
+    }
+
+    @Test
+    void cancellingIsSafeOnlyWhileNoBandChunkHasLanded() {
+        // The band around one old chunk: cells at steps 1..N are all new terrain.
+        FrontierSnapshot frontier = FrontierSnapshot.build(new int[][] {{0, 0}}, 64);
+
+        // Only the original chunk exists: nothing has been generated yet.
+        MigrationPlan.CancelCheck fresh = MigrationPlan.cancelAllowed(frontier, new int[][] {{0, 0}});
+        assertTrue(fresh.allowed());
+        assertEquals(0L, fresh.landedChunks());
+
+        // One band chunk now exists, so the world is part old, part blended.
+        MigrationPlan.CancelCheck after = MigrationPlan.cancelAllowed(frontier, new int[][] {{0, 0}, {1, 0}});
+        assertFalse(after.allowed());
+        assertEquals(1L, after.landedChunks());
+        assertTrue(after.reason().contains("must be finished"));
+    }
+
+    @Test
+    void cancellingWithNoMigrationIsAlwaysAllowed() {
+        MigrationPlan.CancelCheck check = MigrationPlan.cancelAllowed(null, new int[0][]);
+        assertTrue(check.allowed());
+        assertEquals("no migration in progress", check.reason());
+    }
 }
