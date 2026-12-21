@@ -28,7 +28,10 @@ class PinStoreTest {
     }
 
     private static SpecBundle spec() {
-        return Bundles.require("twg_v1");
+        // The pin now records whichever bundle is latest, so the verifier must use
+        // the same one; using a literal would make verifyWorld disagree with the
+        // pin the moment a newer bundle ships.
+        return Bundles.require(Bundles.latest());
     }
 
     @Test
@@ -40,7 +43,10 @@ class PinStoreTest {
         assertTrue(result.managed());
         WorldPin pin = result.pin();
         assertNotNull(pin);
-        assertEquals("twg_v1", pin.bundle());
+        // defaultBundle=latest resolves to the most recent shipped bundle, so this
+        // asserts against Bundles.latest() rather than a literal: pinning a fresh
+        // world to an older bundle would silently defeat the upgrade path.
+        assertEquals(Bundles.latest(), pin.bundle());
         assertEquals(spec().manifestSha256(), pin.manifestSha256());
         assertEquals(2112, pin.height());
         assertEquals(-64, pin.minY());
@@ -68,7 +74,7 @@ class PinStoreTest {
         assertEquals("minecraft:overworld", dimension.get("type").getAsString());
         JsonObject generator = dimension.getAsJsonObject("generator");
         assertEquals("twg:frozen", generator.get("type").getAsString());
-        assertEquals("twg_v1", generator.get("bundle").getAsString());
+        assertEquals(Bundles.latest(), generator.get("bundle").getAsString());
 
         // dedicated server: level-name points at world_twg
         assertEquals(PinStore.DEFAULT_WORLD_NAME, PinStore.readLevelName(gameDir.resolve("server.properties")));

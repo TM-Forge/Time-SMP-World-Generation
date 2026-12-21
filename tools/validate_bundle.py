@@ -23,6 +23,8 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Baseline bundle the historical helpers below refer to (tools/gen_golden.py and
+# the emitted-biome checks). Every bundle in spec/bundles.txt is validated too.
 SPEC_DIR = os.path.join(ROOT, "spec", "v1")
 BUNDLE_DIR = os.path.join(ROOT, "src", "main", "resources", "twg", "spec", "twg_v1")
 
@@ -43,10 +45,10 @@ def fail(msg: str) -> None:
     failures.append(msg)
 
 
-def load_bundle() -> dict[str, dict]:
+def load_bundle(bundle_dir: str = BUNDLE_DIR) -> dict[str, dict]:
     out = {}
     for name in build_bundle.FILES:
-        with open(os.path.join(BUNDLE_DIR, name), "r", encoding="utf-8") as fh:
+        with open(os.path.join(bundle_dir, name), "r", encoding="utf-8") as fh:
             out[name] = json.load(fh)
     return out
 
@@ -168,7 +170,7 @@ def validate_noise(noises: dict, refs: set[str]) -> None:
             fail(f"expression references unknown noise {r!r}")
 
 
-def validate_biomes(biomes: dict, surface: dict) -> None:
+def validate_biomes(biomes: dict, surface: dict, bundle_id: str = "twg_v1") -> None:
     entries = biomes["biomes"]
     seen = set()
     params = ("temperature", "humidity", "continentalness", "erosion", "ridges")
@@ -191,8 +193,8 @@ def validate_biomes(biomes: dict, surface: dict) -> None:
         render = e.get("render", bid)
         if not ID_RE.match(render):
             fail(f"biome {bid}: render id {render!r} is not a valid namespaced id")
-        if not render.startswith("twg_v1:"):
-            fail(f"biome {bid}: render id must use the twg_v1 namespace, got {render!r}")
+        if not render.startswith(f"{bundle_id}:"):
+            fail(f"biome {bid}: render id must use the {bundle_id} namespace, got {render!r}")
         short = render.split(":", 1)[1]
         defaults = biomes.get("own_biome_defaults", {})
         if short not in defaults:
@@ -230,22 +232,25 @@ def validate_biomes(biomes: dict, surface: dict) -> None:
             fail(f"surface.underwater.{k}: bad block id {v!r}")
 
 
-def validate_bundle_files(bundle: dict[str, dict]) -> None:
+def validate_bundle_files(bundle: dict[str, dict], paths) -> None:
+    bundle_dir = paths.out_dir
     # 1. manifest hashes
-    manifest_path = os.path.join(BUNDLE_DIR, "bundle.json")
+    manifest_path = os.path.join(bundle_dir, "bundle.json")
     with open(manifest_path, "r", encoding="utf-8") as fh:
         manifest = json.load(fh)
     expected_names = set(build_bundle.FILES) | {"bundle.json"}
-    actual_names = set(os.listdir(BUNDLE_DIR))
+    actual_names = set(os.listdir(bundle_dir))
     if actual_names != expected_names:
         fail(f"bundle dir files mismatch: extra={sorted(actual_names - expected_names)} missing={sorted(expected_names - actual_names)}")
     for name in build_bundle.FILES:
-        with open(os.path.join(BUNDLE_DIR, name), "rb") as fh:
+        with open(os.path.join(bundle_dir, name), "rb") as fh:
             digest = hashlib.sha256(fh.read()).hexdigest()
         if manifest.get("files", {}).get(name) != digest:
             fail(f"bundle.json hash mismatch for {name}")
-    if manifest.get("origin") != "own" or manifest.get("id") != "twg_v1":
-        fail("bundle.json must declare origin=own and id=twg_v1")
+    if manifest.get("origin") != "own":
+        fail("bundle.json must declare origin=own")
+    if manifest.get("id") not in build_bundle.bundle_ids():
+        fail(f"bundle.json id {manifest.get('id')!r} is not declared in spec/bundles.txt")
     w = bundle["world.json"]
     mw = manifest.get("world", {})
     for k in ("min_y", "height", "logical_height", "terrain_max_y", "peak_heightmap", "build_top_y"):
@@ -255,7 +260,7 @@ def validate_bundle_files(bundle: dict[str, dict]) -> None:
     # 2. verifyNoForeignData
     with open(os.path.join(ROOT, "tools", "foreign_hashes.json"), "r", encoding="utf-8") as fh:
         foreign = set(json.load(fh)["files"])
-    for base in (BUNDLE_DIR, SPEC_DIR):
+    for base in (bundle_dir, paths.spec_dir):
         for name in sorted(os.listdir(base)):
             path = os.path.join(base, name)
             if not os.path.isfile(path):
@@ -270,7 +275,7 @@ def validate_bundle_files(bundle: dict[str, dict]) -> None:
                     fail(f"verifyNoForeignData: {path} mentions forbidden reference name {bad!r}")
 
 
-def validate_features(features: dict) -> None:
+def validate_features(features: dict, bundle_id: str = "twg_v1") -> None:
     """Guard the M2b contract.
 
     * every id a biome list or a placed feature points at must exist locally;
@@ -289,12 +294,12 @@ def validate_features(features: dict) -> None:
 
     id_re = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
     for name, body in configured.items():
-        if not id_re.match(f"twg_v1:{name}"):
+        if not id_re.match(f"{bundle_id}:{name}"):
             fail(f"configured feature {name!r} is not a valid id")
 
     for name, entry in placed.items():
-        if entry.get("feature") != f"twg_v1:{name}":
-            fail(f"placed feature {name}: feature must be twg_v1:{name}")
+        if entry.get("feature") != f"{bundle_id}:{name}":
+            fail(f"placed feature {name}: feature must be {bundle_id}:{name}")
         if not isinstance(entry.get("placement"), list):
             fail(f"placed feature {name}: placement must be a list")
             continue
@@ -318,7 +323,7 @@ def validate_features(features: dict) -> None:
                 fail(f"features.biomes[{biome}][{step}] must be a list")
                 continue
             for feature in names:
-                # the spec lists bare names; build_bundle adds the twg_v1 prefix
+                # the spec lists bare names; build_bundle adds the bundle prefix
                 if not isinstance(feature, str) or not feature:
                     fail(f"features.biomes[{biome}]: feature name must be a string")
                     continue
@@ -334,7 +339,7 @@ def validate_features(features: dict) -> None:
     def walk(node, owner: str) -> None:
         if isinstance(node, dict):
             for key, value in node.items():
-                if key in ("feature", "features") and isinstance(value, str) and value.startswith("twg_v1:"):
+                if key in ("feature", "features") and isinstance(value, str) and value.startswith(f"{bundle_id}:"):
                     edges[owner].add(value.split(":", 1)[1])
                 walk(value, owner)
         elif isinstance(node, list):
@@ -363,7 +368,7 @@ def validate_features(features: dict) -> None:
         visit(name, [])
 
 
-def validate_emitted_biomes() -> None:
+def validate_emitted_biomes(paths) -> None:
     """Every feature id actually shipped in our biome JSONs must be our own.
 
     This is the rule-3 guard at the artifact level: the spec is allowed to name
@@ -371,13 +376,13 @@ def validate_emitted_biomes() -> None:
     reference minecraft-namespaced features, because that would pull vanilla
     worldgen content into the jar and break the frozen-kernel promise.
     """
-    if not os.path.isdir(build_bundle.BIOME_DIR):
-        fail(f"missing generated biome directory {build_bundle.BIOME_DIR}")
+    if not os.path.isdir(paths.biome_dir):
+        fail(f"missing generated biome directory {paths.biome_dir}")
         return
-    for name in sorted(os.listdir(build_bundle.BIOME_DIR)):
+    for name in sorted(os.listdir(paths.biome_dir)):
         if not name.endswith(".json"):
             continue
-        path = os.path.join(build_bundle.BIOME_DIR, name)
+        path = os.path.join(paths.biome_dir, name)
         data = json.load(open(path, encoding="utf-8"))
         steps = data.get("features")
         if not isinstance(steps, list) or len(steps) != GENERATION_STEPS:
@@ -385,27 +390,35 @@ def validate_emitted_biomes() -> None:
             continue
         for index, step in enumerate(steps):
             for feature in step:
-                if not isinstance(feature, str) or not feature.startswith("twg_v1:"):
+                if not isinstance(feature, str) or not feature.startswith(paths.id + ":"):
                     fail(f"{name}: step {index} references non-own feature {feature!r}")
                     continue
                 short = feature.split(":", 1)[1]
-                placed_path = os.path.join(build_bundle.PLACED_DIR, short + ".json")
-                feature_path = os.path.join(build_bundle.FEATURE_DIR, short + ".json")
+                placed_path = os.path.join(paths.placed_dir, short + ".json")
+                feature_path = os.path.join(paths.feature_dir, short + ".json")
                 if not os.path.exists(placed_path):
                     fail(f"{name}: step {index} references missing placed feature {feature}")
                 if not os.path.exists(feature_path):
                     fail(f"{name}: step {index} references missing configured feature {feature}")
 
 
-def main() -> int:
-    world = json.load(open(os.path.join(BUNDLE_DIR, "world.json"), encoding="utf-8"))
-    noises = json.load(open(os.path.join(BUNDLE_DIR, "noise.json"), encoding="utf-8"))["noises"]
-    climate = json.load(open(os.path.join(BUNDLE_DIR, "climate.json"), encoding="utf-8"))
-    terrain = json.load(open(os.path.join(BUNDLE_DIR, "terrain.json"), encoding="utf-8"))
-    biomes = json.load(open(os.path.join(BUNDLE_DIR, "biomes.json"), encoding="utf-8"))
-    surface = json.load(open(os.path.join(BUNDLE_DIR, "surface.json"), encoding="utf-8"))
-    features = json.load(open(os.path.join(BUNDLE_DIR, "features.json"), encoding="utf-8"))
-    json.load(open(os.path.join(BUNDLE_DIR, "structures.json"), encoding="utf-8"))
+def validate_one(paths) -> None:
+    """Validate one bundle: spec, emitted data, manifest and rule 3."""
+    bundle_dir = paths.out_dir
+    world = json.load(open(os.path.join(bundle_dir, "world.json"), encoding="utf-8"))
+    noises = json.load(open(os.path.join(bundle_dir, "noise.json"), encoding="utf-8"))["noises"]
+    climate = json.load(open(os.path.join(bundle_dir, "climate.json"), encoding="utf-8"))
+    terrain = json.load(open(os.path.join(bundle_dir, "terrain.json"), encoding="utf-8"))
+    biomes = json.load(open(os.path.join(bundle_dir, "biomes.json"), encoding="utf-8"))
+    surface = json.load(open(os.path.join(bundle_dir, "surface.json"), encoding="utf-8"))
+    features = json.load(open(os.path.join(bundle_dir, "features.json"), encoding="utf-8"))
+    json.load(open(os.path.join(bundle_dir, "structures.json"), encoding="utf-8"))
+
+    print(
+        f"validate {paths.id}: {len(noises)} noises, {len(biomes['biomes'])} biomes,"
+        f" height {world['height']} (blocks {world['min_y']}..{world['build_top_y']}),"
+        f" terrain_max_y {world['terrain_max_y']}, peak_heightmap {world['peak_heightmap']}"
+    )
 
     validate_world(world)
 
@@ -413,7 +426,7 @@ def main() -> int:
     for section_name, section in (("climate", climate), ("terrain", terrain)):
         order = section.get("eval_order")
         if not isinstance(order, list) or sorted(order) != sorted(section["vars"].keys()) or len(set(order)) != len(order):
-            fail(f"{section_name}.eval_order must list every var exactly once")
+            fail(f"{paths.id}: {section_name}.eval_order must list every var exactly once")
             order = list(section["vars"].keys())
     climate_ctx: set[str] = set()
     for name in climate["eval_order"]:
@@ -441,37 +454,50 @@ def main() -> int:
     collect(climate)
     collect(terrain)
     validate_noise(noises, refs)
-    validate_biomes(biomes, surface)
-    validate_features(features)
-    validate_emitted_biomes()
+    validate_biomes(biomes, surface, paths.id)
+    validate_features(features, paths.id)
+    validate_emitted_biomes(paths)
 
-    bundle = load_bundle()
-    validate_bundle_files(bundle)
+    bundle = load_bundle(bundle_dir)
+    validate_bundle_files(bundle, paths)
 
     # spec must be canonical and in sync with the bundle
-    expected = build_bundle.build()
+    expected = build_bundle.build(paths)
     for name, data in expected.items():
-        path = os.path.join(BUNDLE_DIR, name)
+        path = os.path.join(bundle_dir, name)
         if not os.path.exists(path):
-            fail(f"missing bundle file {name}")
+            fail(f"{paths.id}: missing bundle file {name}")
         elif open(path, "rb").read() != data:
-            fail(f"bundle file {name} is stale; run python3 tools/build_bundle.py")
+            fail(f"{paths.id}: bundle file {name} is stale; run python3 tools/build_bundle.py")
 
     # own-namespace biome JSONs must be generated from spec and kept in sync
-    expected_biomes = build_bundle.build_biome_files()
-    biome_dir = build_bundle.BIOME_DIR
+    expected_biomes = build_bundle.build_biome_files(paths)
+    biome_dir = paths.biome_dir
     if not os.path.isdir(biome_dir):
-        fail(f"missing generated biome directory {biome_dir}")
+        fail(f"{paths.id}: missing generated biome directory {biome_dir}")
     else:
         for name, data in expected_biomes.items():
             path = os.path.join(biome_dir, name)
             if not os.path.exists(path):
-                fail(f"missing generated biome file {name}")
+                fail(f"{paths.id}: missing generated biome file {name}")
             elif open(path, "rb").read() != data:
-                fail(f"biome file {name} is stale; run python3 tools/build_bundle.py")
+                fail(f"{paths.id}: biome file {name} is stale; run python3 tools/build_bundle.py")
         existing = set(os.listdir(biome_dir))
         for extra in sorted(existing - set(expected_biomes)):
-            fail(f"unexpected generated biome file {extra}")
+            fail(f"{paths.id}: unexpected generated biome file {extra}")
+
+
+def main() -> int:
+    for bundle_id in build_bundle.bundle_ids():
+        paths = build_bundle.Paths(bundle_id)
+        if not os.path.isdir(paths.spec_dir):
+            fail(f"{bundle_id}: missing spec directory {paths.spec_dir}")
+            continue
+        if not os.path.isdir(paths.out_dir):
+            fail(f"{bundle_id}: missing bundle directory {paths.out_dir}; run python3 tools/build_bundle.py")
+            continue
+        validate_one(paths)
+
     # rule 3: the mod jar must never ship minecraft-namespaced worldgen data
     data_root = os.path.join(ROOT, "src", "main", "resources", "data")
     minecraft_dir = os.path.join(data_root, "minecraft")
@@ -480,6 +506,9 @@ def main() -> int:
     if os.path.isdir(data_root):
         for ns in os.listdir(data_root):
             if ns == "minecraft":
+                continue
+            if ns not in build_bundle.bundle_ids():
+                fail(f"data/{ns} is not a declared bundle namespace (see spec/bundles.txt)")
                 continue
             for dirpath, _dirs, files in os.walk(os.path.join(data_root, ns)):
                 for fn in files:
@@ -494,11 +523,8 @@ def main() -> int:
         for f in failures:
             print(" -", f)
         return 1
-    print(
-        "validate_bundle: OK — %d noises, %d biomes (%d own biome JSONs), height %d (blocks %d..%d), "
-        "terrain_max_y %d, peak_heightmap %d"
-        % (len(noises), len(biomes["biomes"]), len(expected_biomes), world["height"], world["min_y"], world["build_top_y"], world["terrain_max_y"], world["peak_heightmap"])
-    )
+    total = len(build_bundle.bundle_ids())
+    print(f"validate_bundle: OK — {total} bundle(s) validated: {build_bundle.bundle_ids()}")
     return 0
 
 

@@ -13,7 +13,16 @@ import java.util.Map;
  * entry is what {@code defaultBundle=latest} resolves to.
  */
 public final class Bundles {
-    private static final List<String> KNOWN = List.of("twg_v1");
+    /**
+     * Bundles shipped in the jar, oldest first. The last entry is {@code latest},
+     * which is what {@code defaultBundle=latest} resolves to for a new world.
+     *
+     * <p>{@code twg_v2} is not a cosmetic bump: it raises every column by a fixed
+     * 24 blocks and changes nothing else, so a v1 world can be migrated to it and
+     * the seam is a real terrain disagreement rather than two identical kernels.
+     * Without a second bundle the whole migration path is untestable end to end.
+     */
+    private static final List<String> KNOWN = List.of("twg_v1", "twg_v2");
 
     private static volatile Map<String, SpecBundle> cached;
 

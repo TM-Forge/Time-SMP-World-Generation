@@ -1,0 +1,19 @@
+{
+  "feature": "twg_v2:berry_bush",
+  "placement": [
+    {
+      "count": 6,
+      "type": "minecraft:count"
+    },
+    {
+      "type": "minecraft:in_square"
+    },
+    {
+      "heightmap": "WORLD_SURFACE_WG",
+      "type": "minecraft:heightmap"
+    },
+    {
+      "type": "minecraft:biome"
+    }
+  ]
+}

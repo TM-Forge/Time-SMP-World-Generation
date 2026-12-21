@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "twg_v2",
+  "namespace": "twg_v2",
+  "min_y": -64,
+  "height": 2112,
+  "logical_height": 2112,
+  "sea_level": 63,
+  "peak_heightmap": 2048,
+  "terrain_max_y": 2047,
+  "build_top_y": 2047,
+  "spawn_target": {
+    "temperature": [
+      -0.3,
+      0.4
+    ],
+    "humidity": [
+      -0.4,
+      0.4
+    ],
+    "continentalness": [
+      0.0,
+      0.45
+    ],
+    "erosion": [
+      -0.2,
+      0.6
+    ],
+    "ridges": [
+      -0.6,
+      0.6
+    ],
+    "height": [
+      64,
+      140
+    ]
+  }
+}
