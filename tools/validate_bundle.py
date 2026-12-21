@@ -29,6 +29,8 @@ BUNDLE_DIR = os.path.join(ROOT, "src", "main", "resources", "twg", "spec", "twg_
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_bundle  # noqa: E402
 
+GENERATION_STEPS = build_bundle.GENERATION_STEPS
+
 OPS = {"const", "var", "y", "noise", "add", "sub", "mul", "min", "max", "abs", "neg", "clamp", "mix", "spline"}
 ID_RE = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
 BIOME_SHORT_RE = re.compile(r"^[a-z0-9_]+$")
@@ -268,6 +270,133 @@ def validate_bundle_files(bundle: dict[str, dict]) -> None:
                     fail(f"verifyNoForeignData: {path} mentions forbidden reference name {bad!r}")
 
 
+def validate_features(features: dict) -> None:
+    """Guard the M2b contract.
+
+    * every id a biome list or a placed feature points at must exist locally;
+    * a biome feature list may only name our own namespace, so vanilla worldgen
+      data can never be pulled into the jar (rule 3);
+    * the configured-feature graph must be acyclic, because 26.3 resolves
+      nested features (e.g. weighted selectors) at load time and a cycle hangs
+      the registry instead of failing loudly.
+    """
+    configured = features.get("configured", {})
+    placed = features.get("placed", {})
+    biomes = features.get("biomes", {})
+
+    if not configured or not placed:
+        fail("features.configured and features.placed must both be non-empty")
+
+    id_re = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
+    for name, body in configured.items():
+        if not id_re.match(f"twg_v1:{name}"):
+            fail(f"configured feature {name!r} is not a valid id")
+
+    for name, entry in placed.items():
+        if entry.get("feature") != f"twg_v1:{name}":
+            fail(f"placed feature {name}: feature must be twg_v1:{name}")
+        if not isinstance(entry.get("placement"), list):
+            fail(f"placed feature {name}: placement must be a list")
+            continue
+        for step in entry["placement"]:
+            if not isinstance(step, dict) or "type" not in step:
+                fail(f"placed feature {name}: every placement entry needs a type")
+
+    for biome, steps in biomes.items():
+        if not isinstance(steps, dict):
+            fail(f"features.biomes[{biome}] must map step -> list")
+            continue
+        for step, names in steps.items():
+            try:
+                index = int(step)
+            except ValueError:
+                fail(f"features.biomes[{biome}]: step {step!r} is not an integer")
+                continue
+            if not 0 <= index < GENERATION_STEPS:
+                fail(f"features.biomes[{biome}]: step {index} outside 0..{GENERATION_STEPS - 1}")
+            if not isinstance(names, list):
+                fail(f"features.biomes[{biome}][{step}] must be a list")
+                continue
+            for feature in names:
+                # the spec lists bare names; build_bundle adds the twg_v1 prefix
+                if not isinstance(feature, str) or not feature:
+                    fail(f"features.biomes[{biome}]: feature name must be a string")
+                    continue
+                if ":" in feature:
+                    fail(f"features.biomes[{biome}]: {feature!r} must be a bare name, not namespaced")
+                    continue
+                if feature not in placed:
+                    fail(f"features.biomes[{biome}]: unknown placed feature {feature!r}")
+
+    # cycle detection over feature -> feature references inside configured bodies
+    edges: dict[str, set[str]] = {name: set() for name in configured}
+
+    def walk(node, owner: str) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key in ("feature", "features") and isinstance(value, str) and value.startswith("twg_v1:"):
+                    edges[owner].add(value.split(":", 1)[1])
+                walk(value, owner)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value, owner)
+
+    for name, body in configured.items():
+        walk(body, name)
+
+    state: dict[str, int] = {}
+
+    def visit(node: str, path: list[str]) -> None:
+        if state.get(node) == 2:
+            return
+        if state.get(node) == 1:
+            cycle = " -> ".join(path + [node])
+            fail(f"features: feature-order cycle detected: {cycle}")
+            return
+        state[node] = 1
+        for nxt in sorted(edges.get(node, ())):
+            if nxt in edges:
+                visit(nxt, path + [node])
+        state[node] = 2
+
+    for name in sorted(configured):
+        visit(name, [])
+
+
+def validate_emitted_biomes() -> None:
+    """Every feature id actually shipped in our biome JSONs must be our own.
+
+    This is the rule-3 guard at the artifact level: the spec is allowed to name
+    bare ids, but the emitted data/twg_v1/worldgen/biome files must never
+    reference minecraft-namespaced features, because that would pull vanilla
+    worldgen content into the jar and break the frozen-kernel promise.
+    """
+    if not os.path.isdir(build_bundle.BIOME_DIR):
+        fail(f"missing generated biome directory {build_bundle.BIOME_DIR}")
+        return
+    for name in sorted(os.listdir(build_bundle.BIOME_DIR)):
+        if not name.endswith(".json"):
+            continue
+        path = os.path.join(build_bundle.BIOME_DIR, name)
+        data = json.load(open(path, encoding="utf-8"))
+        steps = data.get("features")
+        if not isinstance(steps, list) or len(steps) != GENERATION_STEPS:
+            fail(f"{name}: features must be {GENERATION_STEPS} steps")
+            continue
+        for index, step in enumerate(steps):
+            for feature in step:
+                if not isinstance(feature, str) or not feature.startswith("twg_v1:"):
+                    fail(f"{name}: step {index} references non-own feature {feature!r}")
+                    continue
+                short = feature.split(":", 1)[1]
+                placed_path = os.path.join(build_bundle.PLACED_DIR, short + ".json")
+                feature_path = os.path.join(build_bundle.FEATURE_DIR, short + ".json")
+                if not os.path.exists(placed_path):
+                    fail(f"{name}: step {index} references missing placed feature {feature}")
+                if not os.path.exists(feature_path):
+                    fail(f"{name}: step {index} references missing configured feature {feature}")
+
+
 def main() -> int:
     world = json.load(open(os.path.join(BUNDLE_DIR, "world.json"), encoding="utf-8"))
     noises = json.load(open(os.path.join(BUNDLE_DIR, "noise.json"), encoding="utf-8"))["noises"]
@@ -275,7 +404,7 @@ def main() -> int:
     terrain = json.load(open(os.path.join(BUNDLE_DIR, "terrain.json"), encoding="utf-8"))
     biomes = json.load(open(os.path.join(BUNDLE_DIR, "biomes.json"), encoding="utf-8"))
     surface = json.load(open(os.path.join(BUNDLE_DIR, "surface.json"), encoding="utf-8"))
-    json.load(open(os.path.join(BUNDLE_DIR, "features.json"), encoding="utf-8"))
+    features = json.load(open(os.path.join(BUNDLE_DIR, "features.json"), encoding="utf-8"))
     json.load(open(os.path.join(BUNDLE_DIR, "structures.json"), encoding="utf-8"))
 
     validate_world(world)
@@ -313,6 +442,8 @@ def main() -> int:
     collect(terrain)
     validate_noise(noises, refs)
     validate_biomes(biomes, surface)
+    validate_features(features)
+    validate_emitted_biomes()
 
     bundle = load_bundle()
     validate_bundle_files(bundle)

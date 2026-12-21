@@ -1,0 +1,6 @@
+{
+  "state_provider": {
+    "id": "minecraft:cobblestone"
+  },
+  "type": "minecraft:block_pile"
+}

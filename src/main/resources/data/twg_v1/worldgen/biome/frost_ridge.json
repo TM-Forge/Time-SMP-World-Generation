@@ -75,11 +75,21 @@
     [],
     [],
     [],
+    [
+      "twg_v1:ore_coal_band",
+      "twg_v1:ore_copper_band",
+      "twg_v1:ore_iron_band",
+      "twg_v1:ore_andesite_blob"
+    ],
     [],
     [],
-    [],
-    [],
-    []
+    [
+      "twg_v1:tree_spruce",
+      "twg_v1:stone_boulder"
+    ],
+    [
+      "twg_v1:snow_drift"
+    ]
   ],
   "has_precipitation": true,
   "temperature": -0.7

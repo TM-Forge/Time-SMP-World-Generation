@@ -70,11 +70,19 @@
     [],
     [],
     [],
+    [
+      "twg_v1:ore_iron_band",
+      "twg_v1:ore_gold_band",
+      "twg_v1:ore_emerald_high"
+    ],
     [],
     [],
-    [],
-    [],
-    []
+    [
+      "twg_v1:stone_boulder"
+    ],
+    [
+      "twg_v1:snow_drift"
+    ]
   ],
   "has_precipitation": true,
   "temperature": -0.5

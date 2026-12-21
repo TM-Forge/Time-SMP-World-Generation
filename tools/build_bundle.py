@@ -22,6 +22,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEC_DIR = os.path.join(ROOT, "spec", "v1")
 OUT_DIR = os.path.join(ROOT, "src", "main", "resources", "twg", "spec", "twg_v1")
 BIOME_DIR = os.path.join(ROOT, "src", "main", "resources", "data", "twg_v1", "worldgen", "biome")
+FEATURE_DIR = os.path.join(ROOT, "src", "main", "resources", "data", "twg_v1", "worldgen", "feature")
+PLACED_DIR = os.path.join(ROOT, "src", "main", "resources", "data", "twg_v1", "worldgen", "placed_feature")
 GENERATION_STEPS = 11
 
 FILES = [
@@ -76,6 +78,48 @@ def spawn_attributes(profiles: dict, profile_name: str) -> list:
     ]
 
 
+def load_features() -> dict:
+    with open(os.path.join(SPEC_DIR, "features.json"), "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def build_feature_files(features: dict) -> tuple[dict[str, bytes], dict[str, bytes]]:
+    """Emit own-namespace configured/placed feature JSONs from spec/v1/features.json.
+
+    Configured features land in data/twg_v1/worldgen/feature/<name>.json and
+    placed features in data/twg_v1/worldgen/placed_feature/<name>.json, which is
+    where 26.3 loads them from. Nothing is written into the minecraft namespace:
+    the jar must never ship vanilla worldgen data (rule 3).
+    """
+    configured: dict[str, bytes] = {}
+    placed: dict[str, bytes] = {}
+    for name, body in features.get("configured", {}).items():
+        configured[f"{name}.json"] = canonical(body)
+    for name, entry in features.get("placed", {}).items():
+        if entry["feature"] != f"twg_v1:{name}":
+            raise SystemExit(f"placed feature {name} must point at twg_v1:{name}")
+        placed[f"{name}.json"] = canonical({"feature": entry["feature"], "placement": entry["placement"]})
+    referenced = {n for steps in features.get("biomes", {}).values() for names in steps.values() for n in names}
+    missing = referenced - set(features.get("placed", {}))
+    if missing:
+        raise SystemExit(f"biomes reference unknown placed features: {sorted(missing)}")
+    unconfigured = set(features.get("placed", {})) - set(features.get("configured", {}))
+    if unconfigured:
+        raise SystemExit(f"placed features without a configured feature: {sorted(unconfigured)}")
+    return configured, placed
+
+
+def biome_feature_steps(short: str, features: dict) -> list[list[str]]:
+    """Feature lists per generation step, as ids in our own namespace."""
+    steps: list[list[str]] = [[] for _ in range(GENERATION_STEPS)]
+    for step, names in features.get("biomes", {}).get(short, {}).items():
+        index = int(step)
+        if not 0 <= index < GENERATION_STEPS:
+            raise SystemExit(f"biome {short}: feature step {index} is out of range")
+        steps[index] = [f"twg_v1:{n}" for n in names]
+    return steps
+
+
 def build_biome_files() -> dict[str, bytes]:
     """Generate own-namespace biome JSONs (data/twg_v1/worldgen/biome) from spec/v1/biomes.json.
 
@@ -85,6 +129,7 @@ def build_biome_files() -> dict[str, bytes]:
     """
     with open(os.path.join(SPEC_DIR, "biomes.json"), "r", encoding="utf-8") as fh:
         biomes = json.load(fh)
+    features = load_features()
     defaults = biomes.get("own_biome_defaults", {})
     profiles = biomes.get("spawn_profiles", {})
     out: dict[str, bytes] = {}
@@ -110,7 +155,7 @@ def build_biome_files() -> dict[str, bytes]:
             "carvers": [],
             "downfall": d["downfall"],
             "effects": {"water_color": hex_color(d["water_color"])},
-            "features": [[] for _ in range(GENERATION_STEPS)],
+            "features": biome_feature_steps(short, features),
             "has_precipitation": d["precipitation"],
             "temperature": d["temperature"],
         }
@@ -155,10 +200,22 @@ def main(argv: list[str]) -> int:
     check = "--check" in argv
     out = build()
     biome_out = build_biome_files()
+    configured, placed = build_feature_files(load_features())
+
+    targets = [
+        (OUT_DIR, out),
+        (BIOME_DIR, biome_out),
+        (FEATURE_DIR, configured),
+        (PLACED_DIR, placed),
+    ]
 
     if check:
         ok = True
-        for directory, files in ((OUT_DIR, out), (BIOME_DIR, biome_out)):
+        for directory, files in targets:
+            if not os.path.isdir(directory):
+                print(f"MISSING {directory}")
+                ok = False
+                continue
             for name, data in files.items():
                 path = os.path.join(directory, name)
                 if not os.path.exists(path):
@@ -169,25 +226,28 @@ def main(argv: list[str]) -> int:
                     if fh.read() != data:
                         print(f"STALE   {path}")
                         ok = False
-            existing = set(os.listdir(directory)) if os.path.isdir(directory) else set()
+            existing = set(os.listdir(directory))
             for extra in sorted(existing - set(files)):
                 print(f"EXTRA   {os.path.join(directory, extra)}")
                 ok = False
         if ok:
-            print(f"bundle up to date: {len(out)} files + {len(biome_out)} biome files")
+            print(
+                f"bundle up to date: {len(out)} files + {len(biome_out)} biome files"
+                f" + {len(configured)} configured + {len(placed)} placed features"
+            )
             return 0
         print("run: python3 tools/build_bundle.py")
         return 1
 
-    os.makedirs(OUT_DIR, exist_ok=True)
-    for name, data in out.items():
-        with open(os.path.join(OUT_DIR, name), "wb") as fh:
-            fh.write(data)
-    os.makedirs(BIOME_DIR, exist_ok=True)
-    for name, data in biome_out.items():
-        with open(os.path.join(BIOME_DIR, name), "wb") as fh:
-            fh.write(data)
-    print(f"wrote {len(out)} files to {OUT_DIR} and {len(biome_out)} biome files to {BIOME_DIR}")
+    for directory, files in targets:
+        os.makedirs(directory, exist_ok=True)
+        for name, data in files.items():
+            with open(os.path.join(directory, name), "wb") as fh:
+                fh.write(data)
+    print(
+        f"wrote {len(out)} files to {OUT_DIR}, {len(biome_out)} biome files to {BIOME_DIR},"
+        f" {len(configured)} configured + {len(placed)} placed features"
+    )
     return 0
 
 

@@ -75,10 +75,26 @@
     [],
     [],
     [],
+    [
+      "twg_v1:ore_coal_band",
+      "twg_v1:ore_copper_band",
+      "twg_v1:ore_iron_band",
+      "twg_v1:ore_gold_band",
+      "twg_v1:ore_redstone_band",
+      "twg_v1:ore_lapis_band",
+      "twg_v1:ore_diamond_band",
+      "twg_v1:ore_andesite_blob",
+      "twg_v1:ore_tuff_blob"
+    ],
     [],
-    [],
-    [],
-    [],
+    [
+      "twg_v1:spring_water_pool"
+    ],
+    [
+      "twg_v1:tree_spruce",
+      "twg_v1:grass_tuft",
+      "twg_v1:berry_bush"
+    ],
     []
   ],
   "has_precipitation": true,
