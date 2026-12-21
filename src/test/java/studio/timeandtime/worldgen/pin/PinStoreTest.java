@@ -48,10 +48,13 @@ class PinStoreTest {
         // world to an older bundle would silently defeat the upgrade path.
         assertEquals(Bundles.latest(), pin.bundle());
         assertEquals(spec().manifestSha256(), pin.manifestSha256());
-        assertEquals(2112, pin.height());
+        // Height numbers follow the bundle rather than a literal: twg_v6 moved the
+        // world to the tallest encodable shape (min_y -64 + height 2096), and the
+        // pin must carry exactly what the spec declares.
+        assertEquals(Bundles.require(Bundles.latest()).height(), pin.height());
         assertEquals(-64, pin.minY());
-        assertEquals(2048, pin.peakHeightmap());
-        assertEquals(2047, pin.buildTopY());
+        assertEquals(Bundles.require(Bundles.latest()).peakHeightmap(), pin.peakHeightmap());
+        assertEquals(Bundles.require(Bundles.latest()).buildTopY(), pin.buildTopY());
 
         Path world = gameDir.resolve(PinStore.DEFAULT_WORLD_NAME);
         assertTrue(Files.exists(world.resolve(PinDatapackWriter.REL_PACK_META)));
@@ -64,9 +67,9 @@ class PinStoreTest {
         JsonObject dimensionType = JsonParser.parseString(
             Files.readString(world.resolve(PinDatapackWriter.REL_DIMENSION_TYPE))
         ).getAsJsonObject();
-        assertEquals(2112, dimensionType.get("height").getAsInt());
+        assertEquals(Bundles.require(Bundles.latest()).height(), dimensionType.get("height").getAsInt());
         assertEquals(-64, dimensionType.get("min_y").getAsInt());
-        assertEquals(2112, dimensionType.get("logical_height").getAsInt());
+        assertEquals(Bundles.require(Bundles.latest()).logicalHeight(), dimensionType.get("logical_height").getAsInt());
 
         JsonObject dimension = JsonParser.parseString(
             Files.readString(world.resolve(PinDatapackWriter.REL_DIMENSION))

@@ -16,10 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Makes the light storage safe for the topmost section of a frozen twg world.
  *
  * <p>A {@code twg} world fills its highest section: the natural summit lands on
- * Y 2047 so the heightmap reaches exactly 2048. Vanilla never does that (its
- * terrain stays below the top section), so the light engine assumes every
- * section it touches already owns a {@link DataLayer}. Touching a section
- * without one throws:
+ * the top block of the last section, so the heightmap reaches exactly one above
+ * it. For the classic {@code -64/2112} shape that is Y 2047 / heightmap 2048;
+ * for the encodable {@code -64/2096} shape (twg_v6 onward) it is Y 2031 /
+ * heightmap 2032. Vanilla never does that (its terrain stays below the top
+ * section), so the light engine assumes every section it touches already owns a
+ * {@link DataLayer}. Touching a section without one throws:
  *
  * <ul>
  *   <li>{@code getStoredLevel} - {@code "... \"layer\" is null"}</li>

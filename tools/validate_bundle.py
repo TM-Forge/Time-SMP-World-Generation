@@ -82,20 +82,40 @@ def validate_world(world: dict) -> None:
         fail(f"world.build_top_y must be min_y+height-1 = {min_y + height - 1}, got {world['build_top_y']}")
     if world["peak_heightmap"] != world["terrain_max_y"] + 1:
         fail("world.peak_heightmap must equal terrain_max_y + 1")
-    # Engine locks for Minecraft 26.3 (verified against the 26.3 classes):
+    # Engine limits for Minecraft 26.3 (verified against the 26.3 classes):
     #   BlockPos packs Y into 12 signed bits -> absolute max block Y is 2047.
-    #   DimensionType also rejects min_y + height > 2032 (height <= 2096 for
-    #   min_y=-64). We run height=2112 so the peak block lands on exactly Y 2047,
-    #   which needs our TwgDimensionTypeMixin to raise the vanilla guard. That
-    #   widening is deliberate and must stay in sync with the mixin.
-    if world["terrain_max_y"] != 2047 or world["peak_heightmap"] != 2048:
-        fail("world lock: terrain_max_y=2047 and peak_heightmap=2048 are required")
-    if world["build_top_y"] != 2047:
-        fail(f"world.build_top_y must be the engine max block Y 2047, got {world['build_top_y']}")
-    if min_y + height - 1 != 2047:
-        fail(f"min_y+height-1 = {min_y + height - 1} must equal the max block Y 2047")
-    if height > 2112:
-        fail(f"height={height} exceeds the 2112 used by TwgDimensionTypeMixin")
+    #   A saved chunk stores each section's Y as TAG_Byte (-128..127), so with
+    #   min_y=-64 the last section a chunk can name is 127 and its top block is
+    #   Y 2031. Anything higher is unwritable, whatever the dimension type says.
+    #   DimensionType additionally rejects min_y + height > 2032.
+    #
+    # Two world shapes are legal here:
+    #   * the classic lock, min_y=-64 + height=2112, whose peak block is Y 2047.
+    #     That overruns DimensionType's own guard, so it relies on
+    #     TwgDimensionTypeMixin to widen it.
+    #   * the encodable lock, min_y=-64 + height=2096 (twg_v6 onward), whose peak
+    #     block is Y 2031. -64 + 2096 = 2032 is exactly vanilla's guard, so it
+    #     needs no widening at all and every client can load it as declared.
+    # A bundle must pick one; anything else is a typo, not a decision.
+    if min_y + height - 1 == 2047:
+        if world["terrain_max_y"] != 2047 or world["peak_heightmap"] != 2048:
+            fail("classic world lock: terrain_max_y=2047 and peak_heightmap=2048 are required")
+        if world["build_top_y"] != 2047:
+            fail(f"classic world lock: build_top_y must be 2047, got {world['build_top_y']}")
+        if height > 2112:
+            fail(f"classic world lock: height={height} exceeds the 2112 used by TwgDimensionTypeMixin")
+    elif min_y + height - 1 == 2031:
+        if world["terrain_max_y"] != 2031 or world["peak_heightmap"] != 2032:
+            fail("encodable world lock: terrain_max_y=2031 and peak_heightmap=2032 are required")
+        if world["build_top_y"] != 2031:
+            fail(f"encodable world lock: build_top_y must be 2031, got {world['build_top_y']}")
+        if min_y + height > 2032:
+            fail(f"encodable world lock: min_y+height = {min_y + height} exceeds vanilla's 2032")
+    else:
+        fail(
+            f"world lock: min_y+height-1 = {min_y + height - 1} is neither the classic 2047 "
+            "nor the encodable 2031 top block"
+        )
     if world["sea_level"] != 63:
         fail("world.sea_level must be 63")
     st = world["spawn_target"]

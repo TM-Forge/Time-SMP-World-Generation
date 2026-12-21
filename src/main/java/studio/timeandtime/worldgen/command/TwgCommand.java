@@ -246,8 +246,8 @@ public final class TwgCommand {
         }
 
         WorldPin pin = boot.pin();
-        int expected = pin == null ? 2048 : pin.peakHeightmap();
-        int ceiling = pin == null ? 2047 : pin.buildTopY();
+        int expected = pin == null ? PeakScanner.PEAK_HEIGHTMAP : pin.peakHeightmap();
+        int ceiling = pin == null ? PeakScanner.PEAK_HEIGHTMAP - 1 : pin.buildTopY();
         lines.add("peak WORLD_SURFACE: " + result.peakWorldSurface()
             + " at chunk (" + result.peakChunkX() + ", " + result.peakChunkZ() + ")");
         lines.add("chunks at the peak: " + result.chunksAtOrAbove147());

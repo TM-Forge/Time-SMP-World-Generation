@@ -1,7 +1,7 @@
 # แผนงาน: ปรับปรุง worldgen ให้ "vanilla ครบ" — ไบโอมและสิ่งก่อสร้าง
 
-> **สถานะ:** M9 ✅ M10 ✅ M11 ✅ M12 ✅ — ครบแล้ว (`twg_v1`–`twg_v3` คงเดิม, `twg_v4` = ไบโอมครบ 53 + structure จริง + ฟีเจอร์ครบ)
-> **อัปเดตล่าสุด:** v4 ส่งไบโอม 59 (vanilla 53 + own 6), structure 29 ตัวใน 17 structure set, ฟีเจอร์ 22 คู่ผูกครบ 59 ไบโอม — พิสูจน์บนโลกจริงแล้ว
+> **สถานะ:** M9 ✅ M10 ✅ M11 ✅ M12 ✅ M13 ✅ M14 ✅ — ครบแล้ว (`twg_v1`–`twg_v4` คงเดิม, `twg_v4` = ไบโอมครบ 53 + structure จริง + ฟีเจอร์ครบ, `twg_v5` = ภูมิประเทศสมจริง, `twg_v6` = เพดานความสูงที่เขียนลงดิสก์ได้)
+> **อัปเดตล่าสุด:** v6 เปลี่ยนรูปโลกเป็น `min_y -64 / height 2096` (ยอด Y **2031**, heightmap **2032**) ซึ่งพอดี guard ของ vanilla และอยู่ในช่วง TAG_Byte ของ section — ไม่ต้องมี mixin อีก · ยอดยังเป็นยอดที่ปั้น ไม่ใช่การตัด (`gain` 1871 → 1847, clamp 0 คอลัมน์) · 53/53 ไบโอม + 59/59 ฟีเจอร์ยังครบ
 > **เป้าหมายตามคำสั่ง:** เน้น vanilla — ไบโอมต้องครบ และสิ่งก่อสร้างต้องครบ
 > **แหล่งอ้างอิง:** `JJThunder_To_The_Max_26.2_v1.0.0` (ศึกษาโครงสร้างเท่านั้น) + [Larion World Generation](https://github.com/ViciousBadger/larion-world-generation) (Apache-2.0)
 > **อ่านคู่กับ:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (สัญญาความสูง, Frozen Kernel, กติกา 3 ข้อ)
@@ -207,7 +207,126 @@ python3 tools/validate_bundle.py --bundle twg_v3   # OK — 3 bundles
 ```
 เพิ่ม `MountainShapeTest` 5 เคสล็อกรูปร่างไว้ (ยอดถึงเพดานแบบไม่งัดจากที่ไกล · ฐานกว้างกว่า 117 · ไม่เป็น mesa · ไบโอมภูเขา · หิมะบนหิน) — เข็มจะกลับมาไม่ได้อีกโดยไม่ทำให้เทสต์แตก
 
-**ยังไม่ได้ทำใน M12:** domain warp, temperature bands, erosion zones, river valleys — ทั้งสี่ข้อเป็น "ความสวยขั้นถัดไป" ยังไม่แตะ เพื่อไม่ให้ปนกับการแก้ยอดที่ต้องผ่านสัญญา 2048 ก่อน
+**ยังไม่ได้ทำใน M12:** domain warp, temperature bands, erosion zones — สามข้อนี้ยังไม่แตะใน v3 เพื่อไม่ให้ปนกับการแก้ยอดที่ต้องผ่านสัญญา 2048 ก่อน · **river valleys ย้ายไปทำใน M13**
+
+---
+
+### M13 — ภูมิประเทศสมจริง (ทำแล้ว: `twg_v5`)
+
+**สถานะ: ✅ ทำแล้ว** — ส่งเป็น `spec/v5` → `twg_v5` (ไม่แตะ v1–v4 ที่ปล่อยแล้ว: world pin ผูกกับ manifest hash แบบ fail-closed)
+
+ผู้ใช้ฟ้องว่าโลกดู "เหนือธรรมชาติ" — เกาะลอย, ผาตั้งฉาก, ที่ราบสนิท, "แม่น้ำ" ที่ไม่มีหุบเขา. ทั้งสี่ตรวจเป็นตัวเลขได้
+
+#### 4 ข้อบกพร่องที่วัดได้จาก `spec/v4`
+
+| # | ข้อบกพร่อง | v4 วัดได้ | สาเหตุราก |
+|---|---|---|---|
+| 1 | **บล็อกลอย** | 0.2% ของคอลัมน์ (6/2601), air run ยาวถึง 32 · อีก **46.7%** มีหินชั้นบนอยู่เหนือ `height` ที่ประกาศ (med +3, max +12) | `density = a − b` · `a` ไต่แค่ 1/64 ต่อบล็อก (ใต้ผิว 1 บล็อก = 0.016) แต่ `b = cave·spline_y·spline_h·1.6` เพดาน **1.6 > 1.2** ของ `a` — และ `spline_y` ดันสุดที่ `y ∈ [−20,180]` = **ตรงผิวโลกพอดี** → เจาะทะลุผิว |
+| 2 | **โลกแบน ตัวแปรเดียว** | `R²(height~massif) = 0.912` · erosion **0.003** · ridges **0.000** · `corr(height,erosion) = −0.051` · **68.9%** ของคอลัมน์มี `relief = 0` | `relief = peak_shape(massif)` และ `massif = spline(continentalness)` = **0 เมื่อ cont ≤ −0.05** → ทะเล/ชายฝั่ง/ที่ราบลุ่มไม่มี relief เลย เป็นทางลาดมอนอโตนล้วน |
+| 3 | **แม่น้ำไม่มีอยู่จริง** | `river`/`frozen_river` ประกาศไว้ แต่ `terrain.json` **ไม่มีคำว่า river เลย** · คอลัมน์ river **58% อยู่เหนือ sea level** (สูงถึง Y 1490) | ไม่มีการเจาะร่องเลย |
+| 4 | **ทะเลแบน** | พื้นทะเล (cont < −0.25) ได้จากทางลาด continentalness ล้วน เพราะ relief = 0 ในช่วงนี้ | เหมือนข้อ 2 |
+
+#### สิ่งที่แก้ใน v5
+
+1. **คร่าวใต้ผิว 24 บล็อกแข็งโดย构造** — `depth_gate` = 0 สำหรับ `depth < 24` → `carve = 0` → `density = (depth+1)/64 > 0` เสมอ. บล็อกลอยเป็นไปไม่ได้ *โดยการออกแบบ* ไม่ใช่โดยบังเอิญ
+2. **`height` คือผิวจริง** — ยุบ `jag_amp × detail` เข้าไปใน `height` → กฎหิมะ/หิน/spawn อ่านผิวที่ผู้เล่นยืนจริง (เดิมคลาด 3–12 บล็อก)
+3. **`roll_term` เซ็นต์มีอยู่ทุกที่** — ทั้งเนิน (+) และหุบเขา (−) ในทุกช่วง continentalness รวมทะเลด้วย. erosion มีอำนาจผ่าน amplitude, ridges ผ่าน `ridge_relief`
+4. **ร่องแม่น้ำ = เซลล์ Voronoi จริงของ anchor** — ไม่ใช่เส้น noise อิสระ (แบบแรกไปได้แค่ 54%)
+
+```python
+# เหตุผลที่ต้องเป็น Voronoi ไม่ใช่บอลลูนระยะห่าง:
+# เซลล์เป็นริ้วบาง — บอลลูนที่ครอบคลุมครบต้องกิน 33.6% ของโลก (purity 11%)
+# แต่ผลต่างของระยะห่างกำลังสองเป็นเชิงเส้นใน climate เพราะ c_k² ตัดกัน:
+#     (c-b)² - (c-r)² = 2·c_k·(r_k - b_k) + (b_k² - r_k²)
+# → คู่แข่ง 57 ตัว ใช้คงที่ 5 ตัวต่อตัว ไม่ใช่กำลังสองทั้งก้อน
+# → river_m >= 0 ก็ต่อเมื่อไบโอมเป็น river/frozen_river เป๊ะ
+```
+
+`river` กับ `frozen_river` แชร์ 4 พิกัด (ต่างแค่ temperature) จึงแยก temperature ออกมาหักท้ายสุดเป็น `min((T−0.10)², (T+0.82)²)` ก้อนเดียว
+
+#### ผลหลังแก้ (วัดจาก `spec/v5`, seed โลกจริง)
+
+| ตัวชี้วัด | v4 | v5 | |
+|---|---:|---:|---|
+| บล็อกลอย (air ≥8 ใต้บล็อกบนสุด) | 0.2% (run 32) | **0 / 2500** | |
+| หินชั้นบน vs `height` ที่ประกาศ | 46.7% เกิน, med +3, max +12 | **+0..+1 คงที่, ผิด >2 = 0** | |
+| คอลัมน์ที่ `relief = 0` | 68.9% | **0%** | |
+| `R²(height ~ roll_term)` ในที่ราบลุ่ม | — | **0.280** (`corr +0.529`) | |
+| `sd` พื้นทะเล | ทางลาดล้วน | **31.1** | |
+| คอลัมน์ river ≤ sea level | 42% | **104/104 = 100%** (`h_pre ≤ 164`) · รวม **104/107 = 97%** | |
+| ความลึกหุบเขา (bank − river) | 0 (ไม่มีหุบเขา) | **มัธยฐาน +22 บล็อก** | |
+| 1-block slope p99 / max | 9 / 23 | **7 / 13** (ที่ราบลุ่ม p99 **2**, max 11) | |
+| ขั้น ≥12 บล็อก | 0.41% | **0.16%** | |
+| peak heightmap | 2048 | **2048** | |
+
+#### Gate ที่ผ่าน
+
+```bash
+python3 tools/terrain_check.py --spec spec/v5      # floating 0 · surface +0..+1 · peak 2047 · river 100% · valley +22 → OK
+python3 tools/biome_coverage.py spec/v5 --grid 90 --radius 16384 --require 53   # 53/53 · result: OK
+python3 tools/feature_coverage.py spec/v5          # 59/59 · BARREN 0 · result: OK
+python3 tools/validate_bundle.py                   # OK — 5 bundles: twg_v1..twg_v5
+python3 tools/build_bundle.py --check              # 5 bundles up to date
+./gradlew build                                    # BUILD SUCCESSFUL · 123 tests · 0 failures
+```
+
+**บนโลกจริง** (`world_twg`, seed `2525528428690402796`, jar `6d5ab4f0…`)
+```
+Time WorldGen started: CREATED world=world_twg bundle=twg_v5 (height 2112, build top Y 2047)
+/twg verify   → bundles: OK ([twg_v1..twg_v5], hashes verified) · pin: twg_v5 · result: OK
+/twg status   → height_match: true · peak_heightmap=2048 · structures: 29 structures in 17 sets (bundle twg_v5)
+/twg peakcheck→ scanned: 18 region file(s), 5320 chunk(s)
+                peak WORLD_SURFACE: 2048 at chunk (-600, 278) · chunks at the peak: 51
+                expected peak: 2048 (build_top_y 2047) · result: OK
+```
+
+**เครื่องมือใหม่:** `tools/terrain_check.py` (เกณฑ์ terrain 4 ข้อ, exit 1 เมื่อพลาด) และ `tools/floatscan.py` (ตรวจบล็อกลอยจาก `.mca` จริงแบบขนาน — v4 เคยใช้เวลาเกิน 900 วิในโปรเซสเดียว)
+
+---
+
+### M14 — เพดานความสูงที่เขียนลงดิสก์ได้จริง (ทำแล้ว: `twg_v6`)
+
+**สถานะ: ✅ ทำแล้ว** — ส่งเป็น `spec/v6` → `twg_v6` (v1–v5 คงเดิม)
+
+#### ปัญหาที่ v5 ทิ้งไว้
+
+v5 ประกาศ `min_y=-64, height=2112` ซึ่งยอดอยู่ที่ Y 2047 แต่ **chunk ที่เซฟลงดิสก์เก็บเลข section เป็น TAG_Byte** (−128..127) ฉะนั้นกับ `min_y=-64` section สุดท้ายที่ chunk เอ่ยถึงได้คือ 127 และบล็อกบนสุดของมันคือ `127*16+15 = 2031`
+
+v5 จึงต้องพึ่ง `TwgDimensionTypeMixin` เพื่อขยาย guard `min_y + height <= 2032` ของ vanilla และส่วน 2032..2047 จะเขียนลงดิสก์ไม่ได้จริง (ทุก chunk ที่เซฟได้ในโลก v5 มี section สูงสุด Y = 127 ตรงตามนี้)
+
+#### v6 = `-64 / 2096` (รูปเดียวกับ JJThunder)
+
+| | v5 | **v6** |
+|---|---|---|
+| `min_y + height` | 2048 | **2032** (พอดี guard ของ vanilla) |
+| section สูงสุด | 131 | **126** (อยู่ใน Byte) |
+| บล็อกบนสุด | 2047 | **2031** |
+| peak heightmap | 2048 | **2032** |
+| ต้องมี mixin | ใช่ | **ไม่** (โหลดได้ตามที่ประกาศบนไคลเอนต์ปกติ) |
+
+เพื่อไม่ให้ยอดกลายเป็นการ "ตัด" ยอดภูเขา `gain` ลดจาก 1871 → **1847** และ `amp_taper` เลื่อนไป `(1850,1) (1984,0.25) (2031,0)` ทำให้ `h0` สูงสุดลงจอดที่ 2031 พอดี
+
+#### ผลหลังแก้ (วัดจาก `spec/v6`, seed `2525528428690402796`)
+
+```
+floating : 0/2500 columns          surface : +0..+1, off-by->2: 0
+peak     : 2031 at (-4560, 2284)   clamps at ceiling 2031: 0
+river    : 73/81 (90%) · h_pre<=164: 73/73 · bank−river +17
+biomes   : 53/53 vanilla · 59/59 declared reachable
+features : 59/59 · BARREN 0
+```
+
+```bash
+python3 tools/terrain_check.py --spec spec/v6 --seed 2525528428690402796   # peak 2031 · clamps 0 → OK
+python3 tools/biome_coverage.py spec/v6 --grid 90 --radius 16384 --require 53   # 53/53 → OK
+python3 tools/feature_coverage.py spec/v6          # 59/59 · BARREN 0 → OK
+python3 tools/validate_bundle.py                   # OK — 6 bundles: twg_v1..twg_v6
+./gradlew build                                    # BUILD SUCCESSFUL · 123 tests · 0 failures
+```
+
+`tools/validate_bundle.py` เปลี่ยนจากล็อกตายตัว 2047/2048/2112 → รับสองรูปที่ถูกต้องเท่านั้น คือ top block 2047 (classic, ต้องมี mixin) หรือ 2031 (encodable, `min_y+height <= 2032`) และค่าอื่นให้ fail
+
+**หมายเหตุ:** เปลี่ยนความสูง = ต้องสร้างโลกใหม่ (world ผูกกับ manifest hash) — โลก v5 เดิมยังโหลดได้ด้วย `spec/v5` ตามปกติ
 
 ---
 

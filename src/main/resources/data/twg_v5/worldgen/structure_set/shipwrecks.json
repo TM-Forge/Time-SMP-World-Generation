@@ -1,0 +1,18 @@
+{
+  "placement": {
+    "salt": 165745295,
+    "separation": 4,
+    "spacing": 24,
+    "type": "minecraft:random_spread"
+  },
+  "structures": [
+    {
+      "structure": "twg_v5:shipwreck",
+      "weight": 1
+    },
+    {
+      "structure": "twg_v5:shipwreck_beached",
+      "weight": 1
+    }
+  ]
+}
