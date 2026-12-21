@@ -31,6 +31,12 @@ jobs:
         # contract, not a snapshot" rule.
         run: python3 tools/gen_golden.py --check
 
+      - name: Expression language ops (x/z + noise coordinates)
+        # M15: the reference evaluator must accept op x/z and the optional
+        # coordinate expressions, and a noise node without them must sample
+        # exactly where it did before -- that is the v1..v6 regression gate.
+        run: python3 tools/test_speceval_ops.py
+
       - name: Bundle is up to date and byte-stable
         # build_bundle.py --check compares every emitted file against the
         # checked-in copy, so this catches a spec edit that was never rebuilt and
@@ -49,6 +55,7 @@ jobs:
       matrix:
         suite:
           - GoldenFixtureTest
+          - CoordinateOpsTest
           - SpecAndPeakTest
           - GeneratedBiomeDataTest
           - PinStoreTest

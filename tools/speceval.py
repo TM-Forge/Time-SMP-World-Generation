@@ -206,15 +206,23 @@ class Evaluator:
             return ctx[node["name"]]
         if op == "y":
             return y
+        if op == "x":
+            return x
+        if op == "z":
+            return z
         if op == "noise":
             noise = self.noises[node["noise"]]
             xs = node.get("xz_scale", 1.0)
             ys = node.get("y_scale", 0.0)
             ox = node.get("offset_x", 0.0)
             oz = node.get("offset_z", 0.0)
+            # Optional coordinate expressions: when present they warp the sampled
+            # position (domain warp). Mirrors KernelEvaluator's noise case.
+            sx = self.eval(node["x"], ctx, x, y, z) if "x" in node else x
+            sz = self.eval(node["z"], ctx, x, y, z) if "z" in node else z
             if ys == 0.0:
-                return noise.sample2(x * xs + ox, z * xs + oz)
-            return noise.sample3(x * xs + ox, y * ys, z * xs + oz)
+                return noise.sample2(sx * xs + ox, sz * xs + oz)
+            return noise.sample3(sx * xs + ox, y * ys, sz * xs + oz)
         if op == "add":
             return self.eval(node["a"], ctx, x, y, z) + self.eval(node["b"], ctx, x, y, z)
         if op == "sub":

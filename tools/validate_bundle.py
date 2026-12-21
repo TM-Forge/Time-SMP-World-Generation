@@ -33,7 +33,10 @@ import build_bundle  # noqa: E402
 
 GENERATION_STEPS = build_bundle.GENERATION_STEPS
 
-OPS = {"const", "var", "y", "noise", "add", "sub", "mul", "min", "max", "abs", "neg", "clamp", "mix", "spline"}
+# "x"/"z" read the column coordinate (M15, twg_v7): they make the Larion
+# temperature band and the domain warp expressible. Frozen bundles v1..v6
+# never emit them, so adding them here cannot change a released spec.
+OPS = {"const", "var", "x", "y", "z", "noise", "add", "sub", "mul", "min", "max", "abs", "neg", "clamp", "mix", "spline"}
 ID_RE = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
 BIOME_SHORT_RE = re.compile(r"^[a-z0-9_]+$")
 FORBIDDEN_NAMES = ["molten_peaks", "sulfur_caves", "underground_deep", "underground"]
@@ -140,6 +143,10 @@ def validate_expr(node, ctx: set[str], path: str, allow_y: bool = False) -> None
         name = node.get("name")
         if name not in ctx and name != "y":
             fail(f"{path}: unknown var {name!r}")
+    elif op in ("x", "z"):
+        # Coordinate readers: always legal, in any context. They carry no y
+        # dependency, so allow_y does not apply to them.
+        pass
     elif op == "y":
         if not allow_y:
             fail(f"{path}: column variables must not depend on y (use op 'y' only inside terrain.density)")
@@ -154,6 +161,11 @@ def validate_expr(node, ctx: set[str], path: str, allow_y: bool = False) -> None
                 fail(f"{path}: y_scale must be numeric")
             elif not allow_y and node["y_scale"] != 0:
                 fail(f"{path}: column variables must not use 3D noise (y_scale != 0); use it only inside terrain.density")
+        # Optional coordinate expressions (domain warp): they replace the
+        # sampled x/z, so they obey the same context rules as everything else.
+        for key in ("x", "z"):
+            if key in node:
+                validate_expr(node[key], ctx, f"{path}.noise.{key}", allow_y)
     elif op in ("add", "sub", "mul", "min", "max"):
         validate_expr(node.get("a"), ctx, f"{path}.{op}.a", allow_y)
         validate_expr(node.get("b"), ctx, f"{path}.{op}.b", allow_y)
