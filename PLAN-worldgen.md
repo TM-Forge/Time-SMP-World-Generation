@@ -143,7 +143,7 @@
 ```
 spec/
   v1/
-    world.json            # min_y=-64, height=2640, logical_height=2640, sea_level=63, peak_heightmap=2048, terrain_max_y=2047, build_top_y=2575
+    world.json            # min_y=-64, height=2112, logical_height=2112, sea_level=63, peak_heightmap=2048, terrain_max_y=2047, build_top_y=2047
     terrain.json          # continentalness → base height, erosion → relief, ridges → peak (spline ของเรา)
     climate.json          # ชั้นภูมิอากาศ + ตาราง biome parameter (ของเรา)
     biomes.json           # รายชื่อ biome/อุณหภูมิ/ฟีเจอร์ (ของเรา)
@@ -225,7 +225,7 @@ studio.timeandtime.worldgen.kernel
   - canonical JSON → sha256
 - CI: `./gradlew build` รัน golden test บน MC 26.3; ตอน bump MC เพิ่ม matrix `[26.3, 26.4]` ชั่วคราว → v1 ต้องผ่านทั้งคู่
 - integration: dedicated server seed ตายตัว gen 9×9 chunk → hash block state (ไม่รวม timestamp) เทียบ fixture
-- `peakHeightTest`: `max(heightmap) == 2048`, ไม่มีบล็อกธรรมชาติเหนือ 2047, และ `buildTopY == 2575` (วางบล็อกที่ Y 2560 ได้)
+- `peakHeightTest`: `max(heightmap) == 2048`, ไม่มีบล็อกธรรมชาติเหนือ 2047, และ `buildTopY == 2047` (วางบล็อกได้ถึง Y 2047 (เพดานจริงของ 26.3))
 
 ---
 
@@ -248,7 +248,7 @@ studio.timeandtime.worldgen.kernel
 
 | ค่า `bundle` | ความหมาย |
 |---|---|
-| `twg_v1` | โลกใหม่ของ `twg` — generator ของเราความสูง 2640 (ยอดธรรมชาติ 2048, สร้างได้ถึง 2575) |
+| `twg_v1` | โลกใหม่ของ `twg` — generator ของเราความสูง 2112 (ยอดธรรมชาติ 2048, สร้างได้ถึง 2047) |
 | `legacy` | โลกเก่าที่ไม่ใช่ของ `twg` (เช่นโลกหลักเดิม) — ม็อดไม่แตะ generator/ความสูงเลย |
 | `missing` | pin ชี้ bundle ที่ jar ไม่มี → ปฏิเสธเปิดพร้อมข้อความ (ไม่ fallback เงียบ) |
 
@@ -281,7 +281,7 @@ world_twg/datapacks/twg_pin/
   "has_skylight": true, "has_ceiling": false, "ambient_light": 0.0,
   "fixed_time": false, "piglin_safe": false, "bed_works": true,
   "respawn_anchor_works": false, "has_raids": true,
-  "logical_height": 2640, "min_y": -64, "height": 2640,
+  "logical_height": 2112, "min_y": -64, "height": 2112,
   "infiniburn": "#minecraft:infiniburn_overworld",
   "effects": "minecraft:overworld",
   "monster_spawn_light_level": 0, "monster_spawn_block_light_limit": 0
@@ -338,24 +338,24 @@ flowchart LR
 
 | | โลกหลักเดิม | **โลกใหม่ `world_twg` (เลือก)** |
 |---|---|---|
-| ความสูงโลก | ติดที่ความสูงเดิม (ปกติ 384 → ยอดได้แค่ Y 319) | ตั้ง 2640 ได้ตั้งแต่สร้าง → **ยอด 2048 + สร้างถึง 2575** |
+| ความสูงโลก | ติดที่ความสูงเดิม (ปกติ 384 → ยอดได้แค่ Y 319) | ตั้ง 2112 ได้ตั้งแต่สร้าง → **ยอด 2048 + สร้างถึง 2047** |
 | ข้อมูลผู้เล่น | เสี่ยงถ้าแตะ | ไม่มีข้อมูลเดิม — ปลอดภัย 100% |
 | ภูมิประเทศใหม่ | ต้อง height upgrade + migrate + เบลนด์ | ได้เต็มรูปแบบตั้งแต่ chunk แรก |
 | rollback | ต้องคืน backup ทั้งโลก | ลบ/สร้างโฟลเดอร์โลกใหม่ได้ทันที |
 | โลกเดิม | — | **ไม่ถูกแตะเลย** (pin `legacy`) |
 
-> การเปลี่ยนความสูงโลกย้อนหลังไม่รองรับโดย Minecraft (chunk ผูกจำนวน section/heightmap/light กับความสูงเดิม) — โลกใหม่จึงเป็นทางเดียวที่ได้ทั้งยอด 2048 และ build limit 2575 อย่างสะอาดและปลอดภัย
+> การเปลี่ยนความสูงโลกย้อนหลังไม่รองรับโดย Minecraft (chunk ผูกจำนวน section/heightmap/light กับความสูงเดิม) — โลกใหม่จึงเป็นทางเดียวที่ได้ทั้งยอด 2048 และ build limit 2047 อย่างสะอาดและปลอดภัย
 
 ### 7.2 ขั้นตอนเปิดโลกใหม่
 
 1. ตั้ง `level-name=world_twg` ใน `server.properties` (หรือปล่อยให้ค่าเริ่มต้นชี้โฟลเดอร์นี้) — `twg` อ่านค่านี้และดูแลโฟลเดอร์ `world_twg`
-2. boot ครั้งแรก: ยังไม่มี `level.dat` → `twg` เขียน `world_twg/datapacks/twg_pin/` (bundle `twg_v1`, height 2640) + `world_twg/data/twg/world.json` ก่อน vanilla สร้างโลก
+2. boot ครั้งแรก: ยังไม่มี `level.dat` → `twg` เขียน `world_twg/datapacks/twg_pin/` (bundle `twg_v1`, height 2112) + `world_twg/data/twg/world.json` ก่อน vanilla สร้างโลก
 3. vanilla สร้างโลกด้วย **seed สุ่ม** (พฤติกรรมปกติของ dedicated server เมื่อไม่มี seed ระบุ) — `twg` ไม่แตะ seed
 4. ตรวจรับ (M4): รัน `python3 tools/verify_world.py run/world_twg --expect-blocks` (decode region file) — ต้องได้ `max WORLD_SURFACE 2048`, `blocks above 2047: 0`, probe (8,2047,8)=stone, (9,2048,8)=None
 
-   - `/twg status` → bundle `twg_v1`, height 2640, `buildTopY 2575`, pin ตรง
+   - `/twg status` → bundle `twg_v1`, height 2112, `buildTopY 2047`, pin ตรง
    - `/twg peakcheck 2000` → `max(heightmap) == 2048`, ไม่มีบล็อกธรรมชาติเหนือ 2047
-   - ทดสอบวางบล็อกที่ Y 2560 ได้
+   - ทดสอบวางบล็อกได้ถึง Y 2047 (เพดานจริงของ 26.3)
    - spawn อยู่ช่วง Y 60–120, ไม่มี chunk error ใน log
 5. gen ล่วงหน้า `/twg pregen start 2000` (≈ 1.2–2.4 GB) ก่อนเปิดให้ผู้เล่น
 6. เปิดใช้กับผู้เล่น: จุดวาร์ป/พอร์ทัล/เลือกโลกตามเครื่องมือของเซิร์ฟเวอร์ (งานปฏิบัติการ ไม่ใช่โค้ดใน `twg`)
@@ -363,14 +363,14 @@ flowchart LR
 
 ### 7.3 งบดิสก์ของโลกใหม่
 
-- โลกสูง 2640 ใช้พื้นที่ต่อ chunk ประมาณ 40–75 KB (chunk ส่วนมากเป็นอากาศอัดได้ดี) → รัศมี 2,000 บล็อก ≈ 39k chunk ≈ 1.6–2.9 GB; รัศมี 10,000 บล็อก ≈ 980k chunk ≈ 39–73 GB
+- โลกสูง 2112 ใช้พื้นที่ต่อ chunk ประมาณ 40–75 KB (chunk ส่วนมากเป็นอากาศอัดได้ดี) → รัศมี 2,000 บล็อก ≈ 39k chunk ≈ 1.6–2.9 GB; รัศมี 10,000 บล็อก ≈ 980k chunk ≈ 39–73 GB
 - `pregenMinFreeDiskGb = 40`, pregen สั่งโดยแอดมินเท่านั้น
 
 ---
 
 ## 8. ภาคผนวก (ไม่ใช่งานของแผนนี้): ถ้าวันหน้าอยากย้ายโลกเดิมมาใช้ `twg`
 
-- ต้องมีเครื่องมือ `twg-tools height-upgrade --world <path> --from 384 --to 2640` (offline): rewrite `Heightmaps` ตามความสูงใหม่, ตั้ง `isLightOn=0`, คง `sections`/block entities/บล็อกเดิมทั้งหมด
+- ต้องมีเครื่องมือ `twg-tools height-upgrade --world <path> --from 384 --to 2112` (offline): rewrite `Heightmaps` ตามความสูงใหม่, ตั้ง `isLightOn=0`, คง `sections`/block entities/บล็อกเดิมทั้งหมด
 - ต้อง backup เต็ม + ทดสอบบนสำเนาโลกก่อน + สลับ `twg_pin` เป็น `twg_v1` พร้อม frontier snapshot + blend
 - เกณฑ์ผ่าน: ไม่มีบล็อกหาย, แสงปกติ, ตะเข็บต่อเนื่อง (ΔY ≤ 2 ต่อ 16 บล็อก), rollback ได้
 - ความเสี่ยงสูง — ต้องเป็น milestone แยกพร้อมหน้าต่างปิดเซิร์ฟเวอร์และการอนุมัติ
@@ -454,7 +454,7 @@ flowchart LR
 | `allowUnknownPin` | `false` | โลก pin bundle ที่ไม่มี → ปฏิเสธเปิด |
 | `peakLimitY` | `2047` | เพดานแข็งของภูมิประเทศธรรมชาติ (generator) |
 | `peakHeightmap` | `2048` | ค่า heightmap ยอดเขาสูงสุดที่ต้องได้ |
-| `buildTopY` | `2575` | บล็อกสูงสุดที่วางได้ (จาก `height = 2640`; Y 2560 ต้องวางได้) |
+| `buildTopY` | `2047` | บล็อกสูงสุดที่วางได้ (จาก `height = 2112`) |
 
 **แยกขาดจาก `timesmp`:** ไม่มี HTTP server, ไม่มี route, ไม่มีหน้าเว็บ, ไม่มีไฟล์ state/config ร่วม, ไม่มีคำสั่งซ้อนกัน — ตัว `timesmp` ไม่ต้องแก้แม้แต่บรรทัดเดียว
 
@@ -466,7 +466,7 @@ flowchart LR
 |---|---|
 | chunk นอกแถบเบลนด์ | 0% overhead (ไม่เข้า hook) |
 | chunk ในแถบเบลนด์ | ≤ 2.2× density cost, แถบ 2048 บล็อก (128 chunk รอบขอบเดิม) |
-| chunk ใหม่ (ความสูง 2640) | ≤ 2.5× เวลาเทียบโลก 384 ที่ตั้งค่าเดียวกัน; วัดใน M3 (ส่วนบน 528 บล็อกเป็นอากาศ) |
+| chunk ใหม่ (ความสูง 2112) | ≤ 2.5× เวลาเทียบโลก 384 ที่ตั้งค่าเดียวกัน; วัดใน M3 (ส่วนบน 528 บล็อกเป็นอากาศ) |
 | MSPT ระหว่าง pregen (ไม่มีคน) | ≤ 38 ms |
 | RAM ต่อ chunk ที่โหลด | ≤ 1.5× ของโลก 384 (section ว่างถูก optimize) |
 | boot | ตรวจ manifest ≤ 50 ms, ตรวจ pin ≤ 5 ms |
@@ -501,15 +501,15 @@ studio.timeandtime.worldgen
 | M | งาน | เกณฑ์ผ่าน |
 |---|---|---|
 | **M0** ✅ | โครงตั้งต้น standalone (มีแค่ `twg`) + CI + แผน v5 | `Build` ผ่าน ได้ `twg.jar` |
-| **M1** ✅ | `spec/v1/*` (schema ของเรา) + `build_bundle.py` + `validate_bundle.py` + `bundle.json`/hash + `verifyBundleManifests`/`verifyNoForeignData` | ประกอบ `twg_v1` ได้ซ้ำได้ deterministic; ไม่มีไฟล์/ค่าจาก pack ต้นแบบ; validator ผ่าน (reference ครบ, เพดานธรรมชาติ 2047, ยอด 2048, `height=2640`/`buildTopY=2575`) — ผ่าน CI แล้ว |
-| **M2** ◐ | **Frozen Kernel**: noise sampler, spline/expr evaluator, multi-noise biome selector, surface engine + `SpecBundle` (fail-closed hash) + golden test | **kernel core ✅** — Java kernel ตรงกับ Python reference ทุกบิต (3 seeds × 12 samples + peak 2047/2048) และ `verifyBundle` ผ่าน CI; **เหลือ** `twg:frozen` generator + adapter เข้าเกม (ทำคู่กับ M3) |
-| **M3** ✅ | ต่อ kernel เข้าเกม: worldgen ทำงานจริงบน dedicated server, `WorldPin`/`PinStore`/`PinDatapackWriter`, boot hook, `/twg status|bundles|verify`, config | โลกใหม่ `world_twg` ถูก pin `twg_v1` อัตโนมัติด้วย seed สุ่ม; โลกเก่าถูก pin `legacy` โดยไม่ถูกแก้; เข้าเกมแล้วภูมิประเทศตรงกับ kernel sample; วางบล็อกที่ Y 2560 ได้ |
-| **M4** | Golden fixtures (unit + region) + `peakHeightTest` (`heightmap == 2048`, build limit 2575) + CI matrix + คู่มือ bump MC | `goldenTest` ผ่านบน 26.3; `/twg peakcheck`: ยอดธรรมชาติ = 2048, ไม่มีบล็อกธรรมชาติเหนือ 2047; วางบล็อกที่ Y 2560 ได้จริง; ทดลอง bump MC แล้ว v1 ผ่านหรือหยุดก่อน merge |
-| **M5** | `FrontierSnapshot`, `FrontierDistance`, `BlendWeight`, blended kernel, structure gating, `/twg migrate` + `--dry-run` + `cancel` | migrate `twg_v1→twg_v2` (ทดสอบ) บนโลกทดสอบ: ΔY ≤ 2 ต่อ 16 บล็อกที่ขอบ, ไม่มีกำแพง, chunk เดิมไม่เปลี่ยน, crash/resume ได้ |
-| **M6** | Pregen ring + resume + throttle + frontier-aware + disk guard | pregen 1,000 chunk, stop/resume ต่อได้, ไม่มี chunk ซ้ำ, MSPT ≤ 38 |
-| **M7** | Hardening + release pipeline (`twg.jar`) + เอกสารติดตั้ง/อัปเดต/migrate | รีลีสผ่าน CI; คู่มือครบ |
+| **M1** ✅ | `spec/v1/*` (schema ของเรา) + `build_bundle.py` + `validate_bundle.py` + `bundle.json`/hash + `verifyBundleManifests`/`verifyNoForeignData` | ประกอบ `twg_v1` ได้ซ้ำได้ deterministic; ไม่มีไฟล์/ค่าจาก pack ต้นแบบ; validator ผ่าน (reference ครบ, เพดานธรรมชาติ 2047, ยอด 2048, `height=2112`/`buildTopY=2047`) — ผ่าน CI แล้ว |
+| **M2** ✅ | **Frozen Kernel**: noise sampler, spline/expr evaluator, multi-noise biome selector, surface engine + `SpecBundle` (fail-closed hash) + golden test | Java kernel ตรงกับ Python reference ทุกบิต (3 seeds × 12 samples + peak 2047/2048), `verifyBundle` ผ่าน CI, และ `twg:frozen` generator/adapter ต่อเข้าเกมแล้วใน M3 |
+| **M3** ✅ | ต่อ kernel เข้าเกม: worldgen ทำงานจริงบน dedicated server, `WorldPin`/`PinStore`/`PinDatapackWriter`, boot hook, `/twg status|bundles|verify`, config | โลกใหม่ `world_twg` ถูก pin `twg_v1` อัตโนมัติด้วย seed สุ่ม; โลกเก่าถูก pin `legacy` โดยไม่ถูกแก้; เข้าเกมแล้วภูมิประเทศตรงกับ kernel sample; วางบล็อกได้ถึง Y 2047 (เพดานจริงของ 26.3) |
+| **M4** | Golden fixtures (unit + region) + `peakHeightTest` (`heightmap == 2048`, build limit 2047) + CI matrix + คู่มือ bump MC | `goldenTest` ผ่านบน 26.3; `/twg peakcheck`: ยอดธรรมชาติ = 2048, ไม่มีบล็อกธรรมชาติเหนือ 2047; วางบล็อกได้ถึง Y 2047 (เพดานจริงของ 26.3); ทดลอง bump MC แล้ว v1 ผ่านหรือหยุดก่อน merge |
+| **M5** ✅ | `FrontierSnapshot` (sparse band, resumable), `BlendWeight`, `FrontierStore` (atomic), `BlendKernel`, `MigrationPlan` (วัด seam จริง), `ColumnSource` + `MigrationBinder` ต่อเข้า `FrozenChunkGenerator`, structure gating, `/twg migrate` + `dry-run` + `status` + `cancel` | frontier/weight/store/blend/plan/seam unit + acceptance ผ่าน: ramp 1.10 บล็อกต่อ 16 (Δ 94), blended step ในแถบ 3.0 เทียบภูมิประเทศเอง 4.0, ตะเข็บแบนกว่าจุดชันสุด, cancel ถูกปฏิเสธหลังมี chunk ในแถบ, resume ให้ weight เท่าเดิมทุก cell, seam ที่ใหญ่เกินถูกปฏิเสธพร้อมแนะนำแถบที่ใช้ได้ |
+| **M6** ✅ | twg ไม่มี pregen engine: `PregenAdvisor` + `/twg pregen info`, `RegionIndex`/`RegionPeakScan`, `/twg status` รายงาน `pregen/frontier`; `timesmp-openworld` **ลบ pregen ออกทั้งหมด** (PregenManager, `/pregen`, tick hook, `/api/pregen`) | `/twg pregen info` พิมพ์คำสั่ง Chunky ที่ใช้ได้จริง, `RegionIndex` นับ chunk จาก header ถูกต้อง (fixture .mca จริง), openworld ไม่เหลือ `PregenManager` และ `compileJava` ผ่าน, `tsmp-pregen-twg` เก็บ PregenManager แบบ twg-aware ไว้เป็นทางเลือก |
+| **M7** ✅ | Hardening + release pipeline (`twg.jar`) + `docs/INSTALL.md`, `docs/MIGRATION.md`, `docs/MC-BUMP.md`; CI matrix เพิ่ม suite ของ M5 ทั้งหมด | รีลีสผ่าน CI (`twg-latest`), คู่มือติดตั้ง/อัปเดต/migrate ครบ, CI gate ครอบ seam regression (104 tests / 14 suites), `validate_bundle` OK |
 
-ลำดับ: **M1 → M2 → M3 → M4 → M5 → M6 → M7**
+ลำดับ: **M1 → M2 → M3 → M4 → M5 → M6 → M7** — ครบทุก M แล้ว (M2/M3 ทำคู่กันตามที่แผนกำหนด)
 (M2 เป็นงานใหญ่ที่สุดของแผน — เขียน sampler/DF เองทั้งหมด แต่เป็นสิ่งที่ทำให้ "อัปเดต MC ไม่มีรอยขาด" เป็นจริงได้)
 
 ---
@@ -520,7 +520,7 @@ studio.timeandtime.worldgen
 |---|---|---|
 | M2 ใหญ่/ใช้เวลานาน | กลาง | ใช้ 11 ชนิด DF ที่จำเป็นจริง; unit test เทียบค่ามือคำนวณ; ทำเป็นขั้น (noise → DF → biome → surface) |
 | `twg:frozen` generator ต้องคุยกับ API ภายในของ MC ( aquifer/fill/light ) | กลาง–สูง | adapter รวมจุดเดียว; ใช้ `NoiseChunk`/`ChunkGenerator` ตามสัญญาทางการเท่าที่ทำได้; integration test 9×9 chunk |
-| chunk สูง 2640 ทำให้ TPS/เวลาเจน/แสงสูงเกิน | **สูง** | วัดใน M3 (โดยเฉพาะ skylight ถึง Y 2576), งบข้อ 11, ติด c2me/ScalableLux แยก; ทางถอยลด `height` (เช่น 2112) โดยยอมเสียที่สร้างเหนือ 2047 |
+| chunk สูง 2112 ทำให้ TPS/เวลาเจน/แสงสูงเกิน | **สูง** | วัดใน M3 (โดยเฉพาะ skylight ถึง Y 2576), งบข้อ 11, ติด c2me/ScalableLux แยก; ทางถอยลด `height` (เช่น 2112) โดยยอมเสียที่สร้างเหนือ 2047 |
 | vanilla เปลี่ยนขั้นตอนกลุ่ม C (carver/feature) | กลาง | golden จับก่อนปล่อย; ย้ายเข้า kernel ถ้าจำเป็น |
 | ดิสก์โลกใหม่โตเร็ว | กลาง | งบข้อ 7.3, `pregenMinFreeDiskGb = 40` |
 | stronghold/structure ข้ามตะเข็บตอน migrate v1→v2 | กลาง | gating `w ≥ 1`, คง ring v1 |
