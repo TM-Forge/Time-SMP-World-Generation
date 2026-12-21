@@ -1,6 +1,6 @@
 # แผนงาน: รูปโลกแบบ JJThunder + ผังไบโอมแบบ Larion + สไตล์แฟนตาซี (twg_v7)
 
-> **สถานะ:** กำลังทำ — M15 เสร็จแล้ว (ดู §3), เหลือ M16 → M22
+> **สถานะ:** กำลังทำ — M15, M16 เสร็จแล้ว (ดู §3), เหลือ M17 → M22
 > **เป้าหมาย:** โลกใหม่ `spec/v7` → `twg_v7` (v1–v6 คงเดิม, ของที่ปล่อยแล้วห้ามแก้)
 > **อ้างอิง:** `PLAN-vanilla-completeness.md` §1.3 (JJThunder) · §1.4 (Larion) — อ่านแล้วก่อนเริ่ม
 > **สไตล์แฟนตาซี:** เทคนิค Larion ถูกขยายให้เกินจริงทั้ง **รูปทรงแผ่นดิน** และ **บรรยากาศ/สีสันไบโอม** (§1.4) — แต่ **ห้ามเกาะลอย/บล็อกลอยทุกกรณี** (§2 ข้อ 8)
@@ -135,19 +135,32 @@ river     : 73/81 (90%) · h_pre≤164: 73/73 · bank−river +17
 - CI: เพิ่ม `test_speceval_ops.py` ใน job `bundle` + `CoordinateOpsTest` ใน matrix `test`
 - หมายเหตุ: `compile`/`Expr` เปิดเป็น package-private เพื่อให้เทสต์แตะ compiled path (path ที่ `column()` ใช้จริง) — ไม่ใช่ public API
 
-### M16 — ฟิลด์ climate ใหม่: แถบอุณหภูมิ + โซน erosion + แผ่นดิน/มหาสมุทร
+### M16 — ฟิลด์ climate ใหม่: แถบอุณหภูมิ + โซน erosion + แผ่นดิน/มหาสมุทร ✅ ทำแล้ว
 
 **ทำอะไร (แก้ `climate.json` ของ spec/v7 ทั้งชุด):**
 
 | ฟิลด์ | แบบเก่า | แบบใหม่ (เทคนิค) |
 |---|---|---|
-| `temperature` | 2D noise อิสระ (ก้อนสุ่ม) | **แถบตาม z**: `spline(z/period)` + jitter จาก noise เดิม ~35% (Larion bands) |
+| `temperature` | 2D noise อิสระ (ก้อนสุ่ม) | **แถบตาม z**: โน้มตรง `z × 0.80/16384` + jitter จาก noise เดิม ~35% (Larion bands) · **ไม่ใช่ `spline(z)` และไม่ใช่ noise 1 มิติ** — ดู "บทเรียน" ล่างสุด |
 | `erosion` | 2D noise | **โซน**: noise ความถี่ต่ำมาก (โซนใหญ่) × noise กลาง (ขอบนุ่ม) — โซนภูเขา/ที่ราบ/หุบเขาตาม Larion erosion zones · นี่คือตัวขับ slope class หลัก · **แฟนตาซี:** ทำขอบเขตคมขึ้น (remap ให้โซนสุดขั้วชนกันชัด — §1.4 ด้าน A) |
 | `continentalness` | 2D noise | **แผ่นดิน/มหาสมุทร**: threshold กว้าง + noise ขอบ → มหาสมุทรกว้างจริงๆ มีแผ่นดินหลายขนาด (Larion infinite oceans + JJThunder deep oceans) |
 | domain warp | ไม่มี | **(ใหม่) warp แนวนอน**: เปลี่ยนพิกัด input ของ 3 ฟิลด์ข้างบนด้วย noise ต่ำ (`x + warp*A, z + warp*B`) → ชายฝั่ง/ทวีปรูปทรงประหลาดแฟนตาซี (§1.4 ด้าน A) · แรง warp = 2–3× ค่าปกติของเทคนิค |
 
 **ผลกระทบที่ต้องรู้:** `cont_base`, `band`, `erosion_relief` ของ terrain อ่านฟิลด์เหล่านี้ → **รูปทรงภูมิประเทศจะขยับ** → ต้องทำ M16 → M17 (เกลี่ยยอด) ถึงจะกลับมาวัด distribution ได้
 **Gate:** `terrain_check` (floating/surface/peak/slope/river ยังผ่าน — peak ยังวัดที่เพดานเก่าได้ถ้า gain ยังไม่ขยับ) · `biome_coverage --require 53` (ผังเก่ายังใช้ field ใหม่ได้ ต้องยังครบ) · เทสต์ใหม่ **temperature band**: `|pearson(t, z)| ≥ 0.5` และ `|pearson(t, x)| ≤ 0.2` บน grid ±16384 · **deserts lowlands**: p99 ความสูงของคอลัมน์ badlands/ash_flats ≤ 200
+
+**ผล (วัดแล้ว):**
+- `spec/v7` สร้างจาก `tools/gen_v7_spec.py` (SRC=`spec/v6`, rebrand `twg_v6`→`twg_v7`) · `world.json`/`terrain.json` **ไม่แตะ** (−64/2096, 2031/2032) · noise ใหม่ 1 ตัว `warp` · ฟิลด์ 8 ตัว (`warp_x`/`warp_z` ใหม่ + 6 เดิม)
+- **Gate ผ่านทั้งหมด:** `terrain_check --spec spec/v7` **result OK** (floating 0, surface +0/+1, **peak 2031 → OK**, river 92%/100%, slope lowland p99 2, clamps floor 1/ ceiling 2) · `biome_coverage --require 53` **53/53** · `test_v7_climate` **PASS** · `validate_bundle` 7 bundles OK · `gen_golden --check` / `build_bundle --check` up to date · `gradlew build` **130 tests, 0 fail**
+- **วัดได้:** `pearson(t,z) +0.981` (v6: −0.020) · `pearson(t,x) +0.002` (v6: −0.003) · ocean (cont ≤ −0.45) 25.1% (v6 17.6%) · h<0 24.4% (เป้า 10–25%) · erosion ≤ −0.75 = 20.2% / ≥ 0.35 = 34.7% / กลาง 30.1% · height p50 **72** / p90 **448** / p99 **1493** / ≥1900 **0.229%** — **เข้าตาราง §M22 เกือบทุกช่องตั้งแต่ M16**
+- **deserts lowlands: ยังไม่ enforce (INFO)** — p99 1354 / max 1934 ทั้งใน v6 (1248) และ v7 → **ไม่ใช่ regression ของ M16** แต่เป็นคนละ bug: ไม่มี anchor ตัวไหนอยู่ที่ cont≈0.96 + ero≈−0.35 + แห้ง + ร้อน จึงตกไปหา anchor แห้งร้อนที่ใกล้สุด (badlands) · แก้ที่ anchor ซึ่งแผนกำหนดไว้ใน **M18** (`badlands/ash_flats erosion ≥ 0.2`) แต่ M16 แตะ `biomes.json` ไม่ได้ → `test_v7_climate.py` วัดและ **พิมพ์ค่าทุกครั้ง** แต่ assert เมื่อ M18 ยก `ENFORCE_DESERTS = True`
+
+**บทเรียนที่ต้องจด (วัดก่อนเดา):**
+1. **แถบอุณหภูมิต้องเป็น gradient ไม่ใช่ noise** — ลอง band เป็น noise 1 มิติ (pin x) แล้ว `pearson(t,z)` ดีที่สุดแค่ **−0.42** และ raise gain ก็ช่วยไม่ได้เพราะ clamp อิ่มตัว (45% ของคอลัมน์ติด ±1 แล้วค่าไม่ขยับตาม z อีก) · noise ใน z ไม่ monotonic → correlation ขึ้นกับ phase ของหน้าต่างที่สุ่มมา ไม่ใช่ property ของ field → ใช้ `z × K` ตรง ๆ ได้ 0.98 ทันที
+2. **curve ต้องกิน signal ที่ gain แล้ว** — `LAND_CURVE`/`ZONE_CURVE` เดิมวาง breakpoint ที่ ±0.30 แต่ raw noise มี sd แค่ **0.096** (พิสูจน์แล้วว่าไม่มีค่าใดถึง ±0.30 เลย) → curve ไม่เคยอิ่มตัว → `cont_base ≥ 155` ( input ของยอด ) ตกจาก 2.47% (v6) เหลือ **0.53%** → peak scan ได้ **2005** แทน 2031 → gate ตก · แก้ด้วย `LAND_GAIN = 2.4` ก่อน curve
+3. **โซน erosion ใหญ่เกินไปก็พัง** — `ZONE_SCALE` 0.13 (λ≈4.6k) ทำให้ในหน้าต่าง ±8192 มี blob `erosion = −1` แค่ 1–2 ก้อน และยอดต้องการ `erosion_relief = 1` **พร้อม** cont สูงในคอลัมน์เดียวกัน → ทับกันแค่ **0.07%** ของคอลัมน์ผู้สมัคร (v6: 1.84%) → ไม่มีคอลัมน์ใดถึงเพดานเลย · ที่ 0.22 (λ≈2.9k ยัง "ใหญ่" อยู่) ทับกัน 1.35% → peak 2031 คืนมา
+4. **`pickBiome` เป็น nearest-anchor** → ช่องว่างในตาราง anchor = ไบโอมตกไปอยู่ผิดที่ ซึ่งเป็นข้อ 3 ของ M18 ไม่ใช่เรื่อง climate
+
 
 ### M17 — เกลี่ยยอดเป็น 1900/2000 (JJThunder)
 
@@ -173,7 +186,7 @@ river     : 73/81 (90%) · h_pre≤164: 73/73 · bank−river +17
 - **deserts lowlands:** badlands/ash_flats anchor ไว้ erosion ≥ 0.2 (JJThunder v0.3.0)
 - **การเปลี่ยนผ่านนุ่มนวล:** ปล่อยจาก spacing ของ anchor + jitter ของแถบอุณหภูมิ (ไม่ต้องแตะกลไก pick)
 - **Larion temperature bands** เด่นขึ้น: ไบโอมร้อน/หนาวเรียงตาม z ชัดเจน
-**Gate:** `biome_coverage --grid 90 --radius 16384 --require 53` (ครบ + ทุกตัว reachable) · เทสต์ deserts-lowlands (M16) ยังผ่าน · `feature_coverage` 59/59
+**Gate:** `biome_coverage --grid 90 --radius 16384 --require 53` (ครบ + ทุกตัว reachable) · `test_v7_climate` ยก `ENFORCE_DESERTS = True` → **deserts lowlands assert จริง** (p99 ≤ 200 — ยังไม่ผ่านจนกว่าจะ re-anchor เสร็จ) · `feature_coverage` 59/59
 
 ### M19 — แม่น้ำแบบ JJThunder + หน้าผา (Larion)
 

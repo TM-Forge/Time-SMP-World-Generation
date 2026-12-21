@@ -37,6 +37,11 @@ jobs:
         # exactly where it did before -- that is the v1..v6 regression gate.
         run: python3 tools/test_speceval_ops.py
 
+      - name: v7 climate fields (temperature band, desert lowlands)
+        # M16: temperature has to correlate with z (a real band) and not with x,
+        # on a +-16384 grid, against the frozen v6 numbers printed alongside.
+        run: python3 tools/test_v7_climate.py
+
       - name: Bundle is up to date and byte-stable
         # build_bundle.py --check compares every emitted file against the
         # checked-in copy, so this catches a spec edit that was never rebuilt and

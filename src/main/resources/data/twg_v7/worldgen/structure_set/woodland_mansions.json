@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "salt": 10387319,
+    "separation": 20,
+    "spacing": 80,
+    "type": "minecraft:random_spread"
+  },
+  "structures": [
+    {
+      "structure": "twg_v7:woodland_mansion",
+      "weight": 1
+    }
+  ]
+}
