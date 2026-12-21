@@ -109,14 +109,4 @@ class BlendWeightTest {
         // A non-positive band cannot describe a frontier.
         assertNull(FrontierSnapshot.build(new int[][] {{0, 0}}, 0));
     }
-
-    @Test
-    void fromDistanceTableRejectsMismatchedGeometry() {
-        assertThrows(IllegalArgumentException.class,
-            () -> FrontierSnapshot.fromDistanceTable(BAND, 0, 0, 2, 2, new short[3]));
-        assertThrows(IllegalArgumentException.class,
-            () -> FrontierSnapshot.fromDistanceTable(0, 0, 0, 1, 1, new short[1]));
-        FrontierSnapshot ok = FrontierSnapshot.fromDistanceTable(BAND, 0, 0, 2, 2, new short[4]);
-        assertEquals(4L, ok.gridChunks());
-    }
 }

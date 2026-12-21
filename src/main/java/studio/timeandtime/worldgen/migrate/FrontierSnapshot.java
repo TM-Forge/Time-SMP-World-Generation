@@ -9,44 +9,56 @@ import java.util.Map;
 
 /**
  * The set of chunks that already existed when a migration started, plus the
- * distance query the blend band needs.
+ * band-limited distance the blend needs.
  *
- * <p>Two things matter for correctness:
+ * <p>Three things matter for correctness:
  *
  * <ul>
  *   <li><b>It is a snapshot, not a live scan.</b> Chunks generated after the
  *       migration must not move the frontier, or the blend band would chase the
- *       player forever. The bitmap is taken once, written to disk, and the
- *       weight of every future chunk is a pure function of it.
- *   <li><b>The distance is capped at the band width.</b> A multi-source BFS that
- *       explored the whole world would be far too expensive, and every chunk
- *       past the band has weight 1.0 anyway. So the frontier is a band-limited
- *       distance map, and {@link #weight} needs no further search.
+ *       player forever. The map is taken once, persisted, and the weight of
+ *       every future chunk is a pure function of it.
+ *   <li><b>Only the band is stored.</b> A bounding-box grid would be enormous on
+ *       a world whose explored chunks span thousands of chunks, and most of that
+ *       box is pure new terrain anyway. Distances are kept per band cell, so
+ *       memory grows with the band (the perimeter), not with the bounding box.
+ *   <li><b>Distance is to the nearest existing chunk, in blocks.</b> 4-connected
+ *       BFS, capped at the band width: every chunk past the band has weight 1.0,
+ *       so there is no reason to search further.
  * </ul>
  *
  * <p>Pure Java, no Minecraft types: the same code builds the snapshot offline
- * (from a region scan) and at boot (from the saved bitmap), which is what makes
- * a crash-and-resume land on identical weights.
+ * and at boot, which is what makes a crash-and-resume land on identical weights.
  */
 public final class FrontierSnapshot {
-    /** Encoded "not in the band" value: any chunk this far out is pure new terrain. */
-    public static final short OUTSIDE = -1;
+    /** Steps per chunk. Kept local so this class has no Minecraft dependency. */
+    private static final int CHUNK_BLOCKS = 16;
+    private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    /**
+     * Hard ceiling on band cells, so a hostile or mistaken band width fails
+     * loudly instead of exhausting memory. The default 2048-block band is only
+     * ~33k cells, so this leaves ample room (it allows roughly a 7000-block
+     * band) while refusing a 20k-block band that would ask for ~3.1M.
+     */
+    private static final long MAX_BAND_CELLS = 1_000_000L;
 
     private final int bandBlocks;
-    private final int originChunkX;
-    private final int originChunkZ;
-    private final short[] distance;
-    private final int width;
-    private final int height;
+    /** chunk key -> distance in whole chunks from the nearest existing chunk. */
+    private final Map<Long, Short> distances;
+    private final int minChunkX;
+    private final int maxChunkX;
+    private final int minChunkZ;
+    private final int maxChunkZ;
 
-    private FrontierSnapshot(int bandBlocks, int originChunkX, int originChunkZ,
-                             short[] distance, int width, int height) {
+    private FrontierSnapshot(int bandBlocks, Map<Long, Short> distances,
+                             int minChunkX, int maxChunkX, int minChunkZ, int maxChunkZ) {
         this.bandBlocks = bandBlocks;
-        this.originChunkX = originChunkX;
-        this.originChunkZ = originChunkZ;
-        this.distance = distance;
-        this.width = width;
-        this.height = height;
+        this.distances = distances;
+        this.minChunkX = minChunkX;
+        this.maxChunkX = maxChunkX;
+        this.minChunkZ = minChunkZ;
+        this.maxChunkZ = maxChunkZ;
     }
 
     /** Band width in blocks. */
@@ -54,100 +66,70 @@ public final class FrontierSnapshot {
         return bandBlocks;
     }
 
-    /** Blocks per chunk, kept local so this class has no Minecraft dependency. */
-    private static final int CHUNK_BLOCKS = 16;
-
     /**
      * Builds a band-limited distance map around the given existing chunks.
      *
-     * @param existingChunks   chunk coordinates that already had data, as {@code {x, z}}
-     * @param bandBlocks       blend band width
+     * @param existingChunks chunk coordinates that already had data, as {@code {x, z}}
+     * @param bandBlocks     blend band width
      * @return the snapshot, or {@code null} when there is nothing to blend against
      */
     public static FrontierSnapshot build(int[][] existingChunks, int bandBlocks) {
         if (existingChunks == null || existingChunks.length == 0 || bandBlocks <= 0) {
             return null;
         }
-        // The band, in chunks, that any blended chunk can occupy.
         int bandChunks = (bandBlocks + CHUNK_BLOCKS - 1) / CHUNK_BLOCKS;
+
+        Map<Long, Short> distances = new HashMap<>();
+        Deque<long[]> queue = new ArrayDeque<>();
+        for (int[] chunk : existingChunks) {
+            long key = key(chunk[0], chunk[1]);
+            if (distances.putIfAbsent(key, (short) 0) == null) {
+                queue.add(new long[] {chunk[0], chunk[1], 0});
+            }
+        }
 
         int minX = Integer.MAX_VALUE;
         int maxX = Integer.MIN_VALUE;
         int minZ = Integer.MAX_VALUE;
         int maxZ = Integer.MIN_VALUE;
-        for (int[] chunk : existingChunks) {
-            minX = Math.min(minX, chunk[0]);
-            maxX = Math.max(maxX, chunk[0]);
-            minZ = Math.min(minZ, chunk[1]);
-            maxZ = Math.max(maxZ, chunk[1]);
-        }
-
-        // The grid only has to cover existing chunks plus one band in each
-        // direction. Anything outside is OUTSIDE by construction.
-        minX -= bandChunks;
-        maxX += bandChunks;
-        minZ -= bandChunks;
-        maxZ += bandChunks;
-
-        int width = maxX - minX + 1;
-        int height = maxZ - minZ + 1;
-        long cells = (long) width * (long) height;
-        // Guard against a pathological chunk set blowing memory: one short per
-        // cell, so 64 Mi cells is already 128 MiB. Refuse rather than OOM.
-        if (cells <= 0 || cells > 64L * 1024L * 1024L) {
-            throw new IllegalArgumentException(
-                "frontier too large: " + width + "x" + height + " chunks; migrate in smaller steps");
-        }
-
-        short[] distance = new short[width * height];
-        java.util.Arrays.fill(distance, OUTSIDE);
-
-        // Multi-source BFS from every existing chunk cell.
-        Deque<int[]> queue = new ArrayDeque<>();
-        Map<Long, Boolean> seeds = new HashMap<>();
-        for (int[] chunk : existingChunks) {
-            long key = key(chunk[0], chunk[1]);
-            if (seeds.put(key, Boolean.TRUE) != null) {
-                continue;
-            }
-            int localX = chunk[0] - minX;
-            int localZ = chunk[1] - minZ;
-            if (localX < 0 || localZ < 0 || localX >= width || localZ >= height) {
-                continue;
-            }
-            int index = localZ * width + localX;
-            distance[index] = 0;
-            queue.add(new int[] {localX, localZ, 0});
-        }
 
         while (!queue.isEmpty()) {
-            int[] cell = queue.poll();
-            int step = cell[2] + 1;
-            if (step > bandChunks) {
+            long[] cell = queue.poll();
+            int x = (int) cell[0];
+            int z = (int) cell[1];
+            int step = (int) cell[2];
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minZ = Math.min(minZ, z);
+            maxZ = Math.max(maxZ, z);
+            if (step >= bandChunks) {
                 continue;
             }
+            int next = step + 1;
             for (int[] dir : DIRS) {
-                int nx = cell[0] + dir[0];
-                int nz = cell[1] + dir[1];
-                if (nx < 0 || nz < 0 || nx >= width || nz >= height) {
+                int nx = x + dir[0];
+                int nz = z + dir[1];
+                Long nkey = key(nx, nz);
+                Short previous = distances.get(nkey);
+                if (previous != null && previous <= next) {
                     continue;
                 }
-                int index = nz * width + nx;
-                if (distance[index] != OUTSIDE && distance[index] <= step) {
-                    continue;
+                distances.put(nkey, (short) next);
+                if (distances.size() > MAX_BAND_CELLS) {
+                    throw new IllegalArgumentException(
+                        "frontier band has more than " + MAX_BAND_CELLS
+                            + " chunks; use a narrower blend band or migrate in smaller steps");
                 }
-                distance[index] = (short) step;
-                queue.add(new int[] {nx, nz, step});
+                queue.add(new long[] {nx, nz, next});
             }
         }
 
-        return new FrontierSnapshot(bandBlocks, minX, minZ, distance, width, height);
+        return new FrontierSnapshot(bandBlocks, distances, minX, maxX, minZ, maxZ);
     }
 
-    private static final int[][] DIRS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
-
-    private static long key(int x, int z) {
-        return ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+    /** Stable 2D chunk key. */
+    static long key(int chunkX, int chunkZ) {
+        return ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
     }
 
     /**
@@ -157,13 +139,8 @@ public final class FrontierSnapshot {
      * band edge. Chunks with no existing terrain anywhere nearby are weight 1.0.
      */
     public double weight(int chunkX, int chunkZ) {
-        int localX = chunkX - originChunkX;
-        int localZ = chunkZ - originChunkZ;
-        if (localX < 0 || localZ < 0 || localX >= width || localZ >= height) {
-            return 1.0;
-        }
-        short steps = distance[localZ * width + localX];
-        if (steps == OUTSIDE) {
+        Short steps = distances.get(key(chunkX, chunkZ));
+        if (steps == null) {
             return 1.0;
         }
         return BlendWeight.weight((double) steps * CHUNK_BLOCKS, bandBlocks);
@@ -174,73 +151,91 @@ public final class FrontierSnapshot {
         return weight(chunkX, chunkZ) < 1.0;
     }
 
-    /** Bounds of the snapshot grid, in chunks (inclusive). */
+    /** Bounds of the band actually materialised, in chunks (inclusive). */
     public int minChunkX() {
-        return originChunkX;
-    }
-
-    public int minChunkZ() {
-        return originChunkZ;
+        return minChunkX;
     }
 
     public int maxChunkX() {
-        return originChunkX + width - 1;
+        return maxChunkX;
+    }
+
+    public int minChunkZ() {
+        return minChunkZ;
     }
 
     public int maxChunkZ() {
-        return originChunkZ + height - 1;
+        return maxChunkZ;
     }
 
     /** Number of chunks in the band that need two generators. */
     public int blendChunkCount() {
-        int count = 0;
-        for (short value : distance) {
-            if (value != OUTSIDE) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    /** Raw distance table, for persistence. Row-major, {@code OUTSIDE} for gaps. */
-    public short[] distanceTable() {
-        return distance.clone();
+        return distances.size();
     }
 
     /**
-     * Rebuilds a snapshot from a persisted distance table. Used on boot and on
-     * resume; because the table is the only state, a restart cannot change a
-     * single weight.
+     * Chunks inside the band excluding the existing chunks themselves.
+     *
+     * <p>These are the only chunks that will ever evaluate two generators, so
+     * this is the number the dry-run quotes as the extra cost.
      */
-    public static FrontierSnapshot fromDistanceTable(int bandBlocks, int minChunkX, int minChunkZ,
-                                                     int width, int height, short[] table) {
-        if (bandBlocks <= 0) {
-            throw new IllegalArgumentException("bandBlocks must be positive");
-        }
-        if (table == null || table.length != (long) width * (long) height) {
-            throw new IllegalArgumentException(
-                "distance table length " + (table == null ? "null" : table.length)
-                    + " does not match " + width + "x" + height);
-        }
-        FrontierSnapshot snapshot = new FrontierSnapshot(
-            bandBlocks, minChunkX, minChunkZ, table.clone(), width, height);
-        return snapshot;
-    }
-
-    /** Total grid size in chunks, for the operator-facing dry-run output. */
-    public long gridChunks() {
-        return (long) width * (long) height;
-    }
-
-    /** Chunks in the snapshot that only exist as band cells (weight > 0, < 1). */
     public long interiorBandChunks() {
         long count = 0;
-        for (short value : distance) {
-            if (value != OUTSIDE && value > 0) {
+        for (Short steps : distances.values()) {
+            if (steps > 0) {
                 count++;
             }
         }
         return count;
+    }
+
+    /** One band cell: chunk coordinates plus distance in chunks. */
+    public record Cell(int chunkX, int chunkZ, int steps) {
+    }
+
+    /** Every materialised cell, sorted for deterministic persistence. */
+    public List<Cell> cells() {
+        List<Cell> out = new ArrayList<>(distances.size());
+        for (Map.Entry<Long, Short> entry : distances.entrySet()) {
+            long key = entry.getKey();
+            out.add(new Cell((int) (key >> 32), (int) key, entry.getValue()));
+        }
+        out.sort((a, b) -> a.chunkX() != b.chunkX()
+            ? Integer.compare(a.chunkX(), b.chunkX())
+            : Integer.compare(a.chunkZ(), b.chunkZ()));
+        return out;
+    }
+
+    /**
+     * Rebuilds a snapshot from persisted cells. This is the whole resume path:
+     * because the cells are the only state, a restart cannot change a weight.
+     */
+    public static FrontierSnapshot fromCells(int bandBlocks, List<Cell> cells) {
+        if (bandBlocks <= 0) {
+            throw new IllegalArgumentException("bandBlocks must be positive");
+        }
+        if (cells == null || cells.isEmpty()) {
+            throw new IllegalArgumentException("a frontier needs at least one cell");
+        }
+        int bandChunks = (bandBlocks + CHUNK_BLOCKS - 1) / CHUNK_BLOCKS;
+        Map<Long, Short> map = new HashMap<>(cells.size() * 2);
+        int minX = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxZ = Integer.MIN_VALUE;
+        for (Cell cell : cells) {
+            if (cell.steps() < 0 || cell.steps() > bandChunks) {
+                throw new IllegalArgumentException(
+                    "frontier cell " + cell.chunkX() + "," + cell.chunkZ()
+                        + " has step " + cell.steps() + " outside the band");
+            }
+            map.put(key(cell.chunkX(), cell.chunkZ()), (short) cell.steps());
+            minX = Math.min(minX, cell.chunkX());
+            maxX = Math.max(maxX, cell.chunkX());
+            minZ = Math.min(minZ, cell.chunkZ());
+            maxZ = Math.max(maxZ, cell.chunkZ());
+        }
+        return new FrontierSnapshot(bandBlocks, map, minX, maxX, minZ, maxZ);
     }
 
     /** Convenience for tests and logs: weights along a straight X line. */
@@ -254,7 +249,7 @@ public final class FrontierSnapshot {
 
     @Override
     public String toString() {
-        return "FrontierSnapshot[band=" + bandBlocks + " blocks, grid=" + width + "x" + height
-            + " chunks, origin=" + originChunkX + "," + originChunkZ + "]";
+        return "FrontierSnapshot[band=" + bandBlocks + " blocks, cells=" + distances.size()
+            + ", x=" + minChunkX + ".." + maxChunkX + ", z=" + minChunkZ + ".." + maxChunkZ + "]";
     }
 }
