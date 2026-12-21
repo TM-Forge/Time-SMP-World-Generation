@@ -120,11 +120,19 @@ def unpack_long_array(longs, bits: int, count: int) -> list[int]:
     return out
 
 
+def palette_id(entry):
+    """26.3 palette entries are {"Name": ..., "Properties": {...}} dicts; older
+    data used plain strings. Normalise both to a block id string."""
+    if isinstance(entry, dict):
+        return entry.get("Name") or entry.get("name") or "minecraft:air"
+    return entry
+
+
 def section_palette(section: dict):
     block_states = section.get("block_states")
     if not block_states:
         return None
-    palette = block_states.get("palette") or []
+    palette = [palette_id(entry) for entry in (block_states.get("palette") or [])]
     data = block_states.get("data")
     if data is None:
         return ("single", palette[0] if palette else "minecraft:air")

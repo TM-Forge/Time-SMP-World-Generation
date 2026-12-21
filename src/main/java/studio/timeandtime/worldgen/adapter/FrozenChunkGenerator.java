@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -201,6 +202,12 @@ public final class FrozenChunkGenerator extends ChunkGenerator {
                 section.release();
             }
         }
+        // Feature placement reads the FINAL heightmaps (OCEAN_FLOOR, WORLD_SURFACE,
+        // MOTION_BLOCKING[_NO_LEAVES]). ProtoChunk.setBlockState only updates the
+        // heightmaps listed in the chunk's persisted status, so a custom generator
+        // has to prime them after the terrain pass or every heightmap-driven
+        // placement (trees especially) anchors at min Y and silently places nothing.
+        Heightmap.primeHeightmaps(chunk, EnumSet.allOf(Heightmap.Types.class));
     }
 
     /**
