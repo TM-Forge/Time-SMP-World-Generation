@@ -91,6 +91,48 @@ public final class RegionIndex {
     }
 
     /**
+     * Every chunk that has data on disk, as {@code {x, z}} pairs.
+     *
+     * <p>This is what a migration starts from: the frontier snapshot is built
+     * from exactly the chunks that existed before the bundle was swapped, so it
+     * must be taken before the new generator runs.
+     *
+     * <p>Only the 1024-entry header is read, so this stays fast on a large world
+     * even though it returns every chunk individually.
+     */
+    public static int[][] chunkCoordinates(Path dimensionDir) {
+        Path regionDir = dimensionDir.resolve("region");
+        if (!Files.isDirectory(regionDir)) {
+            return new int[0][];
+        }
+        List<int[]> out = new ArrayList<>();
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(regionDir, "*.mca")) {
+            for (Path path : stream) {
+                int[] regionCoords = chunkCoordsFromName(path.getFileName().toString());
+                if (regionCoords == null) {
+                    continue;
+                }
+                int[] header = readHeader(path);
+                if (header == null) {
+                    continue;
+                }
+                for (int index = 0; index < header.length; index++) {
+                    if (header[index] == 0) {
+                        continue;
+                    }
+                    out.add(new int[] {
+                        regionCoords[0] * 32 + (index % 32),
+                        regionCoords[1] * 32 + (index / 32),
+                    });
+                }
+            }
+        } catch (IOException e) {
+            return new int[0][];
+        }
+        return out.toArray(new int[0][]);
+    }
+
+    /**
      * Reads the 4096-byte header, returning the location word of each of the
      * 1024 chunk slots (0 means the slot is empty).
      */

@@ -46,6 +46,35 @@ class RegionFixtureTest {
     }
 
     @Test
+    void chunkCoordinatesReturnsEveryPresentChunkAsAbsoluteCoords(@TempDir Path tmp) throws IOException {
+        // This is what a migration snapshots, so the mapping from a local header
+        // slot to an absolute chunk coordinate has to be exact: region (3,4),
+        // slot (2,9) must come back as chunk (98,137), not (2,9).
+        Path regionDir = tmp.resolve("region");
+        Files.createDirectories(regionDir);
+        writeRegion(regionDir.resolve("r.0.0.mca"), new int[][] {{0, 0}, {31, 31}});
+        writeRegion(regionDir.resolve("r.-1.2.mca"), new int[][] {{0, 0}, {5, 7}});
+
+        int[][] chunks = RegionIndex.chunkCoordinates(tmp);
+        assertEquals(4, chunks.length);
+        // Sorted for comparison; the API contract is the set, not the order.
+        java.util.Set<String> got = new java.util.TreeSet<>();
+        for (int[] chunk : chunks) {
+            got.add(chunk[0] + "," + chunk[1]);
+        }
+        assertEquals(java.util.Set.of("-32,64", "-27,71", "0,0", "31,31"), got);
+
+        // And the count must agree with the summary the operator sees.
+        assertEquals(chunks.length, RegionIndex.scan(tmp).chunks());
+    }
+
+    @Test
+    void chunkCoordinatesOnAMissingFolderIsEmptyNotAnError(@TempDir Path tmp) {
+        assertEquals(0, RegionIndex.chunkCoordinates(tmp).length);
+        assertEquals(0, RegionIndex.chunkCoordinates(tmp.resolve("nope")).length);
+    }
+
+    @Test
     void peakScanReadsTheRealHeightmapOutOfAZlibChunk(@TempDir Path tmp) throws IOException {
         Path regionDir = tmp.resolve("region");
         Files.createDirectories(regionDir);
