@@ -1,0 +1,346 @@
+#!/usr/bin/env python3
+"""Generate spec/v7: Larion climate bands, erosion zones, domain warp (M16).
+
+Why a new bundle again
+----------------------
+A world is pinned to a bundle *and its manifest hash* (fail-closed), so no byte
+of spec/v6 may change under the live world. v7 is the JJThunder/Larion/fantasy
+pass described in PLAN-jjthunder-style.md; this generator only does **M16, the
+climate fields**. The terrain stack, the biome anchors, the surface rules and
+the feature/structure tables are carried over from v6 untouched and are rebuilt
+by the later milestones (M17 peak, M18 anchors, M19 rivers, M21 biomes).
+
+What M16 changes (and only this)
+--------------------------------
+v6's three layout fields were six independent 2D noises, each `noise * k`
+clamped: every parameter wandered the same way, so the map had no large-scale
+structure -- no climate bands, no erosion provinces, no wide oceans. v7 gives
+each field the shape the plan asks for:
+
+* **temperature = a band along z** (Larion). The band is a *gradient in z*, so
+  travelling far north/south changes climate monotonically while east/west does
+  not. A 2D jitter term (warped by the same displacement) keeps every latitude
+  from being a straight stripe. See `BAND_K` for why this is a gradient rather
+  than a 1D noise: a noise wanders, and its correlation with z over any given
+  window is a coin flip -- measured 0.40 at best, where the gate needs 0.5.
+* **erosion = zones** (Larion). A low-frequency field decides province and a
+  steep spline sharpens its shoulders, so flat land and steep land meet along a
+  visible edge instead of fading over thousands of blocks. This is the field
+  that drives JJThunder's slope classes, so its borders are meant to be abrupt.
+* **continentalness = landmass + coast detail** (Larion's wide oceans). A
+  low-frequency land/sea field passes through a steep curve -- wide saturated
+  ocean, wide saturated interior -- and a higher-frequency term of the *same*
+  noise wobbles the threshold, which is what gives fractal coastlines and
+  islands of different sizes instead of a smooth blob.
+* **domain warp**: one displacement field, computed once as `warp_x`/`warp_z`
+  and referenced by name, shifts the *sample position* of the three fields
+  above. That is the M15 feature this milestone exists to use: continents,
+  climate bands and erosion provinces snake across the map instead of following
+  the noise lattice.
+
+The warp costs two extra noise samples per column because it is shared: the
+three warped fields read the same two variables.
+
+Contract that must survive M16
+------------------------------
+* `world.json` is **not** touched: still `-64/2096`, `terrain_max_y 2031`,
+  `peak_heightmap 2032`. M17 moves the peak; M16 must not.
+* `terrain.json` is copied verbatim, so the peak/river/surface gates keep
+  measuring the same expressions -- they just see new climate input.
+* 53/53 vanilla biomes stay reachable (`biome_coverage.py --require 53`).
+  Anchors are still v6's, so this is a real constraint: a field shape that
+  starves an anchor shows up here, not in a later milestone.
+* Frozen bundles v1..v6 are byte-identical afterwards.
+
+Run:  python3 tools/gen_v7_spec.py && python3 tools/build_bundle.py
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "spec", "v6")
+DST = os.path.join(ROOT, "spec", "v7")
+BUNDLE = "twg_v7"
+PREVIOUS = "twg_v6"
+
+# --------------------------------------------------------------------------
+# tuning knobs -- measured values, not guesses: `tools/test_v7_climate.py`
+# reports the distribution of every field and the two pearson gates, so these
+# numbers are adjusted against that output rather than by eye.
+# --------------------------------------------------------------------------
+WARP_SCALE = 0.022        # noise xz_scale for the displacement field
+WARP_AMPLITUDE = 6000.0   # blocks; raw noise is ~+/-0.3 so this is ~+/-1800
+
+# The temperature band is a *gradient in z*, not a noise: a noise in z wanders
+# up and down, so over a +-16384 window its correlation with z is whatever
+# phase the window happened to catch (measured: 0.40 at best, and adding gain
+# only saturates the clamp and stalls). A linear term plus jitter is what makes
+# |pearson(t, z)| >= 0.5 hold for a mathematical reason rather than a lucky
+# sample. Jitter is deliberately large enough that the band edges snake -- a
+# straight stripe would read as a coordinate table, not a climate.
+BAND_K = 0.80 / 16384.0  # full-scale swing of +-0.80 across the +-16384 window
+JITTER_GAIN = 0.70        # 2D wobble on top of the gradient
+
+LAND_SCALE = 0.11         # landmass wavelength (~4.6k blocks per cell)
+COAST_SCALE = 0.40        # coastline wobble, sampled from the same noise
+COAST_GAIN = 0.55
+
+# A curve only sharpens a threshold if its breakpoints sit inside the signal's
+# actual range, and a raw octave-summed noise spans roughly +/-0.25 (measured
+# sd 0.096). The first draft put the knees at +/-0.30 on the raw signal, so the
+# curve never saturated anywhere: `cont_base >= 155` -- the input a summit needs
+# -- fell from v6's 2.47% to 0.53%, and the tallest column in the peak scan
+# dropped from 2031 to 2005. `LAND_GAIN` scales the signal into the curve's
+# range first; the knees are then expressed in scaled units.
+LAND_GAIN = 2.4
+# Asymmetric on purpose. The ocean side climbs steeply from the knee so a wide
+# band of the map is decisively sea (measured 25% at cont <= -0.45, against
+# v6's 17.6% -- the plan's "wide oceans"); the land side reaches the plateau
+# that `cont_base = 160` needs only in the far tail, which is what keeps summits
+# rare instead of carpeting the map.
+LAND_CURVE = [
+    (-1.0, -1.0), (-0.40, -1.0), (-0.20, -0.45), (-0.08, -0.18),
+    (0.0, 0.0), (0.12, 0.16), (0.28, 0.45),
+    (0.47, 0.958), (0.58, 1.0), (1.0, 1.0),
+]
+
+# Erosion provinces. ZONE_SCALE was 0.13 (~4.6k blocks): provinces that big
+# produce only one or two `-1` blobs in the peak-scan window, and a summit
+# needs `erosion_relief = 1` *and* high continentalness in the same column, so
+# the two blobs almost never overlapped (0.07% of candidate columns against
+# v6's 1.84%, and no column reached the ceiling at all). At 0.22 the provinces
+# are still visibly large (~2.9k blocks) but numerous enough to overlap.
+ZONE_SCALE = 0.22
+EDGE_SCALE = 0.55         # border softness
+ZONE_GAIN = 2.6
+EDGE_GAIN = 1.10
+# Sharp shoulders: the plan's "ขอบเขตคม" -- flat land and steep land meet
+# along a visible edge instead of fading over thousands of blocks. Measured
+# split: 20% at erosion <= -0.75, 35% at >= 0.35, 30% in between.
+ZONE_CURVE = [
+    (-1.0, -1.0), (-0.35, -1.0), (-0.19, -0.55),
+    (0.0, 0.0), (0.19, 0.55), (0.35, 1.0), (1.0, 1.0),
+]
+
+
+# --------------------------------------------------------------------------
+# expression builders -- see gen_v6_spec.py for why these exist: terrain.json
+# and climate.json are nested JSON, and writing them by hand is how the density
+# term once got a carve it could not beat.
+# --------------------------------------------------------------------------
+def V(name: str) -> dict:
+    return {"op": "var", "name": name}
+
+
+def X() -> dict:
+    """The column's X coordinate (M15 op)."""
+    return {"op": "x"}
+
+
+def Z() -> dict:
+    """The column's Z coordinate (M15 op)."""
+    return {"op": "z"}
+
+
+def Y() -> dict:
+    """The block Y being evaluated. This is `{"op":"y"}`, *not* a var lookup."""
+    return {"op": "y"}
+
+
+def N(name: str, xz: float, y: float = 0.0) -> dict:
+    return {"op": "noise", "noise": name, "xz_scale": xz, "y_scale": y}
+
+
+def NW(name: str, xz: float, ox: float = 0.0, oz: float = 0.0,
+       warp: bool = True) -> dict:
+    """A noise node, optionally displaced by the shared domain warp.
+
+    `warp=False` is for the warp field itself, which must not displace its own
+    input.
+    """
+    node: dict = {"op": "noise", "noise": name, "xz_scale": xz}
+    if ox:
+        node["offset_x"] = ox
+    if oz:
+        node["offset_z"] = oz
+    if warp:
+        node["x"] = ADD(X(), V("warp_x"))
+        node["z"] = ADD(Z(), V("warp_z"))
+    return node
+
+
+def SP(inp: dict, points: list[tuple[float, float]]) -> dict:
+    return {
+        "op": "spline",
+        "input": inp,
+        "points": [{"at": a, "value": v} for a, v in points],
+    }
+
+
+def OP(op: str, a, b=None) -> dict:
+    node = {"op": op, "a": a}
+    if b is not None:
+        node["b"] = b
+    return node
+
+
+def ADD(a, b):
+    return OP("add", a, b)
+
+
+def SUB(a, b):
+    return OP("sub", a, b)
+
+
+def MUL(a, b):
+    return OP("mul", a, b)
+
+
+def CLAMP(a, lo, hi):
+    return {"op": "clamp", "a": a, "min": lo, "max": hi}
+
+
+def CONST(v: float) -> dict:
+    return {"op": "const", "value": float(v)}
+
+
+# --------------------------------------------------------------------------
+# climate
+# --------------------------------------------------------------------------
+def build_climate() -> dict:
+    # Shared displacement, computed first and referenced by name so three
+    # warped fields cost two noise samples, not six.
+    warp_x = MUL(NW("warp", WARP_SCALE, warp=False), WARP_AMPLITUDE)
+    warp_z = MUL(NW("warp", WARP_SCALE, oz=77777.0, warp=False), WARP_AMPLITUDE)
+
+    # Temperature: a latitude gradient along z plus a warped 2D jitter, so the
+    # bands run east/west and their edges wobble. No pin_x trick here -- see
+    # BAND_K for why the band is a gradient rather than a 1D noise.
+    band = MUL(Z(), BAND_K)
+    jitter = MUL(NW("temperature", 0.28), JITTER_GAIN)
+    temperature = CLAMP(ADD(band, jitter), -1.0, 1.0)
+
+    # Humidity / ridges / weirdness: v6 verbatim. M16 reworks three fields,
+    # not six; moving these too would make an anchor starvation undiagnosable.
+    humidity = CLAMP(MUL(N("humidity", 0.32), 4.0), -1.0, 1.0)
+    ridges = CLAMP(MUL(N("ridge", 0.75), 4.6), -1.0, 1.0)
+    weirdness = CLAMP(MUL(N("weird", 1.1), 3.2), -1.0, 1.0)
+
+    # Landmass: a steep curve so most of the map is decisively ocean or
+    # decisively interior, plus a higher-frequency term from the same noise
+    # that wobbles the threshold into fractal coast and islands. LAND_GAIN
+    # comes first -- see the constant for why the curve has to be fed a
+    # scaled signal rather than the raw noise.
+    land = MUL(NW("continent", LAND_SCALE), LAND_GAIN)
+    coast = MUL(NW("continent", COAST_SCALE, oz=31337.0), COAST_GAIN)
+    continentalness = CLAMP(ADD(SP(land, LAND_CURVE), coast), -1.0, 1.0)
+
+    # Erosion provinces: a scaled low-frequency signal decides the province, a
+    # steep spline sharpens the shoulders, a higher-frequency term keeps the
+    # border from being a line.
+    zone = MUL(NW("erosion", ZONE_SCALE), ZONE_GAIN)
+    edge = MUL(NW("erosion", EDGE_SCALE, oz=9091.0), EDGE_GAIN)
+    erosion = CLAMP(ADD(SP(zone, ZONE_CURVE), edge), -1.0, 1.0)
+
+    eval_order = [
+        "warp_x", "warp_z", "temperature", "humidity",
+        "continentalness", "erosion", "ridges", "weirdness",
+    ]
+    vars_ = {
+        "warp_x": warp_x,
+        "warp_z": warp_z,
+        "temperature": temperature,
+        "humidity": humidity,
+        "continentalness": continentalness,
+        "erosion": erosion,
+        "ridges": ridges,
+        "weirdness": weirdness,
+    }
+    missing = [k for k in eval_order if k not in vars_]
+    if missing:
+        raise SystemExit(f"climate eval_order names unknown vars: {missing}")
+    return {"eval_order": eval_order, "vars": vars_}
+
+
+def build_noises(noises: dict) -> dict:
+    """One new 2D noise: the domain-warp displacement field."""
+    out = dict(noises)
+    out["warp"] = {"amplitudes": [1.0, 0.5, 0.25], "first_octave": -9}
+    return out
+
+
+def main() -> int:
+    if not os.path.isdir(SRC):
+        raise SystemExit(f"missing source bundle {SRC}")
+
+    shutil.copytree(SRC, DST, dirs_exist_ok=True)
+
+    # Rebrand every copied document: the six own biomes are namespaced
+    # twg_v6:* and must become twg_v7:* (and the ids inside world.json with
+    # them). Frozen bundles are never touched -- this only rewrites DST.
+    for name in sorted(os.listdir(DST)):
+        if not name.endswith(".json"):
+            continue
+        path = os.path.join(DST, name)
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        if PREVIOUS in text:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(text.replace(PREVIOUS, BUNDLE))
+
+    def read(name: str) -> dict:
+        with open(os.path.join(DST, name), encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def write(name: str, data: dict) -> None:
+        path = os.path.join(DST, name)
+        # terrain.json holds a 57-way `min` chain (the river Voronoi margin),
+        # 64 levels deep; climate.json is small. Pretty-printing the big one
+        # multiplies 43 KB into 654 KB of indentation, and the generator --
+        # not the artifact -- is what a reviewer diffs, so only terrain.json is
+        # written compact (same rule gen_v6_spec.py uses).
+        compact = name == "terrain.json"
+        with open(path, "w", encoding="utf-8") as fh:
+            if compact:
+                json.dump(data, fh, separators=(",", ":"))
+            else:
+                json.dump(data, fh, indent=4, sort_keys=True)
+            fh.write("\n")
+
+    # M16 does not touch world.json: the copy already carries -64/2096 and
+    # 2031/2032 from v6. M17 is the milestone that moves the peak to 2000.
+    world = read("world.json")
+    if world.get("id") != BUNDLE or world.get("terrain_max_y") != 2031:
+        raise SystemExit(f"unexpected world.json after rebrand: {world}")
+
+    noise = read("noise.json")
+    noise["noises"] = build_noises(noise["noises"])
+    write("noise.json", noise)
+
+    write("climate.json", build_climate())
+    # terrain.json, biomes.json, surface.json, features.json, structures.json
+    # and anchors.json stay exactly as the copy produced them.
+
+    with open(os.path.join(ROOT, "spec", "bundles.txt"), encoding="utf-8") as fh:
+        bundles = [ln.strip() for ln in fh if ln.strip()]
+    if BUNDLE not in bundles:
+        with open(os.path.join(ROOT, "spec", "bundles.txt"), "a", encoding="utf-8") as fh:
+            fh.write(BUNDLE + "\n")
+        bundles.append(BUNDLE)
+
+    print(f"wrote {DST} from {SRC}")
+    print(f"  bundle    : {BUNDLE} (previous {PREVIOUS})")
+    print(f"  noises    : {len(noise['noises'])} (added warp)")
+    print(f"  climate   : {len(read('climate.json')['eval_order'])} vars "
+          f"(band on z, erosion zones, landmass curve, shared domain warp)")
+    print(f"  world     : unchanged (-64/2096, peak 2031/2032 -- M17 moves it)")
+    print(f"  bundles   : {bundles}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

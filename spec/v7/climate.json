@@ -1,0 +1,334 @@
+{
+    "eval_order": [
+        "warp_x",
+        "warp_z",
+        "temperature",
+        "humidity",
+        "continentalness",
+        "erosion",
+        "ridges",
+        "weirdness"
+    ],
+    "vars": {
+        "continentalness": {
+            "a": {
+                "a": {
+                    "input": {
+                        "a": {
+                            "noise": "continent",
+                            "op": "noise",
+                            "x": {
+                                "a": {
+                                    "op": "x"
+                                },
+                                "b": {
+                                    "name": "warp_x",
+                                    "op": "var"
+                                },
+                                "op": "add"
+                            },
+                            "xz_scale": 0.11,
+                            "z": {
+                                "a": {
+                                    "op": "z"
+                                },
+                                "b": {
+                                    "name": "warp_z",
+                                    "op": "var"
+                                },
+                                "op": "add"
+                            }
+                        },
+                        "b": 2.4,
+                        "op": "mul"
+                    },
+                    "op": "spline",
+                    "points": [
+                        {
+                            "at": -1.0,
+                            "value": -1.0
+                        },
+                        {
+                            "at": -0.4,
+                            "value": -1.0
+                        },
+                        {
+                            "at": -0.2,
+                            "value": -0.45
+                        },
+                        {
+                            "at": -0.08,
+                            "value": -0.18
+                        },
+                        {
+                            "at": 0.0,
+                            "value": 0.0
+                        },
+                        {
+                            "at": 0.12,
+                            "value": 0.16
+                        },
+                        {
+                            "at": 0.28,
+                            "value": 0.45
+                        },
+                        {
+                            "at": 0.47,
+                            "value": 0.958
+                        },
+                        {
+                            "at": 0.58,
+                            "value": 1.0
+                        },
+                        {
+                            "at": 1.0,
+                            "value": 1.0
+                        }
+                    ]
+                },
+                "b": {
+                    "a": {
+                        "noise": "continent",
+                        "offset_z": 31337.0,
+                        "op": "noise",
+                        "x": {
+                            "a": {
+                                "op": "x"
+                            },
+                            "b": {
+                                "name": "warp_x",
+                                "op": "var"
+                            },
+                            "op": "add"
+                        },
+                        "xz_scale": 0.4,
+                        "z": {
+                            "a": {
+                                "op": "z"
+                            },
+                            "b": {
+                                "name": "warp_z",
+                                "op": "var"
+                            },
+                            "op": "add"
+                        }
+                    },
+                    "b": 0.55,
+                    "op": "mul"
+                },
+                "op": "add"
+            },
+            "max": 1.0,
+            "min": -1.0,
+            "op": "clamp"
+        },
+        "erosion": {
+            "a": {
+                "a": {
+                    "input": {
+                        "a": {
+                            "noise": "erosion",
+                            "op": "noise",
+                            "x": {
+                                "a": {
+                                    "op": "x"
+                                },
+                                "b": {
+                                    "name": "warp_x",
+                                    "op": "var"
+                                },
+                                "op": "add"
+                            },
+                            "xz_scale": 0.22,
+                            "z": {
+                                "a": {
+                                    "op": "z"
+                                },
+                                "b": {
+                                    "name": "warp_z",
+                                    "op": "var"
+                                },
+                                "op": "add"
+                            }
+                        },
+                        "b": 2.6,
+                        "op": "mul"
+                    },
+                    "op": "spline",
+                    "points": [
+                        {
+                            "at": -1.0,
+                            "value": -1.0
+                        },
+                        {
+                            "at": -0.35,
+                            "value": -1.0
+                        },
+                        {
+                            "at": -0.19,
+                            "value": -0.55
+                        },
+                        {
+                            "at": 0.0,
+                            "value": 0.0
+                        },
+                        {
+                            "at": 0.19,
+                            "value": 0.55
+                        },
+                        {
+                            "at": 0.35,
+                            "value": 1.0
+                        },
+                        {
+                            "at": 1.0,
+                            "value": 1.0
+                        }
+                    ]
+                },
+                "b": {
+                    "a": {
+                        "noise": "erosion",
+                        "offset_z": 9091.0,
+                        "op": "noise",
+                        "x": {
+                            "a": {
+                                "op": "x"
+                            },
+                            "b": {
+                                "name": "warp_x",
+                                "op": "var"
+                            },
+                            "op": "add"
+                        },
+                        "xz_scale": 0.55,
+                        "z": {
+                            "a": {
+                                "op": "z"
+                            },
+                            "b": {
+                                "name": "warp_z",
+                                "op": "var"
+                            },
+                            "op": "add"
+                        }
+                    },
+                    "b": 1.1,
+                    "op": "mul"
+                },
+                "op": "add"
+            },
+            "max": 1.0,
+            "min": -1.0,
+            "op": "clamp"
+        },
+        "humidity": {
+            "a": {
+                "a": {
+                    "noise": "humidity",
+                    "op": "noise",
+                    "xz_scale": 0.32,
+                    "y_scale": 0.0
+                },
+                "b": 4.0,
+                "op": "mul"
+            },
+            "max": 1.0,
+            "min": -1.0,
+            "op": "clamp"
+        },
+        "ridges": {
+            "a": {
+                "a": {
+                    "noise": "ridge",
+                    "op": "noise",
+                    "xz_scale": 0.75,
+                    "y_scale": 0.0
+                },
+                "b": 4.6,
+                "op": "mul"
+            },
+            "max": 1.0,
+            "min": -1.0,
+            "op": "clamp"
+        },
+        "temperature": {
+            "a": {
+                "a": {
+                    "a": {
+                        "op": "z"
+                    },
+                    "b": 4.8828125e-05,
+                    "op": "mul"
+                },
+                "b": {
+                    "a": {
+                        "noise": "temperature",
+                        "op": "noise",
+                        "x": {
+                            "a": {
+                                "op": "x"
+                            },
+                            "b": {
+                                "name": "warp_x",
+                                "op": "var"
+                            },
+                            "op": "add"
+                        },
+                        "xz_scale": 0.28,
+                        "z": {
+                            "a": {
+                                "op": "z"
+                            },
+                            "b": {
+                                "name": "warp_z",
+                                "op": "var"
+                            },
+                            "op": "add"
+                        }
+                    },
+                    "b": 0.7,
+                    "op": "mul"
+                },
+                "op": "add"
+            },
+            "max": 1.0,
+            "min": -1.0,
+            "op": "clamp"
+        },
+        "warp_x": {
+            "a": {
+                "noise": "warp",
+                "op": "noise",
+                "xz_scale": 0.022
+            },
+            "b": 6000.0,
+            "op": "mul"
+        },
+        "warp_z": {
+            "a": {
+                "noise": "warp",
+                "offset_z": 77777.0,
+                "op": "noise",
+                "xz_scale": 0.022
+            },
+            "b": 6000.0,
+            "op": "mul"
+        },
+        "weirdness": {
+            "a": {
+                "a": {
+                    "noise": "weird",
+                    "op": "noise",
+                    "xz_scale": 1.1,
+                    "y_scale": 0.0
+                },
+                "b": 3.2,
+                "op": "mul"
+            },
+            "max": 1.0,
+            "min": -1.0,
+            "op": "clamp"
+        }
+    }
+}

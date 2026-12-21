@@ -1,0 +1,15 @@
+{
+  "biomes": [
+    "twg_v7:ocean",
+    "twg_v7:deep_ocean",
+    "twg_v7:cold_ocean",
+    "twg_v7:deep_cold_ocean",
+    "twg_v7:lukewarm_ocean",
+    "twg_v7:deep_lukewarm_ocean",
+    "twg_v7:warm_ocean"
+  ],
+  "is_beached": false,
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "type": "minecraft:shipwreck"
+}
