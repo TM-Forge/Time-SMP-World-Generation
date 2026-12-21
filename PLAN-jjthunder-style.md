@@ -162,12 +162,27 @@ river     : 73/81 (90%) · h_pre≤164: 73/73 · bank−river +17
 4. **`pickBiome` เป็น nearest-anchor** → ช่องว่างในตาราง anchor = ไบโอมตกไปอยู่ผิดที่ ซึ่งเป็นข้อ 3 ของ M18 ไม่ใช่เรื่อง climate
 
 
-### M17 — เกลี่ยยอดเป็น 1900/2000 (JJThunder)
+### M17 — เกลี่ยยอดเป็น 1900/2000 (JJThunder) ✅ ทำแล้ว
 
-**ทำอะไร:** ใน `terrain.json` ของ v7 — `gain` ลดลงให้ `h0` สูงสุดลงจอดที่ **2000** (ไม่ใช่ 2031) · `amp_taper` เลื่อนจุดเป็นช่วง `(…,1) (…,0.25) (2000,0)` · `height = CLAMP(…, -64, 2000)`
+**ทำอะไร:** ใน `terrain.json` ของ v7 — `gain` ลดลงให้ `h0` สูงสุดลงจอดที่ **2000** (ไม่ใช่ 2031) · `amp_taper` เลื่อนจุดเป็นช่วง `(1750,1) (1900,0.25) (2000,0)` · `height = CLAMP(…, -64, 2000)`
 **แฟนตาซี (§1.4 ด้าน A):** พร้อมกันนี้ทำ **สันเขาเข็ม** — sharpen ยอด (ridge/abs term) ให้ยอดเรียวตั้งฉากแทนยอดมน · **บังคับ:** ทุกสันเขายังต่อพื้นตลอด (ห้ามมีช่องว่างใต้ฐาน/ปลิ้นออกมาเป็นแผ่นลอย — ชน §2 ข้อ 8)
-**เป้าหมายวัดได้:** `terrain_max_y = 2000`, `peak_heightmap = 2001`, `build_top_y = 2031` คงเดิม · clamps ที่ 2000 = 0 · **ยอดหลัก ~1900 หายาก**: share ≥1900 ∈ [0.02%, 0.5%]
-**Gate:** `terrain_check` (max 2000, clamps 0) · `floatscan`/kernel floating 0 (สันเข็มต้องไม่สร้างคอลัมน์ลอย) · `biome_coverage` · `feature_coverage` · `validate_bundle` (ดูกฎใหม่ §3.1) · วัด distribution เทียบ §1.1
+**เป้าหมายวัดได้:** `terrain_max_y = 2000`, `peak_heightmap = 2001`, `build_top_y = 2031` คงเดิม · **ไม่มีคอลัมน์ที่ถูกตัด (clipped = 0)** · **ยอดหลัก ~1900 หายาก**: share ≥1900 ∈ [0.02%, 0.5%]
+**Gate:** `terrain_check` (max 2000, clipped 0) · `floatscan`/kernel floating 0 (สันเข็มต้องไม่สร้างคอลัมน์ลอย) · `biome_coverage` · `feature_coverage` · `validate_bundle` (ดูกฎใหม่ §3.1) · วัด distribution เทียบ §1.1
+
+**ผล (วัดแล้ว):**
+- `tools/gen_v7_spec.py` เรียก `build_world()` + `build_terrain()` แล้ว → `spec/v7/world.json` = `terrain_max_y 2000` / `peak_heightmap 2001` / `build_top_y 2031` บนรูปโลกเดิม `-64/2096` (ไม่ได้ขยับ) · `gain` 1847 → **1816** (= 2000 − 184) · `height` clamp 2031 → 2000
+- **`validate_bundle` เปลี่ยนตาม §3.1 แล้ว:** แยก **shape** (min_y/height/logical_height/build_top_y, min_y+height−1 ≤ 2047) ออกจาก **peak** ซึ่งอ่านจาก `PEAK_REGISTRY` รายชื่อ bundle = `{v1–v5: 2047, v6: 2031, v7: 2000}` + เช็คว่า `peak ≤ build_top_y` · bundle ที่ไม่มีชื่อใน registry = fail (fail-closed)
+- **Gate ผ่านทั้งหมด:** `terrain_check --spec spec/v7` **result OK** — peak **2000** ที่ (−7136,−1472), floating 0/2500, surface +0/+1, river 94%/100%, slope lowland p99 2 · `terrain_check --spec spec/v6` **ยัง OK** (peak 2031 — bundle แช่แข็งไม่ถูกแตะ) · `validate_bundle` 7 bundles OK · `biome_coverage` 53/53 · `test_v7_climate` PASS · `gen_golden --check` / `build_bundle --check` up to date · `gradlew build` **130 tests, 0 fail**
+- **ฝั่ง Java ขยับพร้อมกัน:** `Bundles.KNOWN` ต่อท้ายด้วย `twg_v7` (= latest) · `TwgConfig` defaults `peakLimitY 2000` / `peakHeightmap 2001` / `buildTopY 2031` · `PeakScanner.PEAK_HEIGHTMAP` 2032 → **2001** · `CrossBundleMigrationTest` assert สัญญาของ v7 (min_y/height/build_top เท่า v6, peak 2000/2001) และ manifest ต่างจาก v6
+- **Distribution (grid ±16384 step 192):** p50 **71** / p90 **443** / p99 **1470** / max **2000** · `h<0` 24.4% · `≥1000` 5.6% · **`≥1900` 0.181%** (เป้า 0.02–0.5%) · `≥2000` 8 คอลัมน์จาก 29 241
+
+**บทเรียน: "clamp" สองความหมายที่ต้องแยก (วัดแล้ว)**
+- เดิมผมรายงาน "9 คอลัมน์ติดเพดาน" แล้วอ่านว่าเป็น bug — วัด `h_pre` รายคอลัมน์แล้วพบว่ามันเป็นสองเรื่องต่างกัน:
+  - **clipped = 1** (h_pre **2001.16** ที่ (−2944,12416)) — ไหล่เขาที่ `h0` 1828 แต่ `amp_taper` ที่ ramp 1819/1953 ยังปล่อย `roll_amp` กว้าง ±175 → ยอดถูก `CLAMP` ตัดจริง **อันนี้คือ bug ที่ v5 แก้มาก่อน** (ยอดถูกตัด ไม่ใช่ยอดถูกสร้าง)
+  - **shaped = 8** — จุดที่ cont 1.0 + erosion −1 + ridges −1 ทำให้ `relief` **= 1.0 พอดี** → `h0 = 160 + 1816 + 24 = 2000` ลงจอดบนเพดานด้วยเลขคณิต ไม่มีอะไรถูกตัด
+- แก้ด้วยการเลื่อน ramp ลงเป็น **1750/1900** (แทน 1819/1953): ไหล่ที่ `h0` 1828 มี `amp_taper` ~0.38 → `roll_amp` ±113 ซึ่งเอื้อมไม่ถึงเพดาน → **clipped 0** วัดแล้วทั้ง grid
+- ดังนั้น gate ของ M17 ต้องเขียนว่า **"clipped = 0"** ไม่ใช่ "ไม่มีคอลัมน์ใดแตะ 2000" — การที่ยอดสุดขั้ว *ไปถึง* `terrain_max_y` พอดีคือพฤติกรรมที่ถูก (เหมือน v6 ที่ยอดไปถึง 2031) ส่วนที่ต้องเป็นศูนย์คือการ *ถูกตัด* · เกต `terrain_check` ที่ว่า `peak >= terrain_max_y` ยังใช้ได้ตามเดิมเพราะยอดยังไปถึง 2000
+
 
 ### M18 — ผังไบโอมใหม่: slope zones + ไบโอมครบ ตาม JJThunder
 

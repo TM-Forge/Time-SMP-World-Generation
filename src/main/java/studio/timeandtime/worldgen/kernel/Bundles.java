@@ -55,9 +55,17 @@ public final class Bundles {
      * declared on any client. The mountain gain is resized from 1871 to 1847 so
      * {@code h0} peaks on Y 2031 instead of overshooting to 2055 and being
      * clipped: the summit is shaped, not truncated.
+     *
+     * <p>{@code twg_v7} is the JJThunder-style pass: a temperature band along z,
+     * erosion provinces, a warped landmass, and a terrain peak moved to 2000.
+     * The peak is deliberately *below* the 2031 ceiling -- the world still
+     * builds to 2031, exactly as vanilla's 384-tall dimension builds far above
+     * its own mountains -- so a summit reads as rare instead of as the top of a
+     * wall. Its {@code peak_heightmap} is therefore 2001, not 2032, which is why
+     * {@code validate_bundle} keeps the peak in a per-bundle registry.
      */
-    private static final List<String> KNOWN =
-            List.of("twg_v1", "twg_v2", "twg_v3", "twg_v4", "twg_v5", "twg_v6");
+    private static final List<String> KNOWN = List.of(
+            "twg_v1", "twg_v2", "twg_v3", "twg_v4", "twg_v5", "twg_v6", "twg_v7");
 
     private static volatile Map<String, SpecBundle> cached;
 

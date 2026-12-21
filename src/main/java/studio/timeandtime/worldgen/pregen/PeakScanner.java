@@ -22,10 +22,10 @@ public final class PeakScanner {
     public static final int HEIGHT = 2096;
 
     /**
-     * Peak heightmap of the newest bundle ({@code terrain_max_y 2031 + 1}), used
+     * Peak heightmap of the newest bundle ({@code terrain_max_y 2000 + 1}), used
      * only when a caller has no pinned value to compare against.
      */
-    public static final int PEAK_HEIGHTMAP = 2032;
+    public static final int PEAK_HEIGHTMAP = 2001;
 
     private PeakScanner() {
     }

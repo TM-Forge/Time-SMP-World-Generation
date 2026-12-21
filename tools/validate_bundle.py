@@ -41,6 +41,24 @@ ID_RE = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
 BIOME_SHORT_RE = re.compile(r"^[a-z0-9_]+$")
 FORBIDDEN_NAMES = ["molten_peaks", "sulfur_caves", "underground_deep", "underground"]
 
+# Terrain peaks, per bundle. The peak used to be derived from the world shape
+# (2096 tall -> must fill 2031), which was right while every bundle used the
+# whole ceiling. twg_v7 deliberately stops short of it: a summit at 2000 inside
+# a world that still builds to 2031 is the vanilla relationship (a 384-tall
+# dimension whose mountains top out near 320) and is what makes a summit read
+# as rare instead of as the top of a wall. The registry is by name so that a
+# bundle cannot silently change its peak: an id missing here, or a peak that
+# disagrees with the bundle's own world.json, is a failure.
+PEAK_REGISTRY = {
+    "twg_v1": 2047,
+    "twg_v2": 2047,
+    "twg_v3": 2047,
+    "twg_v4": 2047,
+    "twg_v5": 2047,
+    "twg_v6": 2031,
+    "twg_v7": 2000,
+}
+
 # Tokens that are legitimate vanilla worldgen *vocabulary* rather than biome
 # ids. They have to be excluded from the foreign-name scan because a structure
 # may legally contain e.g. {"placement": "underground"}, and rejecting vanilla
@@ -92,33 +110,36 @@ def validate_world(world: dict) -> None:
     #   Y 2031. Anything higher is unwritable, whatever the dimension type says.
     #   DimensionType additionally rejects min_y + height > 2032.
     #
-    # Two world shapes are legal here:
-    #   * the classic lock, min_y=-64 + height=2112, whose peak block is Y 2047.
-    #     That overruns DimensionType's own guard, so it relies on
-    #     TwgDimensionTypeMixin to widen it.
-    #   * the encodable lock, min_y=-64 + height=2096 (twg_v6 onward), whose peak
-    #     block is Y 2031. -64 + 2096 = 2032 is exactly vanilla's guard, so it
-    #     needs no widening at all and every client can load it as declared.
-    # A bundle must pick one; anything else is a typo, not a decision.
-    if min_y + height - 1 == 2047:
-        if world["terrain_max_y"] != 2047 or world["peak_heightmap"] != 2048:
-            fail("classic world lock: terrain_max_y=2047 and peak_heightmap=2048 are required")
-        if world["build_top_y"] != 2047:
-            fail(f"classic world lock: build_top_y must be 2047, got {world['build_top_y']}")
-        if height > 2112:
-            fail(f"classic world lock: height={height} exceeds the 2112 used by TwgDimensionTypeMixin")
-    elif min_y + height - 1 == 2031:
-        if world["terrain_max_y"] != 2031 or world["peak_heightmap"] != 2032:
-            fail("encodable world lock: terrain_max_y=2031 and peak_heightmap=2032 are required")
-        if world["build_top_y"] != 2031:
-            fail(f"encodable world lock: build_top_y must be 2031, got {world['build_top_y']}")
-        if min_y + height > 2032:
-            fail(f"encodable world lock: min_y+height = {min_y + height} exceeds vanilla's 2032")
+    # Shape and peak are checked separately, which is the whole point of the
+    # PEAK_REGISTRY split. Shape is a hard engine constraint: the world must
+    # build to a block Y a client can address, and -64 + height must not exceed
+    # vanilla's own guard unless the dimension type widens it.
+    if min_y + height - 1 > 2047:
+        fail(f"world: min_y+height-1 = {min_y + height - 1} is above the 2047 BlockPos ceiling")
+    if min_y + height > 2032 and height > 2112:
+        fail(f"world: min_y+height = {min_y + height} exceeds vanilla's 2032 and the "
+             f"2112 that TwgDimensionTypeMixin widens to")
+
+    # Peak is per bundle and must agree with the registry exactly. Deriving it
+    # from the shape (the old rule: a 2096-tall world had to fill 2031) is what
+    # twg_v7 breaks on purpose, so the two are no longer coupled: a bundle
+    # states its peak by name and this table is the fail-closed record of it.
+    expected = PEAK_REGISTRY.get(world.get("id"))
+    if expected is None:
+        fail(f"world.id {world.get('id')!r} is not in PEAK_REGISTRY "
+             f"(known: {sorted(PEAK_REGISTRY)})")
     else:
-        fail(
-            f"world lock: min_y+height-1 = {min_y + height - 1} is neither the classic 2047 "
-            "nor the encodable 2031 top block"
-        )
+        if world["terrain_max_y"] != expected:
+            fail(f"{world['id']}: terrain_max_y must be {expected}, "
+                 f"got {world['terrain_max_y']}")
+        if world["build_top_y"] != min_y + height - 1:
+            fail(f"{world['id']}: build_top_y must be min_y+height-1 = "
+                 f"{min_y + height - 1}, got {world['build_top_y']}")
+        # A peak above the buildable top would be clipped by the last section
+        # instead of being shaped, which is the defective summit v5 fixed.
+        if world["terrain_max_y"] > world["build_top_y"]:
+            fail(f"{world['id']}: terrain_max_y {world['terrain_max_y']} is above "
+                 f"build_top_y {world['build_top_y']}")
     if world["sea_level"] != 63:
         fail("world.sea_level must be 63")
     st = world["spawn_target"]

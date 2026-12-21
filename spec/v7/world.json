@@ -5,7 +5,7 @@
     "logical_height": 2096,
     "min_y": -64,
     "namespace": "twg_v7",
-    "peak_heightmap": 2032,
+    "peak_heightmap": 2001,
     "schema": 1,
     "sea_level": 63,
     "spawn_target": {
@@ -34,5 +34,5 @@
             0.4
         ]
     },
-    "terrain_max_y": 2031
+    "terrain_max_y": 2000
 }
