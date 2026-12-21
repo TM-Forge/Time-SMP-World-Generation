@@ -9,7 +9,75 @@ on:
   workflow_dispatch:
 
 jobs:
+  bundle:
+    # M4 gate: the spec bundle is regenerated and validated before any build,
+    # and the golden fixture must match the Python reference bit-for-bit.
+    # Runs as its own job so a spec/validator regression is reported separately
+    # from a compile failure.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate the spec bundle
+        run: python3 tools/validate_bundle.py
+
+      - name: Golden fixture is up to date
+        # --check regenerates into memory and fails if the checked-in fixture
+        # would change, which is the only thing that protects the "golden is a
+        # contract, not a snapshot" rule.
+        run: python3 tools/gen_golden.py --check
+
+      - name: Bundle is up to date and byte-stable
+        # build_bundle.py --check compares every emitted file against the
+        # checked-in copy, so this catches a spec edit that was never rebuilt and
+        # an emitter that is not deterministic at the same time.
+        run: python3 tools/build_bundle.py --check
+
+  test:
+    # M4 matrix: every test class that guards a release runs on its own so a
+    # single failure names the subsystem instead of one opaque "test failed".
+    needs: bundle
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - GoldenFixtureTest
+          - SpecAndPeakTest
+          - GeneratedBiomeDataTest
+          - PinStoreTest
+          - TwgConfigTest
+          - PregenAdvisorTest
+          - PeakScannerTest
+          - RegionFixtureTest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - name: Grant execute permission to gradlew
+        run: chmod +x gradlew
+
+      - name: Run ${{ matrix.suite }}
+        run: |
+          for attempt in 1 2 3; do
+            ./gradlew test --tests "*${{ matrix.suite }}" --no-daemon --no-configuration-cache && exit 0
+            echo "Attempt $attempt failed; retrying in $((attempt*30))s"
+            sleep $((attempt*30))
+          done
+          exit 1
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
