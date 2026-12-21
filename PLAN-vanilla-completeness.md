@@ -1,0 +1,227 @@
+# แผนงาน: ปรับปรุง worldgen ให้ "vanilla ครบ" — ไบโอมและสิ่งก่อสร้าง
+
+> **สถานะ:** แผน (ยังไม่เริ่มแก้โค้ด) — ต่อจาก M1–M8 ที่ส่งแล้ว
+> **เป้าหมายตามคำสั่ง:** เน้น vanilla — ไบโอมต้องครบ และสิ่งก่อสร้างต้องครบ
+> **แหล่งอ้างอิง:** `JJThunder_To_The_Max_26.2_v1.0.0` (ศึกษาโครงสร้างเท่านั้น) + [Larion World Generation](https://github.com/ViciousBadger/larion-world-generation) (Apache-2.0)
+> **อ่านคู่กับ:** [`PLAN-worldgen.md`](PLAN-worldgen.md) (สัญญาความสูง, Frozen Kernel, กติกา 3 ข้อ)
+
+---
+
+## 0. สรุปสั้น
+
+`twg` วันนี้ **ภูมิประเทศดี แต่โลกยัง "ไม่ครบแบบ vanilla"** — วัดจากของจริงแล้วมีช่องว่าง 3 ข้อ:
+
+| # | ช่องว่าง | ตัวเลขที่วัดได้ |
+|---|---|---|
+| 1 | **ไบโอมไม่ครบ** | vanilla overworld มี **52** ไบโอม · `twg_v2` ประกาศ **18** (own 6 + vanilla 12) → **ขาด 41** |
+| 2 | **ไม่มีสิ่งก่อสร้างของเราเองเลย** | `spec/v2/structures.json` มีแต่ `note` · ใน `twg.jar` มี `structure/` = **0** ไฟล์, `structure_set/` = **0** ไฟล์ |
+| 3 | ฟีเจอร์มีแค่ของเราเอง | `feature/` 88 + `placed_feature/` 44 (22 คู่ × 2 bundle) — พอสำหรับภูมิประเทศ แต่ไม่ได้แปลว่า "ครบทุกไบโอม" |
+
+**ข้อสรุปสำคัญ:** สิ่งก่อสร้าง vanilla *บางส่วนทำงานอยู่แล้ว* เพราะ `FrozenChunkGenerator` เรียก `super.createStructures(...)` และ `super.applyBiomeDecoration(...)` ตรง ๆ (มี gate เฉพาะตอน migrating) — แต่ **ไบโอมที่ไม่ถูกประกาศจะไม่ถูกเลือกเลย** ดังนั้น structure ที่ผูกกับไบโอมนั้นก็ไม่เกิด · การเพิ่มไบโอมจึงเป็นงานที่ปลดล็อก structure ไปในตัว
+
+---
+
+## 1. ข้อเท็จจริงที่วัดจากโค้ด/ไฟล์จริง (ไม่ใช่ค่าจำ)
+
+### 1.1 `twg` วันนี้
+
+```bash
+# ไบโอมที่ประกาศ
+python3 -c "import json;d=json.load(open('spec/v2/biomes.json'));[print(b['biome'],b['type']) for b in d['biomes']]"
+# ฟีเจอร์
+python3 -c "import json;d=json.load(open('spec/v2/features.json'));print(len(d['configured']),len(d['placed']))"
+# สิ่งก่อสร้าง
+cat spec/v2/structures.json
+```
+
+| รายการ | จำนวน |
+|---|---|
+| ไบโอม own (`twg_v2:*`) | 6 — `summit` `peaks` `highlands` `frost_ridge` `lush_basin` `ash_flats` |
+| ไบโอม vanilla ที่อ้างถึง | 12 — `plains` `forest` `taiga` `desert` `savanna` `snowy_plains` `jungle` `swamp` `beach` `ocean` `deep_ocean` `deep_frozen_ocean` |
+| configured / placed feature (own namespace) | 22 / 22 |
+| structure / structure_set | **0 / 0** |
+
+### 1.2 vanilla overworld 52 ไบโอม — ที่ `twg` ยังไม่ประกาศ (41)
+
+```
+badlands bamboo_jungle birch_forest cherry_grove dark_forest deep_dark dripstone_caves
+eroded_badlands flower_forest frozen_peaks frozen_river grove ice_spikes jagged_peaks
+lukewarm_ocean lush_caves mangrove_swamp meadow mushroom_fields old_growth_birch_forest
+old_growth_pine_taiga old_growth_spruce_taiga pale_garden river savanna_plateau snowy_beach
+snowy_slopes snowy_taiga sparse_jungle stony_peaks stony_shore sunflower_plains warm_ocean
+windswept_forest windswept_gravelly_hills windswept_hills windswept_savanna wooded_badlands
+deep_cold_ocean deep_lukewarm_ocean cold_ocean
+```
+
+**ผลที่ตามมาจริง (ไม่ใช่ทฤษฎี):** ฟาร์มไม้ชนิดต่าง ๆ, badlands/mesa, mushroom island, ice spikes, deep dark (sculk/ancient city), lush/dripstone caves, stony peaks — **ไม่เกิดขึ้นในโลกเลย** เพราะไม่มีไบโอมให้เกิด
+
+### 1.3 `JJThunder` v1.0.0 — ศึกษาโครงสร้าง
+
+| หมวด | จำนวน | หมายเหตุ |
+|---|---:|---|
+| biome | 42 | **vanilla 36 + ของตัวเอง 6** (`molten_peaks*` 3, `sulfur_caves`, `underground`, `underground_deep`) |
+| placed_feature | 38 | override ของ vanilla |
+| structure | 5 | `ancient_city` `mineshaft` `mineshaft_mesa` `stronghold` `trial_chambers` |
+| structure_set | 2 | `ancient_cities` `mineshafts` |
+| configured_feature / carver | 5 / 3 | |
+| density_function / noise | 18 / 5 | |
+| noise_settings | 1 | `min_y -64, height 2096`, sea_level 63 |
+| dimension / dimension_type | 1 / 1 | |
+
+> **ข้อควรระวังที่เจอ:** ไฟล์ชื่อ `..._v1.0.0.zip` แต่ `pack.mcmeta` ข้างในเขียนว่า **`JJThunder to the Max v0.9.0`** — คือเปลี่ยนแค่ชื่อไฟล์ ไม่ใช่เนื้อหา ถ้าจะอ้างเวอร์ชันในเอกสารใด ๆ ให้ยึดค่าจาก `pack.mcmeta` ไม่ใช่ชื่อไฟล์
+
+### 1.4 Larion — ศึกษาวิธี ไม่ใช่ลอก
+
+| เรื่อง | ค่า |
+|---|---|
+| เวอร์ชันที่รองรับ | **Minecraft 1.20 – 1.21.1** (ไม่ใช่ 26.3) |
+| สัญญาอนุญาต | **Apache-2.0** — ใช้แนวคิดได้ แต่ต้องไม่ลอกไฟล์ลง repo |
+| ความสูงโลก | `min_y -128`, `height 640` (ของเราล็อก `-64` / `2112`) |
+| ไบโอม/ฟีเจอร์ | **ไม่แตะเลย** — เปลี่ยนแค่รูปทรงภูมิประเทศ, ถ้ำ, การเรียงไบโอม |
+| ไฟล์ของตัวเอง | density_function 48 · noise 33 (namespace `larion:`) |
+| ไฟล์ที่ override ของ minecraft | DF 8 · carver 2 · noise_settings 1 · dimension_type 2 |
+| จุดที่ทำไม่ได้ใน `twg` | `larion:flat_domain_warp` เป็น **DF type ที่ต้องมีม็อด** — และการ override `minecraft:` DF ขัดกติกา 3 |
+
+**แนวคิดที่คุ้มเอามาใช้ (implement ด้วยคณิตศาสตร์ของเราเองใน `kernel/`):**
+
+1. **Domain warp แนวนอน** — บิดแกน x/z ด้วย noise ก่อนคำนวณความสูง ทำให้หน้าผา/สันเขาดูเป็นธรรมชาติ ("จังก์" ของ 3D noise หายไป) → ปัจจุบัน `terrain.density` ทำได้อยู่แล้วถ้ามี `op:"y"`/noise 3D แต่ต้องทำแบบ **ย-column-independent** ตามกติกา
+2. **Temperature เป็นแถบ (bands) ตามแกนเดียว** ไม่ใช่ก้อนสุ่ม → เปลี่ยน biome ครั้งเดียวเมื่อเดินทางไกล คุณภาพชีวิตผู้เล่นดีขึ้นชัด
+3. **Erosion เป็นโซน** (`erosion/zones_a`, `zones_b`, `mountain_ranges`) → กำหนดว่าพื้นที่ไหนเป็นภูเขา/ที่ราบ/หุบเขา แทนการปล่อยให้สุ่ม
+4. **River เป็นหุบเขาลึก + อุโมงค์ใต้น้ำ** (`ridges/rivers*`, `caves/river_noodle*`) → แม่น้ำยาวคดเคี้ยว ไม่ใช่แอ่งน้ำสั้น ๆ
+5. **หน้าผาชันมีหินโผล่ทุกไบโอม** (`surface_cliff`) → ภูมิประเทศดูมีมิติ ไม่ใช่หญ้าคลุมทุกความชัน
+6. **บทเรียนเรื่องความต่อเนื่อง:** Larion เตือนเองว่า "อัปเดตแล้วโลกขาด" — `twg` แก้ปัญหานี้ไปแล้วด้วย bundle + แถบเบลนด์ 2048 (M5/M8) **ต้องรักษาไว้**
+
+---
+
+## 2. หลักการที่ล็อกไว้ (ห้ามละเมิด)
+
+1. **กติกา 3 ยังอยู่:** ห้าม ship worldgen data ใน namespace `minecraft:` จาก jar — ไบโอม vanilla ให้ **อ้างชื่อ** (`"biome": "minecraft:badlands", "type": "vanilla"`) ไม่ใช่คัดลอก JSON
+2. **ไม่ลอกไฟล์/ค่าจาก JJThunder หรือ Larion** — เก็บแค่ hash ของ JJThunder ใน `tools/foreign_hashes.json` (มีแล้ว) · Larion เก็บแค่ URL + commit ที่ศึกษา
+3. **สัญญาความสูงต้องไม่ขยับ:** `min_y -64`, `height 2112`, peak heightmap **2048**, บล็อกสูงสุด **2047**
+4. **งานที่เปลี่ยนภูมิประเทศ = bundle ใหม่** (`twg_v3`) ไม่ใช่แก้ของเดิม → ต้องผ่าน `dry-run` + แถบเบลนด์ก่อน
+5. **ไบโอมที่เพิ่มต้องไม่ทำให้ golden fixture เพี้ยนโดยไม่ตั้งใจ** — fixture ผูกกับ seed/คอลัมน์ที่ระบุ
+
+---
+
+## 3. แผนงาน (M9 → M12)
+
+### M9 — ไบโอมครบ 52 + 6 own
+
+**ทำอะไร**
+- ขยาย `spec/vN/biomes.json` ให้ประกาศ **vanilla ทั้ง 52** เป็น `type:"vanilla"` พร้อม `parameters` (temperature/humidity/continentalness/erosion/ridges) ที่ไม่ทับกันและ **ครอบทุกจุดในสเปซ** ของ multi_noise
+- คงไบโอม own 6 ตัว แต่กำหนดให้อยู่ "บนยอด/ในถ้ำ/ในแอ่ง" ตาม `offset`/`ridges` ไม่แย่งพื้นที่ราบ
+- เพิ่ม `river` `frozen_river` เป็นไบโอมน้ำจืดจริง (ปัจจุบันไม่มี → แม่น้ำใช้ ocean)
+
+**Gate (ต้องผ่านก่อนถือว่าเสร็จ)**
+```bash
+python3 tools/validate_bundle.py --bundle twg_v3     # ต้อง OK
+python3 tools/biome_coverage.py spec/v3               # ต้อง coverage 52/52
+```
+`biome_coverage.py` (ต้องเขียนใหม่) ตรวจ 2 ชั้น:
+- **declared**: ทุกไบโอม vanilla 52 ตัวถูกอ้างใน spec
+- **reachable**: สุ่ม 20,000 จุดใน multi_noise space แล้วดูว่าแต่ละไบโอมถูกเลือกอย่างน้อย 1 ครั้ง (จับเคส "ประกาศแล้วแต่ไม่มีวันเกิด")
+
+### M10 — สิ่งก่อสร้างครบ
+
+**ทำอะไร**
+- เขียน `spec/vN/structures.json` เป็นของจริง (ปัจจุบันว่าง) — โครงสร้าง **own namespace** `twg_vN:`
+  - ผูกกับ **vanilla structure type** (`minecraft:village_plains` ฯลฯ) ได้ เพราะเป็นการ *อ้าง* ไม่ใช่คัดลอก data
+  - ระบุ `biomes` เป็น **รายชื่อไบโอมตรง ๆ** ในไฟล์ของเรา (ไม่ใช้ tag `minecraft:has_structure/...` เพราะ tag เป็น data ของ `minecraft:` → ผิดกติกา 3) — นี่คือวิธีที่ทำให้สิ่งก่อสร้างเกิดในไบโอม own ได้ด้วย
+- `structure_set` ของเราเอง สำหรับ spacing/separation ที่เหมาะกับภูมิประเทศสูง 2112
+- โครงสร้างที่ไม่ผูกไบโอม (stronghold) ปล่อยให้ vanilla จัดการ แต่ต้องยืนยันว่ายังทำงานกับ generator ของเรา
+
+**Gate**
+```bash
+python3 tools/structure_probe.py <world>   # ต้องเจอ: village, mineshaft, stronghold,
+                                           # ancient_city, trial_chambers, ruined_portal, ...
+```
+- ต้องมี **อย่างละ ≥1** ในโลกทดสอบที่สร้างจริง (ไม่ใช่แค่ประกาศ)
+- `/twg status` ต้องรายงานจำนวน structure set ที่โหลด
+
+### M11 — ฟีเจอร์/พื้นผิวให้เข้ากับไบโอมใหม่
+
+**ทำอะไร**
+- ทบทวน `features.json` 22 คู่: ไบโอมใหม่ที่อ้าง vanilla จะได้ฟีเจอร์ vanilla เองอยู่แล้ว (ไม่ต้องทำ)
+- ไบโอม own 6 ตัวต้องมีชุดฟีเจอร์ของตัวเอง (ตอนนี้มี 22 ตัวแต่ไม่ได้ผูกครบทุกไบโอม)
+- `surface.json`: เพิ่มกติกาหินโผล่ตามความชัน (แนวคิดจาก Larion ข้อ 5) — ทำใน `surface` ของเรา ไม่แตะ vanilla
+
+**Gate**
+```
+ทุกไบโอมใน spec ต้องมี placed_feature ≥ 1 (หรือเป็น ocean/river ที่ยอมรับได้ว่า 0)
+```
+ตรวจด้วย `tools/feature_coverage.py` (ใหม่)
+
+### M12 — ยกระดับภูมิประเทศ (แนวคิด Larion, คณิตของเรา)
+
+**ทำอะไร** (ทั้งหมดใน `kernel/`, column vars ต้อง y-independent)
+1. domain warp แนวนอนก่อนคำนวณความสูง
+2. temperature เป็นแถบ
+3. erosion เป็นโซน + mountain ranges
+4. river เป็นหุบเขาลึก
+
+**Gate (เข้มที่สุด เพราะกระทบสัญญาหลัก)**
+```bash
+python3 tools/verify_world.py <world>        # peak 2048, สูงสุด 2047, 0 blocks above
+python3 tools/seam_probe.py <world>          # seam ok
+python3 tools/blend_check.py <world> --from twg_v2 --to twg_v3
+```
+- `peak_heightmap` ต้องยัง **2048 เป๊ะ** หลังเปลี่ยนภูมิประเทศ — ถ้าเกิน = fail ไม่ใช่ "สวยขึ้น"
+- ต้องมี bundle ใหม่ + dry-run แถบ 2048 ผ่านก่อน
+
+---
+
+## 4. ลำดับที่แนะนำ และเหตุผล
+
+```
+M9 (ไบโอม)  →  M10 (structure)  →  M11 (feature)  →  M12 (terrain)
+```
+
+**ทำไมเรียงแบบนี้:** structure vanilla ส่วนใหญ่ผูกกับไบโอม (`has_structure` tags) ถ้าเพิ่ม structure ก่อนไบโอม จะได้ structure ที่ไม่มีที่ลง · และ M12 เปลี่ยนภูมิประเทศหนักที่สุด จึงต้องมาหลังสุดเพื่อไม่ให้ต้องรื้อ structure ที่เพิ่งวาง
+
+---
+
+## 5. สิ่งที่ "ไม่ทำ"
+
+| ไม่ทำ | เพราะ |
+|---|---|
+| คัดลอกไฟล์ JSON จาก JJThunder/Larion | ผิดกติกาข้อ 2 และ JJThunder เป็น data ของ `minecraft:` ทั้งกอง |
+| override `minecraft:` biome/DF/noise_settings จาก jar | ผิดกติกา 3 + ชนกับม็อดอื่น + ผูกกับ schema ที่เปลี่ยนได้ |
+| ใช้ `larion:flat_domain_warp` | เป็น DF type ของม็อดเขา ต้องมีม็อด Larion ถึงจะทำงาน |
+| เพิ่มความสูงโลกเป็น 640/2096 แบบ Larion/JJT | ล็อก 2112 เพื่อให้ peak 2048 เป๊ะ — เปลี่ยนแล้วสัญญาทั้งหมดพัง |
+| แก้ `twg_v1`/`twg_v2` ในที่ | ของที่ปล่อยแล้วต้องไม่ขยับ; งานใหม่ = `twg_v3` |
+
+---
+
+## 6. ความเสี่ยงและตัวกัน
+
+| ความเสี่ยง | ตัวกัน |
+|---|---|
+| ไบโอมประกาศครบแต่ไม่มีวันเกิด | `biome_coverage.py` ชั้น reachable (สุ่ม 20k จุด) |
+| multi_noise parameters ทับกัน → ไบโอมบางตัวหาย | ตรวจ pairwise overlap ใน validator |
+| structure วางบนภูมิประเทศสูงชัน → ลอย/จม | `structureGateAllows` + probe บนโลกจริง ไม่ใช่แค่ unit test |
+| domain warp ทำให้ peak เกิน 2048 | golden fixture + `verify_world.py` เป็น gate, ไม่ใช่ค่าประมาณ |
+| เปลี่ยนภูมิประเทศแล้ว seam ขาด | บังคับ dry-run แถบ 2048 + `seam_probe` ก่อน merge |
+| เข้าใจผิดเรื่องเวอร์ชัน JJThunder (ชื่อไฟล์ v1.0.0 ≠ เนื้อหา v0.9.0) | ยึด `pack.mcmeta`, บันทึกในเอกสาร |
+
+---
+
+## 7. นิยามของ "เสร็จ" (acceptance)
+
+1. `validate_bundle.py --bundle twg_v3` → **OK**
+2. coverage: declared **52/52** + reachable **52/52** (ไบโอม vanilla)
+3. โลกทดสอบจริงมี structure ครบทุกชนิดที่ควรมี **อย่างละ ≥1**
+4. ทุกไบโอมมี placed_feature (ยกเว้น ocean/river ที่ระบุเหตุผลได้)
+5. `verify_world.py` → peak **2048**, สูงสุด **2047**, above ceiling **0**
+6. `seam_probe` + `blend_check` ผ่านบนโลกที่มี frontier จริง
+7. test suite เขียวทั้งชุด (ปัจจุบัน 15 suites / 110 tests / 0 failures)
+
+---
+
+## 8. บันทึกแหล่งอ้างอิง
+
+| แหล่ง | ใช้อย่างไร | ไม่ใช้อย่างไร |
+|---|---|---|
+| `JJThunder_To_The_Max_26.2_v1.0.0.zip` (เนื้อใน v0.9.0) | ดูว่า "ครบ" หน้าตาเป็นอย่างไร (42 biome / 38 placed_feature / structure 5) | ไม่คัดลอกไฟล์/ค่าใด ๆ |
+| [Larion](https://github.com/ViciousBadger/larion-world-generation) (Apache-2.0) | วิธีคิด: domain warp, temperature bands, erosion zones, river valleys, cliff stone | ไม่คัดลอก JSON/DF และไม่พึ่ง DF type ของเขา |
+
+> ทั้งสองแหล่งเป็น **reference เชิงโครงสร้าง** เท่านั้น — ข้อมูล worldgen ของ `twg` ยังคงสร้างจากสเปกของเราเอง 100%
