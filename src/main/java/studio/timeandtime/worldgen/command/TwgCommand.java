@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.MinecraftServer;
@@ -17,6 +18,9 @@ import studio.timeandtime.worldgen.kernel.SpecBundle;
 import studio.timeandtime.worldgen.pin.PinDatapackWriter;
 import studio.timeandtime.worldgen.pin.PinStore;
 import studio.timeandtime.worldgen.pin.WorldPin;
+import studio.timeandtime.worldgen.pregen.PregenAdvisor;
+import studio.timeandtime.worldgen.pregen.RegionIndex;
+import studio.timeandtime.worldgen.pregen.WorldStorage;
 
 /**
  * {@code /twg status|bundles|verify} (permission level 4 / owners).
@@ -33,6 +37,14 @@ public final class TwgCommand {
                 .then(Commands.literal("status").executes(TwgCommand::status))
                 .then(Commands.literal("bundles").executes(TwgCommand::bundles))
                 .then(Commands.literal("verify").executes(TwgCommand::verify))
+                .then(Commands.literal("pregen")
+                    .executes(ctx -> pregenInfo(ctx, PregenAdvisor.DEFAULT_RADIUS_BLOCKS))
+                    .then(Commands.literal("info")
+                        .executes(ctx -> pregenInfo(ctx, PregenAdvisor.DEFAULT_RADIUS_BLOCKS))
+                        .then(Commands.argument("radius", com.mojang.brigadier.arguments.IntegerArgumentType.integer(16))
+                            .executes(ctx -> pregenInfo(
+                                ctx,
+                                com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "radius"))))))
         );
     }
 
@@ -76,6 +88,14 @@ public final class TwgCommand {
             && boot.pin().height() == overworld.getHeight()
             && boot.pin().logicalHeight() == overworld.getLogicalHeight();
         lines.add("height_match: " + matches);
+        Path worldDir = boot == null ? null : boot.worldDir();
+        Path overworldDir = worldDir == null ? null : WorldStorage.overworldDir(worldDir);
+        RegionIndex.Summary onDisk = overworldDir == null ? RegionIndex.Summary.EMPTY : RegionIndex.scan(overworldDir);
+        lines.add("pregen/frontier: " + onDisk.regionFiles() + " regions, " + onDisk.chunks()
+            + " chunks, ~" + PregenAdvisor.humanBytes(onDisk.bytes())
+            + " (radius seen ~" + onDisk.radiusBlocks() + " blocks)"
+            + " | disk free " + PregenAdvisor.humanBytes(worldDir == null ? 0L : freeBytesOf(worldDir)));
+        lines.add("pregen/tool: Chunky (see /twg pregen info <radius>)");
         source.sendSuccess(() -> Component.literal(String.join("\n", lines)), false);
         return 1;
     }
@@ -155,6 +175,70 @@ public final class TwgCommand {
         }
         source.sendFailure(Component.literal(String.join("\n", lines)));
         return 0;
+    }
+
+    private static int pregenInfo(com.mojang.brigadier.context.CommandContext<CommandSourceStack> ctx, int radiusBlocks) {
+        CommandSourceStack source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        ServerLevel overworld = server.overworld();
+        TwgConfig config = TwgRuntime.config();
+        double maxMspt = config == null ? 38.0 : config.pregenMaxMspt();
+        int minFreeGb = config == null ? 40 : config.pregenMinFreeDiskGb();
+
+        PinStore.Result boot = TwgRuntime.bootResult();
+        String worldLabel = boot == null ? WorldPin.SCHEMA + "" : boot.worldName();
+        Path worldDir = boot == null ? null : boot.worldDir();
+        Path overworldDir = worldDir == null ? null : WorldStorage.overworldDir(worldDir);
+        RegionIndex.Summary existing = overworldDir == null ? RegionIndex.Summary.EMPTY : RegionIndex.scan(overworldDir);
+
+        long total = PregenAdvisor.squareChunks(radiusBlocks);
+        long remaining = PregenAdvisor.remainingChunks(total, existing.chunks());
+        long freeBytes = worldDir == null ? 0L : freeBytesOf(worldDir);
+        long reserveBytes = (long) minFreeGb * 1024L * 1024L * 1024L;
+
+        List<String> lines = new ArrayList<>();
+        lines.add("Time WorldGen pregen plan (twg ships no pregen engine; Chunky does the work)");
+        lines.add("world: " + worldLabel + " dim=" + overworld.dimension().identifier()
+            + " min_y=" + overworld.getMinY() + " height=" + overworld.getHeight());
+        lines.add("radius: " + radiusBlocks + " blocks = " + total + " chunks"
+            + " (square shape; Chunky radius is also in blocks)");
+        lines.add("already on disk: " + existing.regionFiles() + " region files, " + existing.chunks()
+            + " chunks, ~" + PregenAdvisor.humanBytes(existing.bytes())
+            + " (radius seen ~" + existing.radiusBlocks() + " blocks)");
+        lines.add("still to generate: " + remaining + " chunks, estimated +"
+            + PregenAdvisor.humanBytes(PregenAdvisor.estimateBytesLow(remaining)) + " .. "
+            + PregenAdvisor.humanBytes(PregenAdvisor.estimateBytesHigh(remaining)));
+        lines.add("disk: " + PregenAdvisor.humanBytes(freeBytes) + " free"
+            + (freeBytes < reserveBytes
+                ? " — BELOW the " + minFreeGb + " GiB reserve (" + TwgConfig.PREGEN_MIN_FREE_DISK_GB + "); free space first"
+                : " (reserve " + minFreeGb + " GiB, OK)"));
+        lines.add("load: " + PregenAdvisor.msptAdvice(maxMspt));
+        lines.add("run these in order (console or /):");
+        BlockPos spawn = server.getRespawnData().pos();
+        int index = 1;
+        for (String command : PregenAdvisor.chunkyCommands(
+            overworld.dimension().identifier().toString(), spawn.getX(), spawn.getZ(), radiusBlocks, true)) {
+            lines.add("  " + index++ + ". " + command);
+        }
+        lines.add("control: " + String.join(" | ", PregenAdvisor.chunkyControlCommands()));
+        lines.add("note: Chunky and any other pregen both load chunks, so run one at a time.");
+        source.sendSuccess(() -> Component.literal(String.join("\n", lines)), false);
+        return 1;
+    }
+
+    private static long freeBytesOf(Path path) {
+        Path probe = path;
+        while (probe != null && !java.nio.file.Files.exists(probe)) {
+            probe = probe.getParent();
+        }
+        if (probe == null) {
+            return 0L;
+        }
+        try {
+            return java.nio.file.Files.getFileStore(probe).getUsableSpace();
+        } catch (java.io.IOException e) {
+            return 0L;
+        }
     }
 
     private static String shortHash(String hash) {
