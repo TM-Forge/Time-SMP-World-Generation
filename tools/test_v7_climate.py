@@ -52,7 +52,7 @@ DESERT_BIOMES = ("minecraft:badlands", "twg_v7:ash_flats",
 DESERT_P99_MAX = 200
 # Flipped by M18, the milestone that re-anchors the biome table. See the
 # module docstring for why M16 cannot enforce this itself.
-ENFORCE_DESERTS = False
+ENFORCE_DESERTS = True
 FAILURES: list[str] = []
 
 

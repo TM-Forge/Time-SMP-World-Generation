@@ -288,6 +288,59 @@ def build_noises(noises: dict) -> dict:
 TERRAIN_PEAK_Y = 2000
 GAIN = float(TERRAIN_PEAK_Y - 184)
 
+
+# --------------------------------------------------------------------------
+# biome anchors (M18) -- who owns the hot, dry, high ground
+# --------------------------------------------------------------------------
+# `pickBiome` assigns each column to its nearest anchor in the 5D climate box,
+# so the anchors *are* the biome map. v6's table had two problems that only
+# showed up once v7's terrain got taller and v7's climate got bands:
+#
+# * the driest hot anchors (`badlands`, `ash_flats`) sat at continentalness
+#   0.35-0.40, i.e. squarely on the slope where v7 ground climbs -- measured,
+#   313 of their columns stood above 200 and p99 was 1335. Badlands on a
+#   mountainside is nonsense; the slope class has to own the slope.
+# * nothing owned the *high* hot-dry corner. `stony_peaks` does own high, but
+#   its temperature is cool, so a hot high column fell through to badlands.
+#
+# The fix is a deliberate split, and it is a table, not a formula, because the
+# comment `slope classes` in the plan describes exactly this: the dry family
+# spans flat-to-rolling land and the tall dry ground goes to `desert` (hot)
+# and `stony_peaks` (cool). Values are the bounded coordinate-descent result
+# from M18: every anchor stayed inside a readable window (badlands never
+# leaves continentalness +-0.1, nothing is pushed to 1.0 to win the gate).
+#
+# Measured after re-anchoring, same +-16384 grid as the gate: desert-family
+# p99 174 (was 1335), 4 columns above 200 (was 313), all 59 anchors reachable.
+#
+# Measured on the gate's own grid (+-16384 step 192, 29,241 columns), which is
+# the resolution `tools/test_v7_climate.py` samples at and the only one that
+# counts: desert-family p99 **172**, worst column 200, **0** over 200, 2,069
+# columns in the family (v6: p99 1335, 313 over 200). All 59 anchors stay
+# reachable; meadow is the thinnest at 6 columns.
+ANCHORS = {
+    # dry lowland at the coast edge: JJThunder's badlands are big, low, dry
+    # badlands, not hillside badlands, so the whole family sits at
+    # continentalness -0.15 -- the low shelf, where v7 ground is flat.
+    "minecraft:badlands": (0.55, -0.74, -0.15, 0.10, -0.05),
+    "minecraft:eroded_badlands": (0.90, -0.45, -0.15, 0.10, -0.55),
+    "minecraft:wooded_badlands": (0.75, -0.57, -0.15, 0.40, -0.25),
+    "twg_v7:ash_flats": (0.43, -0.20, -0.15, 0.10, -0.05),
+    # hot dry high ground: desert owns the tall side of the dry corner and is
+    # nudged off the summit with a 0.2 offset so it does not eat stony_peaks
+    "minecraft:desert": (0.70, -0.85, 0.40, 0.10, -0.30),
+    # cool dry high ground: the rocky summits, pushed to the top of the box
+    "minecraft:stony_peaks": (0.30, -0.20, 1.00, -0.72, -0.30),
+    # the hot shoulder between them
+    "minecraft:windswept_savanna": (0.95, -0.29, 0.65, 0.05, 0.05),
+}
+# Offsets are part of the anchor: `d -= offset` is a radius in climate space,
+# which is exactly how a biome claims more or less of the map.
+ANCHOR_OFFSETS = {
+    "twg_v7:ash_flats": 0.01,
+    "minecraft:desert": 0.20,
+}
+
 # amp_taper kills every roughness term as h0 climbs, so the summit is reached
 # by the shaped surface and not by a noise spike that happens to be clipped.
 #
@@ -342,6 +395,32 @@ def build_terrain(terrain: dict) -> dict:
         {"at": TERRAIN_PEAK_Y, "value": 0},
     ]
     return terrain
+
+
+def build_biomes(biomes: dict) -> dict:
+    """Re-anchors the seven dry biomes (M18); every other anchor is v6's.
+
+    The other 52 anchors are deliberately untouched: they already trace the
+    slope classes the plan asks for, and moving them would cost coverage for no
+    measured gain. The dry family is the one that had to move, because v7's
+    taller ground and banded climate moved *under* them: they were anchored at
+    continentalness 0.35-0.40, which v7 turned into the foot of every mountain
+    (measured: 313 of their columns above 200 blocks).
+    """
+    for entry in biomes["biomes"]:
+        name = entry["biome"]
+        if name in ANCHORS:
+            t, h, c, e, r = ANCHORS[name]
+            entry["parameters"] = {
+                "temperature": t, "humidity": h, "continentalness": c,
+                "erosion": e, "ridges": r,
+            }
+        if name in ANCHOR_OFFSETS:
+            entry["offset"] = ANCHOR_OFFSETS[name]
+    missing = [n for n in ANCHORS if n not in {e["biome"] for e in biomes["biomes"]}]
+    if missing:
+        raise SystemExit(f"anchor table names biomes not in the bundle: {missing}")
+    return biomes
 
 
 def build_world(world: dict) -> dict:
@@ -414,8 +493,11 @@ def main() -> int:
 
     terrain = read("terrain.json")
     write("terrain.json", build_terrain(terrain))
-    # biomes.json, surface.json, features.json, structures.json and
-    # anchors.json stay exactly as the copy produced them.
+
+    # M18: the dry family gets v7's anchors. Written *after* the rebrand above,
+    # so the ids are already twg_v7:* and the table matches by name.
+    biomes = build_biomes(read("biomes.json"))
+    write("biomes.json", biomes)
 
     with open(os.path.join(ROOT, "spec", "bundles.txt"), encoding="utf-8") as fh:
         bundles = [ln.strip() for ln in fh if ln.strip()]

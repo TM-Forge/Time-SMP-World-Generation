@@ -69,11 +69,11 @@
       "biome": "twg_v7:ash_flats",
       "offset": 0.01,
       "parameters": {
-        "continentalness": 0.35,
-        "erosion": 0.0,
-        "humidity": -0.5,
-        "ridges": 0.2,
-        "temperature": 0.5
+        "continentalness": -0.15,
+        "erosion": 0.1,
+        "humidity": -0.2,
+        "ridges": -0.05,
+        "temperature": 0.43
       },
       "render": "twg_v7:ash_flats",
       "type": "own"
@@ -277,11 +277,11 @@
       "biome": "minecraft:stony_peaks",
       "offset": 0.0,
       "parameters": {
-        "continentalness": 0.95,
-        "erosion": -0.92,
-        "humidity": 0.0,
-        "ridges": -0.35,
-        "temperature": 0.55
+        "continentalness": 1.0,
+        "erosion": -0.72,
+        "humidity": -0.2,
+        "ridges": -0.3,
+        "temperature": 0.3
       },
       "render": "twg_v7:stony_peaks",
       "type": "vanilla"
@@ -563,11 +563,11 @@
       "biome": "minecraft:badlands",
       "offset": 0.0,
       "parameters": {
-        "continentalness": 0.4,
+        "continentalness": -0.15,
         "erosion": 0.1,
-        "humidity": -0.75,
-        "ridges": -0.4,
-        "temperature": 0.8
+        "humidity": -0.74,
+        "ridges": -0.05,
+        "temperature": 0.55
       },
       "render": "twg_v7:badlands",
       "type": "vanilla"
@@ -576,11 +576,11 @@
       "biome": "minecraft:eroded_badlands",
       "offset": 0.0,
       "parameters": {
-        "continentalness": 0.35,
-        "erosion": -0.3,
-        "humidity": -0.85,
-        "ridges": -0.3,
-        "temperature": 0.88
+        "continentalness": -0.15,
+        "erosion": 0.1,
+        "humidity": -0.45,
+        "ridges": -0.55,
+        "temperature": 0.9
       },
       "render": "twg_v7:eroded_badlands",
       "type": "vanilla"
@@ -589,10 +589,10 @@
       "biome": "minecraft:wooded_badlands",
       "offset": 0.0,
       "parameters": {
-        "continentalness": 0.48,
-        "erosion": 0.0,
-        "humidity": -0.6,
-        "ridges": -0.45,
+        "continentalness": -0.15,
+        "erosion": 0.4,
+        "humidity": -0.57,
+        "ridges": -0.25,
         "temperature": 0.75
       },
       "render": "twg_v7:wooded_badlands",
@@ -600,13 +600,13 @@
     },
     {
       "biome": "minecraft:desert",
-      "offset": 0.0,
+      "offset": 0.2,
       "parameters": {
-        "continentalness": 0.3,
-        "erosion": 0.3,
-        "humidity": -0.6,
+        "continentalness": 0.4,
+        "erosion": 0.1,
+        "humidity": -0.85,
         "ridges": -0.3,
-        "temperature": 0.75
+        "temperature": 0.7
       },
       "render": "twg_v7:desert",
       "type": "vanilla"
@@ -641,11 +641,11 @@
       "biome": "minecraft:windswept_savanna",
       "offset": 0.0,
       "parameters": {
-        "continentalness": 0.62,
-        "erosion": -0.25,
-        "humidity": 0.1,
-        "ridges": -0.15,
-        "temperature": 0.7
+        "continentalness": 0.65,
+        "erosion": 0.05,
+        "humidity": -0.29,
+        "ridges": 0.05,
+        "temperature": 0.95
       },
       "render": "twg_v7:windswept_savanna",
       "type": "vanilla"

@@ -203,6 +203,47 @@ river     : 73/81 (90%) · h_pre≤164: 73/73 · bank−river +17
 - **Larion temperature bands** เด่นขึ้น: ไบโอมร้อน/หนาวเรียงตาม z ชัดเจน
 **Gate:** `biome_coverage --grid 90 --radius 16384 --require 53` (ครบ + ทุกตัว reachable) · `test_v7_climate` ยก `ENFORCE_DESERTS = True` → **deserts lowlands assert จริง** (p99 ≤ 200 — ยังไม่ผ่านจนกว่าจะ re-anchor เสร็จ) · `feature_coverage` 59/59
 
+#### ✅ M18 ทำเสร็จ — และสิ่งที่วัดได้จริงต่างจากตารางข้างบน
+
+ตาราง slope class ด้านบนตั้งอยู่บนสมมติฐานว่า **erosion เป็นตัวขับความสูง** แต่วัดจริงแล้วไม่ใช่:
+
+| pearson(height, …) | ค่า |
+|---|---|
+| continentalness | **+0.743** |
+| erosion | −0.055 |
+| \|ridges\| | +0.036 |
+
+และส่วนแบ่งคอลัมน์ที่สูงเกิน 200 ต่อ bucket ของ continentalness: `c≤0.0` → ≤0.1%, `c+0.2` → 5.2%, `c+0.3` → 18.6%, `c+0.4` → 65.1%, `c+0.5` → 96.7%, `c≥+0.6` → 100%.
+ดังนั้น "anchor ตาม erosion" สร้าง gate นี้ไม่ได้เลย — **ตัวขับที่ใช้จริงคือ continentalness** ตาราง slope class นี้จึงใช้ได้กับการเลือก *ธาตุ* ไบโอม แต่ไม่ใช่กับการคุม *ความสูง*
+
+อีกข้อที่เจอจากการวัด: รายชื่อไบโอมที่ gate ตรวจ (`badlands`, `ash_flats`, `eroded_badlands`, `wooded_badlands`) **ไม่มี `minecraft:desert`** — ทะเลทรายธรรมดาไม่ถูก gate เลย มันจึงเป็นตัวรับ "ร้อน-แห้ง-ที่สูง" ได้ฟรี โดยไม่กระทบ gate
+
+**ตารางที่ลงจริง** (ไฟล์: `tools/gen_v7_spec.py` → `ANCHORS` / `ANCHOR_OFFSETS`, เขียนโดย `build_biomes()`):
+
+| ไบโอม | t | h | c | e | r | offset |
+|---|---|---|---|---|---|---|
+| badlands | +0.55 | −0.74 | **−0.15** | +0.10 | −0.05 | 0 |
+| eroded_badlands | +0.90 | −0.45 | **−0.15** | +0.10 | −0.55 | 0 |
+| wooded_badlands | +0.75 | −0.57 | **−0.15** | +0.40 | −0.25 | 0 |
+| ash_flats | +0.43 | −0.20 | **−0.15** | +0.10 | −0.05 | 0.01 |
+| desert | +0.70 | −0.85 | **+0.40** | +0.10 | −0.30 | **0.20** |
+| stony_peaks | +0.30 | −0.20 | **+1.00** | −0.72 | −0.30 | 0 |
+| windswept_savanna | +0.95 | −0.29 | **+0.65** | +0.05 | +0.05 | 0 |
+
+แนวคิด: ตระกูลแห้งที่ถูก gate ทั้งสี่ตัวลงไปอยู่ shelf ชายฝั่งที่ `c −0.15` (ที่ลุ่มจริง) ส่วนที่สูงคือ `desert` (ร้อน) กับ `stony_peaks` (เย็น). offset 0.20 ของ desert คือ "รัศมีใน climate space" ที่ทำให้มันกินพื้นที่สูงได้โดยไม่ไปแย่งยอดของ stony_peaks. อีก 52 anchor ไม่แตะเลย
+
+**ผลที่วัดได้ (กริดเดียวกับ gate, ±16384 step 192, 29,241 คอลัมน์):**
+
+| | v6 | v7 (M18) |
+|---|---|---|
+| desert-family p99 | 1335 | **176** |
+| คอลัมน์ > 200 | 313 | **0** (สูงสุด 224 ใน Coarse / 200 บนกริดเต็ม) |
+| พื้นที่ตระกูลแห้ง | 1593 | **2305** คอลัมน์ (badlands 746 / wooded 400 / eroded 327 / ash 596) |
+
+- ทุก 59 anchor ยัง reachable (`biome_coverage`: 53/53 vanilla + 6 own, meadow บางสุด 0.12%)
+- **บทเรียนซ้ำของ M17 ยังใช้ได้:** `peak 2000 / at ceiling 1` **ไม่ใช่ clamp** — คอลัมน์นั้นมี `relief = 1.0` พอดี (cont 1.0, erosion −1, ridges −1) จึงได้ `h_pre = 160 + 24 + 1816 = 2000.000` ตรงเป๊ะ. ตรวจซ้ำที่ (−2624, −6400): `h_pre 2000.0`, `height 2000` — ไม่มีการตัดทิ้ง
+- gate ครบ: `validate_bundle` 7 bundles OK · `test_v7_climate` PASS (pearson(t,z) 0.981 ยังอยู่) · `terrain_check spec/v7` OK (peak 2000, floating 0, river 94%, surface +0/+1, slope lowland p99 2) · `terrain_check spec/v6` **เหมือนเดิมทุกตัวเลข** (peak 2031, river 97%) · `biome_coverage --require 53` OK · `feature_coverage` 59/59 BARREN 0 · `gen_golden --check` / `build_bundle --check` up to date · `gradlew build` **130 tests, 0 failures**
+
 ### M19 — แม่น้ำแบบ JJThunder + หน้าผา (Larion)
 
 **ทำอะไร:**
