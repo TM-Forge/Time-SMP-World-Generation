@@ -361,6 +361,35 @@ RIVER_CARVE_CAP = 120.0
 RIVER_FLOOR_HIGH = 44.0
 RIVER_FLOOR_LOW = 30.0
 
+# --- M19b: meandering, wider, deeper rivers --------------------------------
+# Meander is an offset applied to the *margin* the Voronoi already produced, not
+# a second river shape: the margin is a distance-like field whose zero contour is
+# the channel, so adding a smooth low-frequency term slides that contour sideways
+# without ever creating a second one. That is why it cannot pinch the channel
+# shut -- the whole field moves together.
+#
+# Amplitude is in margin units and was converted to blocks on the gate grid: the
+# margin moves ~294 blocks per unit near the channel (p50), so 0.12 at the noise
+# peak is a ~35-block bend and the usual +/-0.06 is ~18 blocks. A quarter of that
+# would be invisible; four times it would fold the meander back on itself because
+# the bend wavelength (1/0.012 * 2pi ~ 520 blocks) has to stay well above twice
+# the bend amplitude.
+RIVER_BEND_SCALE = 0.012
+RIVER_BEND_GAIN = 0.12
+# v6's shoulders were (-0.15, 0)(-0.05, .45)(0, 1). Pulling the shoulder out to
+# -0.21 widens the wetted channel by roughly a third without touching the core
+# (the rel=1 segment still starts at margin 0), so the river gets broader, never
+# deeper-edged: the bank slope is unchanged, only the width of the cut is.
+RIVER_PROX_POINTS = [(-0.21, 0.0), (-0.07, 0.50), (0.0, 1.0), (2.5, 1.0)]
+# Deeper valley walls. The carve cap is the most a channel may cut below the real
+# ground, so raising it is what turns a shallow trough into a gorge; the floor
+# drops a further 8 blocks with it. Both are bounded by the measured gate
+# (river >= 90% at or below sea, bank - river >= +14): river_floor is an absolute
+# level, so a lower floor can only move columns toward the gate, never away.
+RIVER_CUT_CAP_V7 = 150.0
+RIVER_FLOOR_HIGH_V7 = 40.0
+RIVER_FLOOR_LOW_V7 = 18.0
+
 # The cave carve is masked out above 1880 -- near the summit there is no room
 # for a void under a top block that must stay solid. That mask has to follow
 # the peak down as well, or a v6-sized mask would start reaching into terrain
@@ -394,7 +423,64 @@ def build_terrain(terrain: dict) -> dict:
         {"at": TAPER_QUARTER, "value": 0.25},
         {"at": TERRAIN_PEAK_Y, "value": 0},
     ]
+    build_rivers(terrain)
     return terrain
+
+
+def build_rivers(terrain: dict) -> None:
+    """M19b: bends the channel, widens it and deepens the gorge.
+
+    The meander is written as a *new variable* (`river_bend`) evaluated between
+    `river_m` and `river_prox`, and `river_prox` then reads `river_prox_input`.
+    Introducing it as a variable rather than inlining keeps the spec readable and
+    gives the Java and Python evaluators something they already know how to
+    evaluate -- no new op, no new code path in either kernel.
+    """
+    if terrain["vars"]["river_prox"]["input"].get("name") != "river_m":
+        raise SystemExit("v7 rivers: expected river_prox to read river_m")
+    at = {p["at"]: p["value"] for p in terrain["vars"]["river_prox"]["points"]}
+    if at != {-0.15: 0.0, -0.05: 0.45, 0.0: 1.0, 2.5: 1.0}:
+        raise SystemExit(f"v7 rivers: unexpected v6 river_prox points {sorted(at)}")
+
+    # The bend: one low-frequency noise sample, scaled into margin units. The
+    # offset_z shifts the sample so the bend is not correlated with the warp
+    # already displacing the climate fields around it.
+    bend = {
+        "op": "mul",
+        "a": {
+            "op": "noise",
+            "noise": "warp",
+            "xz_scale": RIVER_BEND_SCALE,
+            "offset_z": 31337.0,
+        },
+        "b": RIVER_BEND_GAIN,
+    }
+    terrain["vars"]["river_bend"] = bend
+    terrain["vars"]["river_prox_input"] = {
+        "op": "add",
+        "a": {"op": "var", "name": "river_m"},
+        "b": {"op": "var", "name": "river_bend"},
+    }
+    terrain["vars"]["river_prox"]["input"] = {"op": "var", "name": "river_prox_input"}
+    terrain["vars"]["river_prox"]["points"] = [
+        {"at": float(a), "value": float(v)} for a, v in RIVER_PROX_POINTS
+    ]
+
+    terrain["vars"]["river_cut"]["b"]["max"] = RIVER_CUT_CAP_V7
+    floor = terrain["vars"]["river_floor"]
+    if floor["a"] != RIVER_FLOOR_HIGH or floor["b"]["b"] != 14.0:
+        raise SystemExit("v7 rivers: unexpected v6 river_floor shape")
+    floor["a"] = RIVER_FLOOR_HIGH_V7
+    floor["b"]["b"] = RIVER_FLOOR_HIGH_V7 - RIVER_FLOOR_LOW_V7
+
+    # The two new vars must be evaluated before the spline that reads them.
+    order = terrain["eval_order"]
+    if "river_m" not in order or "river_prox" not in order:
+        raise SystemExit("v7 rivers: river_m/river_prox missing from eval_order")
+    if "river_bend" in order:
+        raise SystemExit("v7 rivers: river_bend already present")
+    i = order.index("river_m")
+    order[i + 1:i + 1] = ["river_bend", "river_prox_input"]
 
 
 def build_biomes(biomes: dict) -> dict:
@@ -457,6 +543,30 @@ def build_surface(surface: dict) -> dict:
         "filler": "minecraft:stone",
         "filler_depth": int(surface["default"]["depth"]),
     }
+    return surface
+
+
+# --- M19b: the river bed reads as a river --------------------------------
+# v6 gave rivers sand over gravel, which is beach: from the bank a riverbed and a
+# sandbar look the same. Packed mud is the one vanilla block that reads as
+# "water was here" without inventing anything, so it replaces the top of both
+# river biomes while the gravel filler stays -- the bed under the waterline is
+# still a bed.
+RIVER_TOP_BLOCK = "minecraft:packed_mud"
+RIVER_BIOMES = ("river", "frozen_river")
+
+
+def build_river_surface(surface: dict) -> dict:
+    """M19b: packed mud for the river biomes (both vanilla spellings)."""
+    by_biome = surface["by_biome"]
+    for short in RIVER_BIOMES:
+        for key in (short, f"minecraft:{short}"):
+            rule = by_biome.get(key)
+            if rule is None:
+                continue
+            rule["top"] = RIVER_TOP_BLOCK
+    if surface["by_biome"][RIVER_BIOMES[0]]["top"] != RIVER_TOP_BLOCK:
+        raise SystemExit("river surface: expected by_biome.river to exist")
     return surface
 
 
@@ -537,8 +647,9 @@ def main() -> int:
     write("biomes.json", biomes)
 
     # M19: steep ground is bare rock, whatever the biome asked for.
-    write("surface.json", build_surface(read("surface.json")))
-
+    surface = build_surface(read("surface.json"))
+    # M19b: the river bed is mud, not a sandbar.
+    write("surface.json", build_river_surface(surface))
     with open(os.path.join(ROOT, "spec", "bundles.txt"), encoding="utf-8") as fh:
         bundles = [ln.strip() for ln in fh if ln.strip()]
     if BUNDLE not in bundles:

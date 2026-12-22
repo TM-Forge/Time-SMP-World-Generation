@@ -82,7 +82,7 @@
         },
         "frozen_river": {
             "filler": "minecraft:gravel",
-            "top": "minecraft:sand"
+            "top": "minecraft:packed_mud"
         },
         "grove": {
             "filler": "minecraft:dirt",
@@ -158,7 +158,7 @@
         },
         "river": {
             "filler": "minecraft:gravel",
-            "top": "minecraft:sand"
+            "top": "minecraft:packed_mud"
         },
         "savanna": {
             "filler": "minecraft:dirt",
