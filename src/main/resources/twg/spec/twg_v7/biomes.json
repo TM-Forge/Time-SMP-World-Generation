@@ -885,13 +885,13 @@
     },
     "basalt_spires": {
       "downfall": 0.0,
-      "fog_color": 3812412,
+      "fog_color": 5905036,
       "precipitation": false,
-      "sky_color": 2367018,
+      "sky_color": 2756164,
       "spawn_profile": "desert",
       "temperature": 1.4,
-      "water_color": 9395246,
-      "water_fog_color": 4860952
+      "water_color": 9193176,
+      "water_fog_color": 3805792
     },
     "beach": {
       "downfall": 0.8,
@@ -935,13 +935,13 @@
     },
     "crystal_hollow": {
       "downfall": 0.5,
-      "fog_color": 1059392,
+      "fog_color": 683678,
       "precipitation": true,
-      "sky_color": 727598,
+      "sky_color": 275022,
       "spawn_profile": "temperate",
       "temperature": 0.3,
-      "water_color": 4175048,
-      "water_fog_color": 1324618
+      "water_color": 3066096,
+      "water_fog_color": 411242
     },
     "dark_forest": {
       "downfall": 0.4,
@@ -1025,23 +1025,23 @@
     },
     "ember_caldera": {
       "downfall": 0.0,
-      "fog_color": 6037004,
+      "fog_color": 9316870,
       "precipitation": false,
-      "sky_color": 3805704,
+      "sky_color": 5117444,
       "spawn_profile": "desert",
       "temperature": 1.6,
-      "water_color": 13191698,
-      "water_fog_color": 7021576
+      "water_color": 15231518,
+      "water_fog_color": 8004616
     },
     "ember_underlands": {
       "downfall": 0.0,
-      "fog_color": 4723210,
+      "fog_color": 10230276,
       "precipitation": false,
-      "sky_color": 2755078,
+      "sky_color": 4065282,
       "spawn_profile": "desert",
       "temperature": 1.2,
-      "water_color": 14701082,
-      "water_fog_color": 5380620
+      "water_color": 16734740,
+      "water_fog_color": 7213572
     },
     "eroded_badlands": {
       "downfall": 0.0,
@@ -1105,13 +1105,13 @@
     },
     "fungal_deeps": {
       "downfall": 0.9,
-      "fog_color": 1325604,
+      "fog_color": 2006076,
       "precipitation": true,
-      "sky_color": 926744,
+      "sky_color": 670232,
       "spawn_profile": "temperate",
       "temperature": 0.2,
-      "water_color": 5224554,
-      "water_fog_color": 1589292
+      "water_color": 5171322,
+      "water_fog_color": 940580
     },
     "grove": {
       "downfall": 0.5,
@@ -1325,13 +1325,13 @@
     },
     "scoria_fields": {
       "downfall": 0.1,
-      "fog_color": 7223842,
+      "fog_color": 9189906,
       "precipitation": false,
-      "sky_color": 4860440,
+      "sky_color": 5382154,
       "spawn_profile": "desert",
       "temperature": 1.2,
-      "water_color": 11557416,
-      "water_fog_color": 5910038
+      "water_color": 14181406,
+      "water_fog_color": 7219724
     },
     "snowy_beach": {
       "downfall": 0.5,
