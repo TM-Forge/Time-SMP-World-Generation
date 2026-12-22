@@ -1,11 +1,11 @@
 {
   "files": {
-    "biomes.json": "12ea95a675b3a3e92cf3792c8e5ed403c21ce1ba5a47c3fb5572d730c78c8475",
+    "biomes.json": "8af7b295d58653c8db293346a028b3c0f4c2861ea2fd2c19bc5b11615f7c6402",
     "climate.json": "c237351d862bd2af01dbd624445ae16baeaea13f94ed5e7ea5e4a1d6ed2870af",
-    "features.json": "d1aac71220689d50a05d76042e730b7b70c907da19bea6b064240e2850cd5f43",
+    "features.json": "31f4636cc5700d3590b79c9b692a987001355edb9bc3b019a3cfb25fb4440eb5",
     "noise.json": "674f7ac81a26d614ddd9a5dd4d28414f7aa13d0ab7d08d6dfe4aeb101ce30839",
-    "structures.json": "1a038630f7902db52c938594a70ccf047a688be930734fac65b90cf8fea0bbd7",
-    "surface.json": "213035d78aedf9584617436b2f63f89bf512dcc24bb9683d5228dc469544c1f0",
+    "structures.json": "cf1b54e121e65f941a2697a247636f47d78e79a87d7a7847a5a68f88037371b8",
+    "surface.json": "61bf23873cdda15166f7dea9986d29684f7546530223da0162b3a17145883e08",
     "terrain.json": "9bd69d1341cd1826eeb00f18dfaab160b7e23ceae4e0e2824dfe9f10a5654b1e",
     "world.json": "465f8e0db6dfa7dee7fa08cfce19acaa3004b6cb07220b20f91b8a34b6c84b32"
   },

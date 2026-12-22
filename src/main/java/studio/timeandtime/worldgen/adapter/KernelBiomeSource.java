@@ -121,24 +121,30 @@ public final class KernelBiomeSource extends BiomeSource {
 
     @Override
     public BiomeResolver createResolver(Climate.Sampler sampler) {
-        return (quartX, quartY, quartZ) -> biomeAt(quartX, quartZ);
+        return (quartX, quartY, quartZ) -> biomeAt(quartX, quartY, quartZ);
     }
 
-    private Holder<Biome> biomeAt(int quartX, int quartZ) {
+    private Holder<Biome> biomeAt(int quartX, int quartY, int quartZ) {
         KernelEvaluator ev = this.evaluator;
         if (ev == null) {
             throw new IllegalStateException("twg kernel biome source used before seed was initialised");
         }
-        long key = (((long) quartX) << 32) ^ (quartZ & 0xFFFFFFFFL);
+        // The key must carry Y from M21 on: one column now resolves to a
+        // surface biome in its top section and to a cave biome further down,
+        // so a Y-less key would hand the ceiling's biome to the cavern.
+        long key = (((long) quartX) << 42) ^ (((long) quartZ) << 21) ^ (quartY & 0x1FFFFFL);
         Holder<Biome> cached = biomeCache.get(key);
         if (cached != null) {
             return cached;
         }
         double blockX = (double) quartX * 4.0 + 2.0;
         double blockZ = (double) quartZ * 4.0 + 2.0;
+        double blockY = (double) quartY * 4.0 + 2.0;
         // Climate-only: biome selection never reads a terrain variable, and the
         // full column evaluation here was what made /locate stall the server.
-        String biomeId = ev.biomeAt(blockX, blockZ);
+        // Y is a parameter, not a sample: the band comes from the section's own
+        // height, not from the climate field.
+        String biomeId = ev.biomeAt(blockX, blockZ, blockY);
         Holder<Biome> holder = holders.get(biomeId);
         if (holder == null) {
             throw new IllegalStateException("kernel selected unknown biome '" + biomeId + "'");
