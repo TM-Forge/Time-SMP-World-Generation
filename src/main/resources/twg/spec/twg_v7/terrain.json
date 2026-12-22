@@ -27,56 +27,232 @@
       "a": {
         "a": {
           "a": {
-            "input": {
-              "a": {
+            "a": {
+              "input": {
                 "a": {
-                  "noise": "cave",
-                  "op": "noise",
-                  "xz_scale": 0.35,
-                  "y_scale": 0.55
+                  "a": {
+                    "noise": "cave",
+                    "op": "noise",
+                    "xz_scale": 0.35,
+                    "y_scale": 0.55
+                  },
+                  "b": 2.8,
+                  "op": "mul"
                 },
-                "b": 2.8,
-                "op": "mul"
+                "max": 1.0,
+                "min": -1.0,
+                "op": "clamp"
               },
-              "max": 1.0,
-              "min": -1.0,
-              "op": "clamp"
+              "op": "spline",
+              "points": [
+                {
+                  "at": 0.3,
+                  "value": 0.0
+                },
+                {
+                  "at": 0.52,
+                  "value": 1.0
+                }
+              ]
             },
-            "op": "spline",
-            "points": [
-              {
-                "at": 0.3,
-                "value": 0.0
+            "b": {
+              "input": {
+                "a": {
+                  "name": "height",
+                  "op": "var"
+                },
+                "b": {
+                  "op": "y"
+                },
+                "op": "sub"
               },
-              {
-                "at": 0.52,
-                "value": 1.0
-              }
-            ]
+              "op": "spline",
+              "points": [
+                {
+                  "at": 0.0,
+                  "value": 0.0
+                },
+                {
+                  "at": 24.0,
+                  "value": 0.0
+                },
+                {
+                  "at": 64.0,
+                  "value": 1.0
+                }
+              ]
+            },
+            "op": "mul"
           },
           "b": {
             "input": {
-              "a": {
-                "name": "height",
-                "op": "var"
-              },
-              "b": {
-                "op": "y"
-              },
-              "op": "sub"
+              "op": "y"
             },
             "op": "spline",
             "points": [
               {
-                "at": 0.0,
+                "at": -64.0,
+                "value": 0.55
+              },
+              {
+                "at": -20.0,
+                "value": 1.0
+              },
+              {
+                "at": 180.0,
+                "value": 0.8
+              },
+              {
+                "at": 420.0,
+                "value": 0.25
+              },
+              {
+                "at": 700.0,
+                "value": 0.0
+              }
+            ]
+          },
+          "op": "mul"
+        },
+        "b": {
+          "a": {
+            "input": {
+              "name": "height",
+              "op": "var"
+            },
+            "op": "spline",
+            "points": [
+              {
+                "at": 1880.0,
+                "value": 1.0
+              },
+              {
+                "at": 2000.0,
+                "value": 0.0
+              }
+            ]
+          },
+          "b": 1.6,
+          "op": "mul"
+        },
+        "op": "mul"
+      },
+      "b": {
+        "a": {
+          "a": {
+            "a": {
+              "a": {
+                "input": {
+                  "a": {
+                    "a": {
+                      "a": {
+                        "noise": "weird",
+                        "offset_x": -9137.0,
+                        "op": "noise",
+                        "xz_scale": 0.045,
+                        "y_scale": 0.02
+                      },
+                      "op": "abs"
+                    },
+                    "b": 7.0,
+                    "op": "mul"
+                  },
+                  "max": 1.0,
+                  "min": 0.0,
+                  "op": "clamp"
+                },
+                "op": "spline",
+                "points": [
+                  {
+                    "at": 0.015,
+                    "value": 0.0
+                  },
+                  {
+                    "at": 0.28,
+                    "value": 2.6
+                  }
+                ]
+              },
+              "b": {
+                "input": {
+                  "a": {
+                    "name": "height",
+                    "op": "var"
+                  },
+                  "b": {
+                    "op": "y"
+                  },
+                  "op": "sub"
+                },
+                "op": "spline",
+                "points": [
+                  {
+                    "at": 24.0,
+                    "value": 0.0
+                  },
+                  {
+                    "at": 110.0,
+                    "value": 0.55
+                  },
+                  {
+                    "at": 340.0,
+                    "value": 1.0
+                  }
+                ]
+              },
+              "op": "mul"
+            },
+            "b": {
+              "input": {
+                "op": "y"
+              },
+              "op": "spline",
+              "points": [
+                {
+                  "at": -64.0,
+                  "value": 0.1
+                },
+                {
+                  "at": -32.0,
+                  "value": 0.85
+                },
+                {
+                  "at": 60.0,
+                  "value": 1.0
+                },
+                {
+                  "at": 340.0,
+                  "value": 0.95
+                },
+                {
+                  "at": 640.0,
+                  "value": 0.6
+                },
+                {
+                  "at": 900.0,
+                  "value": 0.4
+                },
+                {
+                  "at": 1200.0,
+                  "value": 0.0
+                }
+              ]
+            },
+            "op": "mul"
+          },
+          "b": {
+            "input": {
+              "name": "height",
+              "op": "var"
+            },
+            "op": "spline",
+            "points": [
+              {
+                "at": 800.0,
                 "value": 0.0
               },
               {
-                "at": 24.0,
-                "value": 0.0
-              },
-              {
-                "at": 64.0,
+                "at": 1200.0,
                 "value": 1.0
               }
             ]
@@ -85,56 +261,24 @@
         },
         "b": {
           "input": {
-            "op": "y"
-          },
-          "op": "spline",
-          "points": [
-            {
-              "at": -64.0,
-              "value": 0.55
-            },
-            {
-              "at": -20.0,
-              "value": 1.0
-            },
-            {
-              "at": 180.0,
-              "value": 0.8
-            },
-            {
-              "at": 420.0,
-              "value": 0.25
-            },
-            {
-              "at": 700.0,
-              "value": 0.0
-            }
-          ]
-        },
-        "op": "mul"
-      },
-      "b": {
-        "a": {
-          "input": {
             "name": "height",
             "op": "var"
           },
           "op": "spline",
           "points": [
             {
-              "at": 1880.0,
+              "at": 1880,
               "value": 1.0
             },
             {
-              "at": 2000.0,
+              "at": 2000,
               "value": 0.0
             }
           ]
         },
-        "b": 1.6,
         "op": "mul"
       },
-      "op": "mul"
+      "op": "add"
     },
     "op": "sub"
   },
