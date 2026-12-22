@@ -1,0 +1,90 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "count": 5,
+              "type": "minecraft:bat",
+              "weight": 10
+            }
+          ],
+          "creature": [
+            {
+              "count": 2,
+              "type": "minecraft:rabbit",
+              "weight": 10
+            },
+            {
+              "count": 1,
+              "type": "minecraft:polar_bear",
+              "weight": 2
+            },
+            {
+              "count": 2,
+              "type": "minecraft:wolf",
+              "weight": 6
+            }
+          ],
+          "monster": [
+            {
+              "count": 3,
+              "type": "minecraft:zombie",
+              "weight": 90
+            },
+            {
+              "count": 3,
+              "type": "minecraft:skeleton",
+              "weight": 95
+            },
+            {
+              "count": 3,
+              "type": "minecraft:spider",
+              "weight": 90
+            },
+            {
+              "count": 2,
+              "type": "minecraft:creeper",
+              "weight": 80
+            },
+            {
+              "count": 2,
+              "type": "minecraft:stray",
+              "weight": 30
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/fog_color": "#5a1a8c",
+    "minecraft:visual/sky_color": "#2a0e44",
+    "minecraft:visual/water_fog_color": "#16304a"
+  },
+  "carvers": [],
+  "downfall": 0.0,
+  "effects": {
+    "water_color": "#2e5f8f"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "twg_v8:ore_coal_band",
+      "twg_v8:ore_iron_band",
+      "twg_v8:ore_gold_band"
+    ],
+    [],
+    [],
+    [],
+    []
+  ],
+  "has_precipitation": false,
+  "temperature": 0.9
+}

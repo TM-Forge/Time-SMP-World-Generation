@@ -1,0 +1,10 @@
+{
+  "biomes": [
+    "twg_v8:desert",
+    "twg_v8:badlands",
+    "twg_v8:eroded_badlands"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "type": "minecraft:desert_pyramid"
+}

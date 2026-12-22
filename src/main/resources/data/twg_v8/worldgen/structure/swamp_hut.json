@@ -1,0 +1,10 @@
+{
+  "biomes": [
+    "twg_v8:swamp",
+    "twg_v8:mangrove_swamp",
+    "twg_v8:meadow"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "type": "minecraft:swamp_hut"
+}

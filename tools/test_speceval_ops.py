@@ -118,6 +118,125 @@ def main() -> int:
         noise.sample2(x * 0.01 + 7.0, z * 0.01 - 3.0),
     )
 
+    # --- M26: op derivative is the central difference along one axis --------
+    linear_x = {"op": "mul", "a": {"op": "x"}, "b": {"op": "const", "value": 3.0}}
+    check(
+        "derivative x of 3x",
+        ev.eval({"op": "derivative", "a": linear_x, "axis": "x"}, ctx, x, y, z),
+        3.0,
+    )
+    linear_z = {"op": "mul", "a": {"op": "z"}, "b": {"op": "const", "value": 5.0}}
+    check(
+        "derivative z of 5z",
+        ev.eval({"op": "derivative", "a": linear_z, "axis": "z"}, ctx, x, y, z),
+        5.0,
+    )
+    # eps must not change a linear derivative, and the default axis is x.
+    check(
+        "derivative x of 3x, eps 0.25",
+        ev.eval({"op": "derivative", "a": linear_x, "eps": 0.25}, ctx, x, y, z),
+        3.0,
+    )
+    check(
+        "derivative x of 3x, explicit axis default",
+        ev.eval({"op": "derivative", "a": linear_x}, ctx, x, y, z),
+        3.0,
+    )
+    # A field that does not vary along the asked axis differentiates to zero.
+    check(
+        "derivative z of 3x is 0",
+        ev.eval({"op": "derivative", "a": linear_x, "axis": "z"}, ctx, x, y, z),
+        0.0,
+    )
+
+    # --- op divergence is the Laplacian d2/dx2 + d2/dz2 ---------------------
+    # d2(x^2)/dx2 = 2 exactly, so this is an exact-number assertion.
+    quad_x = {"op": "mul", "a": {"op": "x"}, "b": {"op": "x"}}
+    check(
+        "divergence of x^2",
+        ev.eval({"op": "divergence", "a": quad_x}, ctx, x, y, z),
+        2.0,
+    )
+    quad_z = {"op": "mul", "a": {"op": "z"}, "b": {"op": "z"}}
+    check(
+        "divergence of z^2",
+        ev.eval({"op": "divergence", "a": quad_z}, ctx, x, y, z),
+        2.0,
+    )
+    check(
+        "divergence of x^2+z^2",
+        ev.eval(
+            {"op": "divergence", "a": {"op": "add", "a": quad_x, "b": quad_z}},
+            ctx, x, y, z,
+        ),
+        4.0,
+    )
+    # eps cancels out of a Laplacian: 2 stays 2 at a coarser stencil.
+    check(
+        "divergence of x^2, eps 0.5",
+        ev.eval({"op": "divergence", "a": quad_x, "eps": 0.5}, ctx, x, y, z),
+        2.0,
+    )
+    # A saddle has zero Laplacian, and a linear field has none at all.
+    saddle = {"op": "mul", "a": {"op": "x"}, "b": {"op": "z"}}
+    check(
+        "divergence of x*z is 0",
+        ev.eval({"op": "divergence", "a": saddle}, ctx, x, y, z),
+        0.0,
+    )
+    check(
+        "divergence of 3x is 0",
+        ev.eval({"op": "divergence", "a": linear_x}, ctx, x, y, z),
+        0.0,
+    )
+
+    # --- both ops on a noise field match the definition they state ---------
+    # The point of these two is that they are pure finite differences of the
+    # wrapped node, with no hidden smoothing, so a spec author can reason about
+    # the scale a slope class is read at.
+    noise_node = {"op": "noise", "noise": NOISE, "xz_scale": 0.004}
+
+    def noise_at(px: float, pz: float) -> float:
+        return noise.sample2(px * 0.004, pz * 0.004)
+
+    for eps in (1.0, 0.0625):
+        check(
+            f"derivative x of noise, eps {eps}",
+            ev.eval({"op": "derivative", "a": noise_node, "eps": eps}, ctx, x, y, z),
+            (noise_at(x + eps, z) - noise_at(x - eps, z)) / (2.0 * eps),
+        )
+        check(
+            f"derivative z of noise, eps {eps}",
+            ev.eval(
+                {"op": "derivative", "a": noise_node, "axis": "z", "eps": eps},
+                ctx, x, y, z,
+            ),
+            (noise_at(x, z + eps) - noise_at(x, z - eps)) / (2.0 * eps),
+        )
+        inv = 1.0 / (eps * eps)
+        here = noise_at(x, z)
+        check(
+            f"divergence of noise, eps {eps}",
+            ev.eval({"op": "divergence", "a": noise_node, "eps": eps}, ctx, x, y, z),
+            (noise_at(x + eps, z) - 2.0 * here + noise_at(x - eps, z)) * inv
+            + (noise_at(x, z + eps) - 2.0 * here + noise_at(x, z - eps)) * inv,
+        )
+
+    # Coarser stencils must actually change the reading (a silently ignored
+    # eps would pass every check above).
+    fine = ev.eval({"op": "divergence", "a": noise_node, "eps": 0.0625}, ctx, x, y, z)
+    coarse = ev.eval({"op": "divergence", "a": noise_node, "eps": 4.0}, ctx, x, y, z)
+    if fine == coarse:
+        FAILURES.append("divergence ignored eps")
+
+    # A bad axis is a spec error, not a silent default.
+    try:
+        ev.eval({"op": "derivative", "a": linear_x, "axis": "y"}, ctx, x, y, z)
+    except ValueError:
+        pass
+    else:
+        FAILURES.append("derivative accepted axis 'y'")
+
     # --- a column variable may use x/z (temperature band) but must still
     # agree with column() --------------------------------------------------
     band_node = {

@@ -45,12 +45,18 @@ PARAMS = ("temperature", "humidity", "continentalness", "erosion", "ridges")
 
 # The full vanilla overworld biome set. A biome that is not declared here cannot
 # ever generate, so "vanilla complete" is defined as exactly this list.
+#
+# The list is the reference pack's own vanilla count (PLAN-jjthunder-100.md §4:
+# 54 vanilla + 6 pack-own = 60). `frozen_ocean` was the one vanilla biome this
+# list omitted while `deep_frozen_ocean` was present -- a gap, not a choice, and
+# twg_v7 shipped without it. twg_v8 adds it, so the list grows to 54.
 VANILLA_OVERWORLD = [
     "badlands", "bamboo_jungle", "beach", "birch_forest", "cherry_grove",
     "cold_ocean", "dark_forest", "deep_cold_ocean", "deep_dark",
     "deep_frozen_ocean", "deep_lukewarm_ocean", "deep_ocean", "desert",
     "dripstone_caves", "eroded_badlands", "flower_forest", "forest",
-    "frozen_peaks", "frozen_river", "grove", "ice_spikes", "jagged_peaks",
+    "frozen_ocean", "frozen_peaks", "frozen_river", "grove", "ice_spikes",
+    "jagged_peaks",
     "jungle", "lukewarm_ocean", "lush_caves", "mangrove_swamp", "meadow",
     "mushroom_fields", "ocean", "old_growth_birch_forest", "old_growth_pine_taiga",
     "old_growth_spruce_taiga", "pale_garden", "plains", "river", "savanna",

@@ -15,8 +15,27 @@ import java.util.Map;
  */
 public final class KernelEvaluator {
     private static final String[] BIOME_PARAMETERS = {
-        "temperature", "humidity", "continentalness", "erosion", "ridges"
+        "temperature", "humidity", "continentalness", "erosion", "depth", "ridges"
     };
+
+    /**
+     * How Y maps onto the {@code depth} climate parameter (M25).
+     *
+     * <p>The reference pack selects its underground family with
+     * {@code weirdness = -1.5} <em>and</em> {@code depth}: 0.02..1 for
+     * {@code underground} and the shallow caves, 1..2 for
+     * {@code underground_deep}/{@code deep_dark} (PLAN-jjthunder-100.md 4.1).
+     * We derive the same two-band value from absolute Y instead of a noise
+     * field, so the two mechanisms agree by construction: y &gt;= 0 is 0.0,
+     * y = -32 is 1.0 (UNDERGROUND_TOP_Y, the band boundary), y &lt;= -64 is 2.0.
+     *
+     * <p>Bundles v1..v7 declare no {@code depth} on any anchor, so every anchor
+     * value is 0.0 and the extra term is identical for all of them: their
+     * ranking is unchanged and a released world cannot be disturbed.
+     */
+    static double depthAt(double y) {
+        return y >= 0.0 ? 0.0 : Math.min(2.0, -y / 32.0);
+    }
     private final SpecBundle spec;
     private final long seed;
     private final List<String> climateOrder;
@@ -317,6 +336,36 @@ public final class KernelEvaluator {
                     return av + (bv - av) * tv;
                 };
             }
+            case "derivative": {
+                // M26: finite-difference slope. Mirrors speceval.py exactly,
+                // including using division rather than a reciprocal multiply.
+                Expr a = compile(obj.get("a"));
+                double eps = obj.has("eps") ? obj.get("eps").getAsDouble() : 1.0;
+                String axis = obj.has("axis") ? obj.get("axis").getAsString() : "x";
+                if (!axis.equals("x") && !axis.equals("z")) {
+                    throw new IllegalArgumentException(
+                        "derivative axis must be 'x' or 'z', got " + axis);
+                }
+                if (axis.equals("x")) {
+                    return (env, x, y, z) -> (a.eval(env, x + eps, y, z)
+                        - a.eval(env, x - eps, y, z)) / (2.0 * eps);
+                }
+                return (env, x, y, z) -> (a.eval(env, x, y, z + eps)
+                    - a.eval(env, x, y, z - eps)) / (2.0 * eps);
+            }
+            case "divergence": {
+                Expr a = compile(obj.get("a"));
+                double eps = obj.has("eps") ? obj.get("eps").getAsDouble() : 1.0;
+                double inv = 1.0 / (eps * eps);
+                return (env, x, y, z) -> {
+                    double here = a.eval(env, x, y, z);
+                    double dxx = (a.eval(env, x + eps, y, z) - 2.0 * here
+                        + a.eval(env, x - eps, y, z)) * inv;
+                    double dzz = (a.eval(env, x, y, z + eps) - 2.0 * here
+                        + a.eval(env, x, y, z - eps)) * inv;
+                    return dxx + dzz;
+                };
+            }
             case "spline": {
                 Expr input = compile(obj.get("input"));
                 JsonArray pts = obj.getAsJsonArray("points");
@@ -428,6 +477,30 @@ public final class KernelEvaluator {
                 double t = KernelMath.clamp(eval(obj.get("t"), ctx, x, y, z), 0.0, 1.0);
                 return a + (b - a) * t;
             }
+            case "derivative": {
+                double eps = obj.has("eps") ? obj.get("eps").getAsDouble() : 1.0;
+                String axis = obj.has("axis") ? obj.get("axis").getAsString() : "x";
+                if (!axis.equals("x") && !axis.equals("z")) {
+                    throw new IllegalArgumentException(
+                        "derivative axis must be 'x' or 'z', got " + axis);
+                }
+                if (axis.equals("x")) {
+                    return (eval(obj.get("a"), ctx, x + eps, y, z)
+                        - eval(obj.get("a"), ctx, x - eps, y, z)) / (2.0 * eps);
+                }
+                return (eval(obj.get("a"), ctx, x, y, z + eps)
+                    - eval(obj.get("a"), ctx, x, y, z - eps)) / (2.0 * eps);
+            }
+            case "divergence": {
+                double eps = obj.has("eps") ? obj.get("eps").getAsDouble() : 1.0;
+                double inv = 1.0 / (eps * eps);
+                double here = eval(obj.get("a"), ctx, x, y, z);
+                double dxx = (eval(obj.get("a"), ctx, x + eps, y, z) - 2.0 * here
+                    + eval(obj.get("a"), ctx, x - eps, y, z)) * inv;
+                double dzz = (eval(obj.get("a"), ctx, x, y, z + eps) - 2.0 * here
+                    + eval(obj.get("a"), ctx, x, y, z - eps)) * inv;
+                return dxx + dzz;
+            }
             case "spline": {
                 double inp = eval(obj.get("input"), ctx, x, y, z);
                 JsonArray pts = obj.getAsJsonArray("points");
@@ -456,6 +529,16 @@ public final class KernelEvaluator {
             default:
                 throw new IllegalArgumentException("unknown op " + op);
         }
+    }
+
+    /** Optional string field, used by the M28 ordered surface-rule walker. */
+    private static String optString(JsonObject obj, String key, String fallback) {
+        return obj.has(key) ? obj.get(key).getAsString() : fallback;
+    }
+
+    /** Optional int field, used by the M28 ordered surface-rule walker. */
+    private static int optInt(JsonObject obj, String key, int fallback) {
+        return obj.has(key) ? obj.get(key).getAsInt() : fallback;
     }
 
     private double evalValue(JsonElement value, Map<String, Double> ctx, double x, double y, double z) {
@@ -555,6 +638,9 @@ public final class KernelEvaluator {
         for (int p = 0; p < paramCount; p++) {
             target[p] = ctx.getOrDefault(BIOME_PARAMETERS[p], 0.0);
         }
+        // M25: `depth` is not a column climate var, it is a function of Y at the
+        // sample point, so it is filled in here rather than read from the map.
+        target[4] = depthAt(y);
         byte first;
         byte second = -1;
         if (y >= 0.0) {
@@ -639,6 +725,89 @@ public final class KernelEvaluator {
         JsonObject rules = spec.surface();
         int sea = (int) seaLevel;
         int top = col.height();
+        String shortName = col.biome().contains(":") ? col.biome().substring(col.biome().indexOf(':') + 1) : col.biome();
+
+        // M28: the surface is an ordered step list in the spec. Walk it, so the
+        // shipped jar and tools/speceval.py answer from the same data and cannot
+        // drift apart. Each step may override what the earlier ones decided.
+        JsonArray steps = rules.has("surface_rules") ? rules.getAsJsonArray("surface_rules") : null;
+        if (steps != null) {
+            String topId = null;
+            String filler = null;
+            String snowTop = null;
+            String underwater = null;
+            int underwaterDepth = 0;
+            int fillerDepth = rules.getAsJsonObject("default").get("depth").getAsInt();
+            for (JsonElement el : steps) {
+                JsonObject step = el.getAsJsonObject();
+                String kind = optString(step, "kind", "");
+                switch (kind) {
+                    case "underwater" -> {
+                        int depth = optInt(step, "depth", 3);
+                        if (top < sea - 1 && 0 < depth) {
+                            JsonObject under = rules.getAsJsonObject("underwater");
+                            String key = top >= sea - optInt(step, "shallow_below_sea", 6) ? "shallow" : "deep";
+                            underwater = under != null && under.has(key) ? under.get(key).getAsString() : "minecraft:gravel";
+                            underwaterDepth = depth;
+                        }
+                    }
+                    case "biome_set" -> {
+                        JsonArray biomes = step.getAsJsonArray("biomes");
+                        for (JsonElement b : biomes) {
+                            if (b.getAsString().equals(shortName)) {
+                                JsonObject blocks = step.getAsJsonObject("blocks").getAsJsonObject(shortName);
+                                topId = blocks.get("top").getAsString();
+                                filler = blocks.get("filler").getAsString();
+                                break;
+                            }
+                        }
+                    }
+                    case "by_biome" -> {
+                        JsonObject rule = surfaceByBiome.get(shortName);
+                        if (rule == null) {
+                            rule = surfaceByBiome.get(col.biome());
+                        }
+                        if (rule == null) {
+                            rule = rules.getAsJsonObject("default");
+                        }
+                        topId = rule.get("top").getAsString();
+                        filler = rule.get("filler").getAsString();
+                        snowTop = rule.has("top_snow") ? rule.get("top_snow").getAsString() : null;
+                    }
+                    case "above_y" -> {
+                        String field = optString(step, "field", "");
+                        int limit = rules.has(field) ? rules.get(field).getAsInt() : Integer.MAX_VALUE;
+                        if (top >= limit) {
+                            if (step.has("use_top_snow") && step.get("use_top_snow").getAsBoolean()) {
+                                return new SurfaceProfile(snowTop, filler, fillerDepth, underwater, underwaterDepth);
+                            } else if (step.has("top")) {
+                                topId = step.get("top").getAsString();
+                                filler = step.get("filler").getAsString();
+                            }
+                        }
+                    }
+                    case "cliff" -> {
+                        JsonObject cliff = rules.getAsJsonObject(optString(step, "field", "cliff"));
+                        if (cliff != null && top >= sea && isCliff(col, cliff.get("min_step").getAsInt())) {
+                            topId = cliff.get("top").getAsString();
+                            filler = cliff.get("filler").getAsString();
+                        }
+                    }
+                    case "filler_depth" -> {
+                        JsonObject def = rules.getAsJsonObject(optString(step, "field", "default"));
+                        fillerDepth = def.get("depth").getAsInt();
+                    }
+                    default -> {
+                    }
+                }
+            }
+            if (topId == null) {
+                topId = rules.getAsJsonObject("default").get("top").getAsString();
+                filler = rules.getAsJsonObject("default").get("filler").getAsString();
+            }
+            return new SurfaceProfile(topId, filler, fillerDepth, underwater, underwaterDepth);
+        }
+
         String underwater = null;
         int underwaterDepth = 0;
         if (top < sea - 1) {
@@ -648,7 +817,6 @@ public final class KernelEvaluator {
             underwaterDepth = 3;
         }
 
-        String shortName = col.biome().contains(":") ? col.biome().substring(col.biome().indexOf(':') + 1) : col.biome();
         JsonObject rule = surfaceByBiome.get(shortName);
         if (rule == null) {
             rule = surfaceByBiome.get(col.biome());

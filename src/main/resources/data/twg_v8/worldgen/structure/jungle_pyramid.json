@@ -1,0 +1,10 @@
+{
+  "biomes": [
+    "twg_v8:jungle",
+    "twg_v8:bamboo_jungle",
+    "twg_v8:sparse_jungle"
+  ],
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "type": "minecraft:jungle_temple"
+}
