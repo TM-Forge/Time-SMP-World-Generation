@@ -227,6 +227,23 @@ public final class SpecBundle {
         return structures;
     }
 
+    /**
+     * A copy of this bundle with one surface entry removed.
+     *
+     * <p>Exists so a test can ask what a column would look like *without* a
+     * surface rule and compare the two answers against each other: a rule whose
+     * only observable effect is "some block is stone" cannot be told apart from
+     * a biome that was already stone. Only the surface document is touched --
+     * the manifest hash is deliberately left alone, because this copy is never
+     * written to disk and must not pretend to be a shippable bundle.
+     */
+    public SpecBundle withoutSurfaceKey(String key) {
+        JsonObject trimmed = surface.deepCopy();
+        trimmed.remove(key);
+        return new SpecBundle(id, namespace, manifestSha256, manifest, world, noise, climate,
+            terrain, biomes, trimmed, features, structures);
+    }
+
     public int minY() {
         return world.get("min_y").getAsInt();
     }

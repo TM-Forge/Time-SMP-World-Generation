@@ -254,6 +254,18 @@ river     : 73/81 (90%) · h_pre≤164: 73/73 · bank−river +17
 5. **แฟนตาซี (§1.4 ด้าน A):** หุบเขาแม่น้ำลึกขึ้น + ผนังหน้าผาเป็นผนังหินเปลือยต่อเนื่องยาว (ไม่ใช่เนินลาด) — ความชันเพิ่มได้ แต่**ห้ามปลิ้นเป็นแผ่น/สะพานลอย** (คอลัมน์ใต้ผนังต้องมีหิน support → ผ่าน floatscan)
 **Gate:** `terrain_check` river ≥90% · h_pre≤164 100% · bank−river ≥ +14 · slope ที่ราบ p99 ≤3 · floating 0
 
+**ผลหน้าผา (วัดแล้ว — ข้อ 4/5 ทำเสร็จ, ข้อ 1–3 ยกไป M19b):**
+
+`surface.json` ของ v7 มี `cliff` แล้ว: `{min_step: 8, top/filler: minecraft:stone, filler_depth: 3}` — เกณฑ์คือ **ความชัน ไม่ใช่ความสูง** เพราะ `stone_above_y` ตอบคำถามคนละข้อ: มันเพนต์ยอดทั้งยอดเป็นหินแม้ยอดนั้นราบ และคอลัมน์ชันทุกคอลัมน์ในกริด v7 อยู่ **ต่ำกว่า** เส้น 1450 จึงไม่เคยได้หินเลย
+
+- ลำดับกฎ: biome → treeline (`stone_above_y`) → **cliff** → snow — ผนังที่หิมะปกคลุมยังได้ top_snow ตามเดิม
+- probe คือผลต่างกับเพื่อนบ้าน 1 บล็อก 4 ด้าน (บน evaluator ตัวเดียวกัน) · `top >= sea` กันไม่ให้ก้นทะเลกลายเป็นหิน
+- **baseline diff (เปิด/ปิดกฎ) บน 3,422 คอลัมน์แผ่นดิน: เปลี่ยน 21 คอลัมน์ (0.61%), ละเมิด 0** — ทุกคอลัมน์ที่เปลี่ยนชัน ≥8 จริง
+- กับดักที่เจอ: วัดหยาบรอบแรกได้ "30.27% เป็นหิน" เพราะ `stony_shore`/`peaks` เป็นหินอยู่แล้ว — ต้องวัดด้วย baseline diff ไม่ใช่การนับ block id
+- parity: `tools/gen_v7_surface_fixture.py` → `src/test/resources/golden/twg_v7/surface.json` (21 คอลัมน์หน้าผา + 227 คอลัมน์พื้นราบ, min_step 8) · `SurfaceCliffParityTest` เทียบ top/filler/baseline_top แบบเป๊ะกับ `speceval.py` และยืนยันคุณสมบัติ "ติดเฉพาะที่ชัน"
+- `SpecBundle.withoutSurfaceKey(key)` เกิดเพื่อเทสต์นี้ (copy immutable, ไม่แตะ manifest hash)
+- gate: `terrain_check spec/v7` OK (peak 2000, floating 0, river 94%, slope p99 7) · `spec/v6` **เหมือนเดิม** (peak 2031, river 97%) · `biome_coverage` 59/59 · `feature_coverage` BARREN 0 · `validate_bundle` 7 bundles · `gen_golden --check` / `build_bundle --check` / fixture `--check` up to date · `gradlew build` 132 tests 0 fail
+
 ### M20 — ถ้ำ Underlands แบบ JJThunder (อลังการ)
 
 **ทำอะไร** ใน `terrain.json density` ของ v7:
