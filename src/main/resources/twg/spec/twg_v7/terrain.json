@@ -158,6 +158,8 @@
     "roll_term",
     "h_pre",
     "river_m",
+    "river_bend",
+    "river_prox_input",
     "river_prox",
     "river_channel",
     "river_floor",
@@ -610,6 +612,16 @@
         }
       ]
     },
+    "river_bend": {
+      "a": {
+        "noise": "warp",
+        "offset_z": 31337.0,
+        "op": "noise",
+        "xz_scale": 0.012
+      },
+      "b": 0.12,
+      "op": "mul"
+    },
     "river_channel": {
       "input": {
         "a": {
@@ -653,20 +665,20 @@
           },
           "op": "sub"
         },
-        "max": 120.0,
+        "max": 150.0,
         "min": 0.0,
         "op": "clamp"
       },
       "op": "mul"
     },
     "river_floor": {
-      "a": 44.0,
+      "a": 40.0,
       "b": {
         "a": {
           "name": "river_channel",
           "op": "var"
         },
-        "b": 14.0,
+        "b": 22.0,
         "op": "mul"
       },
       "op": "sub"
@@ -4875,18 +4887,18 @@
     },
     "river_prox": {
       "input": {
-        "name": "river_m",
+        "name": "river_prox_input",
         "op": "var"
       },
       "op": "spline",
       "points": [
         {
-          "at": -0.15,
+          "at": -0.21,
           "value": 0.0
         },
         {
-          "at": -0.05,
-          "value": 0.45
+          "at": -0.07,
+          "value": 0.5
         },
         {
           "at": 0.0,
@@ -4897,6 +4909,17 @@
           "value": 1.0
         }
       ]
+    },
+    "river_prox_input": {
+      "a": {
+        "name": "river_m",
+        "op": "var"
+      },
+      "b": {
+        "name": "river_bend",
+        "op": "var"
+      },
+      "op": "add"
     },
     "roll": {
       "a": {
