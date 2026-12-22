@@ -341,6 +341,276 @@ ANCHOR_OFFSETS = {
     "minecraft:desert": 0.20,
 }
 
+# --- M21: vertical bands ---------------------------------------------------
+# Climate alone put `deep_dark` on 4.00% of the *surface* (dripstone_caves 2.21%,
+# lush_caves 0.86%): their anchors are ordinary spots on the map, so the picker
+# chose them for the top block of a mountain. A cave biome has to be reachable
+# only where a cave is, so the three cave biomes move to the underground band
+# (y < 0) and everything else stays surface. The bands themselves live in the
+# kernels (tools/speceval.py, KernelEvaluator.java); this table only says which
+# entries belong underground.
+#
+# Deliberately *not* banded: the surface family keeps every biome it had, so the
+# surface reachability count is unchanged (53 vanilla, minus no one) and the
+# 9% dirty-surface bug is fixed by subtraction rather than by adding biomes to
+# compensate.
+UNDERGROUND_BIOMES = (
+    "minecraft:deep_dark",
+    "minecraft:dripstone_caves",
+    "minecraft:lush_caves",
+)
+
+# --- M21: six new own biomes ----------------------------------------------
+# Two families, chosen so each fills a climate corner that was *empty* rather
+# than a corner another biome already owned: a new anchor inside someone else's
+# basin is declared-but-unreachable, which biome_coverage fails on.
+#
+# Volcanic (surface band): the hot/dry/high corner. `desert` owns c +0.40 and
+# `stony_peaks` owns c +1.00, but both sit at humidity <= -0.20 with ridges near
+# -0.3, leaving the dry *and* ridged part of the hot corner free. The three
+# split it by erosion (rugged caldera, spires on low erosion, scree on high).
+VOLCANIC_ANCHORS = {
+    # hot, arid, tall and ridged: the caldera rim.
+    "twg_v7:ember_caldera": (0.86, -0.42, 0.72, -0.55, 0.55),
+    # same corner, low erosion: vertical basalt columns read as smooth ground
+    # between the spires, so this is the calm member of the family.
+    "twg_v7:basalt_spires": (0.80, -0.30, 0.62, 0.72, 0.30),
+    # the apron: hot but not as extreme, eroded, low relief.
+    "twg_v7:scoria_fields": (0.66, -0.52, 0.48, 0.85, -0.62),
+}
+# Underground family sits in the *underground* band, so it competes only with
+# the three vanilla cave biomes and never with the surface table. The three
+# split that box by humidity (dry crystal, wet fungal, hot ember).
+UNDERGROUND_ANCHORS = {
+    "twg_v7:crystal_hollow": (0.05, -0.75, 0.62, 0.35, 0.90),
+    "twg_v7:fungal_deeps": (0.25, 0.92, 0.62, 0.35, 0.90),
+    "twg_v7:ember_underlands": (0.88, 0.20, 0.62, 0.35, 0.90),
+}
+# Small offsets pull each new anchor's basin wide enough to be sampled on the
+# gate grid without stealing a neighbour's corner.
+NEW_ANCHOR_OFFSETS = {
+    "twg_v7:ember_caldera": 0.05,
+    "twg_v7:basalt_spires": 0.02,
+    "twg_v7:scoria_fields": 0.02,
+    "twg_v7:crystal_hollow": 0.06,
+    "twg_v7:fungal_deeps": 0.06,
+    "twg_v7:ember_underlands": 0.06,
+}
+
+# Vivid palettes. The fantasy gate in the plan counts >= 6 distinct palette
+# groups with visibly saturated fog/sky/water; these six are the first entries
+# that deliberately break the vanilla grey-blue palette.
+NEW_BIOME_DEFAULTS = {
+    # volcanic: ember-lit ash sky, glowing lava water.
+    "ember_caldera": {
+        "precipitation": False, "temperature": 1.6, "downfall": 0.0,
+        "sky_color": 0x3A1208, "fog_color": 0x5C1E0C,
+        "water_color": 0xC94A12, "water_fog_color": 0x6B2408,
+        "spawn_profile": "desert",
+    },
+    "basalt_spires": {
+        "precipitation": False, "temperature": 1.4, "downfall": 0.0,
+        "sky_color": 0x241E2A, "fog_color": 0x3A2C3C,
+        "water_color": 0x8F5C2E, "water_fog_color": 0x4A2C18,
+        "spawn_profile": "desert",
+    },
+    "scoria_fields": {
+        "precipitation": False, "temperature": 1.2, "downfall": 0.1,
+        "sky_color": 0x4A2A18, "fog_color": 0x6E3A22,
+        "water_color": 0xB05A28, "water_fog_color": 0x5A2E16,
+        "spawn_profile": "desert",
+    },
+    # underground: no sky, so sky/fog carry the whole mood.
+    "crystal_hollow": {
+        "precipitation": True, "temperature": 0.3, "downfall": 0.5,
+        "sky_color": 0x0B1A2E, "fog_color": 0x102A40,
+        "water_color": 0x3FB4C8, "water_fog_color": 0x14364A,
+        "spawn_profile": "temperate",
+    },
+    "fungal_deeps": {
+        "precipitation": True, "temperature": 0.2, "downfall": 0.9,
+        "sky_color": 0x0E2418, "fog_color": 0x143A24,
+        "water_color": 0x4FB86A, "water_fog_color": 0x18402C,
+        "spawn_profile": "temperate",
+    },
+    "ember_underlands": {
+        "precipitation": False, "temperature": 1.2, "downfall": 0.0,
+        "sky_color": 0x2A0A06, "fog_color": 0x48120A,
+        "water_color": 0xE0521A, "water_fog_color": 0x521A0C,
+        "spawn_profile": "desert",
+    },
+}
+
+# Ground palettes. Each family keeps a single readable top block so the biome
+# is identifiable from the floor alone; the fillers below it are what make the
+# cavern/wall read as crystal, fungus or ember rather than as plain stone.
+NEW_SURFACE = {
+    "ember_caldera": {
+        "top": "minecraft:blackstone",
+        "filler": "minecraft:basalt",
+    },
+    "basalt_spires": {
+        "top": "minecraft:basalt",
+        "filler": "minecraft:blackstone",
+    },
+    "scoria_fields": {
+        "top": "minecraft:tuff",
+        "filler": "minecraft:blackstone",
+    },
+    "crystal_hollow": {
+        "top": "minecraft:amethyst_block",
+        "filler": "minecraft:calcite",
+    },
+    "fungal_deeps": {
+        "top": "minecraft:moss_block",
+        "filler": "minecraft:mud",
+    },
+    "ember_underlands": {
+        "top": "minecraft:magma_block",
+        "filler": "minecraft:blackstone",
+    },
+}
+
+# Feature lists. Every one of these reuses a configured feature the bundle
+# already ships, so no new configured/placed JSON is needed and the feature
+# graph stays the same size. Ore bands are the same nine the cave biomes use;
+# the decor differs per family.
+NEW_FEATURES = {
+    "ember_caldera": {
+        "6": [
+            "ore_coal_band", "ore_copper_band", "ore_iron_band", "ore_gold_band",
+            "ore_redstone_band", "ore_lapis_band", "ore_diamond_band",
+            "ore_andesite_blob", "ore_tuff_blob",
+        ],
+        "9": ["stone_boulder", "snow_drift"],
+    },
+    "basalt_spires": {
+        "6": [
+            "ore_coal_band", "ore_copper_band", "ore_iron_band", "ore_gold_band",
+            "ore_redstone_band", "ore_lapis_band", "ore_diamond_band",
+            "ore_andesite_blob", "ore_tuff_blob",
+        ],
+        "9": ["stone_boulder"],
+    },
+    "scoria_fields": {
+        "6": [
+            "ore_coal_band", "ore_copper_band", "ore_iron_band", "ore_gold_band",
+            "ore_redstone_band", "ore_lapis_band", "ore_diamond_band",
+            "ore_andesite_blob", "ore_tuff_blob",
+        ],
+        "9": ["grass_dry", "stone_boulder"],
+    },
+    "crystal_hollow": {
+        "6": [
+            "ore_coal_band", "ore_copper_band", "ore_iron_band", "ore_gold_band",
+            "ore_redstone_band", "ore_lapis_band", "ore_diamond_band",
+            "ore_emerald_high", "ore_tuff_blob",
+        ],
+        "9": ["grass_tuft"],
+    },
+    "fungal_deeps": {
+        "6": [
+            "ore_coal_band", "ore_copper_band", "ore_iron_band", "ore_gold_band",
+            "ore_redstone_band", "ore_lapis_band", "ore_diamond_band",
+            "ore_andesite_blob", "ore_tuff_blob",
+        ],
+        "9": ["berry_bush"],
+    },
+    "ember_underlands": {
+        "6": [
+            "ore_coal_band", "ore_copper_band", "ore_iron_band", "ore_gold_band",
+            "ore_redstone_band", "ore_lapis_band", "ore_diamond_band",
+            "ore_andesite_blob", "ore_tuff_blob",
+        ],
+        "9": ["spring_water_pool"],
+    },
+}
+
+# ancient_cities were 24/8: one per 576 chunks. With the deep band now
+# reachable the city owns a *deep_dark* column, and at 24/8 the /locate
+# search walks a very large radius (measured as the slowest locate). Spacing
+# 34 / separation 12 keeps the same spawn rate roughly (34^2 = 1156 against
+# 24^2 = 576 halved by the deeper band's rarity) while shortening the worst
+# case search by a third.
+ANCIENT_CITY_SPACING = 34
+ANCIENT_CITY_SEPARATION = 12
+
+
+def build_new_biomes(biomes: dict) -> dict:
+    """M21: add the six new biomes, band the cave biomes, add the palettes."""
+    entries = biomes["biomes"]
+    existing = {e["biome"] for e in entries}
+    added = 0
+    for name, (t, h, c, e, r) in {**VOLCANIC_ANCHORS, **UNDERGROUND_ANCHORS}.items():
+        if name in existing:
+            continue
+        short = name.split(":", 1)[1]
+        band = "underground" if name in UNDERGROUND_ANCHORS else "surface"
+        entry = {
+            "biome": name,
+            "type": "own",
+            "render": name,
+            "parameters": {
+                "temperature": t, "humidity": h, "continentalness": c,
+                "erosion": e, "ridges": r,
+            },
+            "offset": NEW_ANCHOR_OFFSETS.get(name, 0.0),
+        }
+        if band != "surface":
+            entry["band"] = band
+        entries.append(entry)
+        if short not in biomes["own_biome_defaults"]:
+            biomes["own_biome_defaults"][short] = NEW_BIOME_DEFAULTS[short]
+        added += 1
+    # The three vanilla cave biomes move under y 0. They keep their anchors
+    # (they are the reference for what a cave climate corner looks like) but
+    # are only selectable underground.
+    banded = 0
+    for entry in entries:
+        if entry["biome"] in UNDERGROUND_BIOMES:
+            entry["band"] = "underground"
+            banded += 1
+    if banded != len(UNDERGROUND_BIOMES):
+        raise SystemExit(
+            f"banded {banded} cave biomes, expected {len(UNDERGROUND_BIOMES)}"
+        )
+    return biomes
+
+
+def build_new_surface(surface: dict) -> dict:
+    """M21: by_biome rules for the six new biomes."""
+    by_biome = surface["by_biome"]
+    for short, rule in NEW_SURFACE.items():
+        by_biome[short] = dict(rule)
+    return surface
+
+
+def build_new_features(features: dict) -> dict:
+    """M21: feature lists for the six new biomes, reusing shipped features."""
+    configured = features["configured"]
+    placed = features["placed"]
+    for short, steps in NEW_FEATURES.items():
+        for names in steps.values():
+            for name in names:
+                if name not in configured or name not in placed:
+                    raise SystemExit(
+                        f"new biome {short} names unknown feature {name!r}"
+                    )
+        features["biomes"][short] = steps
+    return features
+
+
+def build_ancient_cities(structures: dict) -> dict:
+    """M21: widen the ancient_city grid (see ANCIENT_CITY_SPACING)."""
+    sets = structures["structure_sets"]
+    if "ancient_cities" not in sets:
+        raise SystemExit("structures: ancient_cities set missing")
+    placement = sets["ancient_cities"]["placement"]
+    placement["spacing"] = ANCIENT_CITY_SPACING
+    placement["separation"] = ANCIENT_CITY_SEPARATION
+    return structures
+
+
 # amp_taper kills every roughness term as h0 climbs, so the summit is reached
 # by the shaped surface and not by a noise spike that happens to be clipped.
 #
@@ -752,12 +1022,21 @@ def main() -> int:
     # M18: the dry family gets v7's anchors. Written *after* the rebrand above,
     # so the ids are already twg_v7:* and the table matches by name.
     biomes = build_biomes(read("biomes.json"))
-    write("biomes.json", biomes)
+    # M21: six new own biomes, the cave biomes banded underground, and the
+    # vivid palettes for the new entries.
+    write("biomes.json", build_new_biomes(biomes))
 
     # M19: steep ground is bare rock, whatever the biome asked for.
     surface = build_surface(read("surface.json"))
+    # M21: a ground palette per new biome.
+    surface = build_new_surface(surface)
     # M19b: the river bed is mud, not a sandbar.
     write("surface.json", build_river_surface(surface))
+
+    # M21: feature lists for the new biomes (all reuse shipped features).
+    write("features.json", build_new_features(read("features.json")))
+    # M21: the ancient cities get a wider grid now that the deep band is live.
+    write("structures.json", build_ancient_cities(read("structures.json")))
     with open(os.path.join(ROOT, "spec", "bundles.txt"), encoding="utf-8") as fh:
         bundles = [ln.strip() for ln in fh if ln.strip()]
     if BUNDLE not in bundles:

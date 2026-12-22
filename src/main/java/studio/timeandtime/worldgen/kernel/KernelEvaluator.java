@@ -46,6 +46,33 @@ public final class KernelEvaluator {
     private final double[] biomeAnchorParams;
     private final double[] biomeAnchorOffsets;
     private final String[] biomeAnchorNames;
+    /**
+     * Vertical band per anchor (M21): 0 surface, 1 underground, 2 deep.
+     *
+     * <p>Mirrors {@code BAND_SURFACE/BAND_UNDERGROUND/BAND_DEEP} in
+     * tools/speceval.py. Climate cannot say whether a column is a meadow or the
+     * roof of a cavern, so before this existed {@code deep_dark} won about 4% of
+     * the *surface*. An entry that declares no band is surface, which is what
+     * keeps v1..v6 picking exactly as they did.
+     */
+    private final byte[] biomeAnchorBands;
+    /** Lowest Y of the shallow cave family; mirrors {@code UNDERGROUND_TOP_Y}. */
+    public static final double UNDERGROUND_TOP_Y = -32.0;
+
+    public static final byte BAND_SURFACE = 0;
+    public static final byte BAND_UNDERGROUND = 1;
+    public static final byte BAND_DEEP = 2;
+    private static final String[] BAND_NAMES = {"surface", "underground", "deep"};
+
+    static byte bandIndex(String name) {
+        for (byte i = 0; i < BAND_NAMES.length; i++) {
+            if (BAND_NAMES[i].equals(name)) {
+                return i;
+            }
+        }
+        throw new IllegalArgumentException(
+            "unknown biome band '" + name + "'; expected one of " + String.join(", ", BAND_NAMES));
+    }
     private final Map<String, JsonObject> surfaceByBiome;
     private final double seaLevel;
     private final int terrainMaxY;
@@ -94,6 +121,7 @@ public final class KernelEvaluator {
         this.biomeAnchorParams = new double[anchorCount * paramCount];
         this.biomeAnchorOffsets = new double[anchorCount];
         this.biomeAnchorNames = new String[anchorCount];
+        this.biomeAnchorBands = new byte[anchorCount];
         for (int i = 0; i < anchorCount; i++) {
             JsonObject entry = this.biomeEntries.get(i).getAsJsonObject();
             JsonObject params = entry.getAsJsonObject("parameters");
@@ -105,6 +133,8 @@ public final class KernelEvaluator {
             JsonElement offset = entry.get("offset");
             this.biomeAnchorOffsets[i] = offset == null ? 0.0 : offset.getAsDouble();
             this.biomeAnchorNames[i] = entry.get("biome").getAsString();
+            JsonElement band = entry.get("band");
+            this.biomeAnchorBands[i] = band == null ? BAND_SURFACE : bandIndex(band.getAsString());
         }
 
         Map<String, Integer> slotMap = new LinkedHashMap<>();
@@ -472,10 +502,23 @@ public final class KernelEvaluator {
      * {@code locate} across ocean biomes, which pushed the server nearly a
      * thousand ticks behind.
      *
-     * <p>Must agree with {@code column(x, z).biome()} exactly. Both call
-     * {@link #pickBiome} on the same climate values, and a test pins that.
+     * <p>Must agree with {@code column(x, z).biome()} exactly for y >= 0. Both
+     * call {@link #pickBiome} on the same climate values, and a test pins that.
      */
     public String biomeAt(double x, double z) {
+        return biomeAt(x, z, 0.0);
+    }
+
+    /**
+     * The biome at an absolute Y (M21).
+     *
+     * <p>Climate is y-independent, so only the climate stack is evaluated and
+     * the band is then chosen from {@code y}: surface from 0 up, underground
+     * down to -32, and underground plus deep below that. Calls with {@code y >= 0}
+     * return exactly what {@link #biomeAt(double, double)} always did, which is
+     * why the two-argument form is just this with y = 0.
+     */
+    public String biomeAt(double x, double z, double y) {
         double[] env = new double[slots.size()];
         Map<String, Double> ctx = new LinkedHashMap<>();
         for (String name : climateOrder) {
@@ -483,14 +526,28 @@ public final class KernelEvaluator {
             env[slot(name)] = value;
             ctx.put(name, value);
         }
-        return pickBiome(ctx);
+        return pickBiome(ctx, y);
     }
 
+    /** Surface pick (y = 0). Kept for callers that never look underground. */
     public String pickBiome(Map<String, Double> ctx) {
-        // Hot path: once per column, over every biome. Reads the flat anchor
-        // arrays built in the constructor rather than the JsonArray, keeping the
-        // arithmetic, the offset subtraction and the strict `<` tie-break
-        // identical to the previous Gson version so golden output cannot drift.
+        return pickBiome(ctx, 0.0);
+    }
+
+    /**
+     * Nearest climate anchor inside the bands reachable at {@code y}.
+     *
+     * <p>Hot path: once per column, over every biome. Reads the flat anchor
+     * arrays built in the constructor rather than the JsonArray, keeping the
+     * arithmetic, the offset subtraction and the strict {@code <} tie-break
+     * identical to the previous Gson version so golden output cannot drift.
+     *
+     * <p>The band filter mirrors {@code Evaluator.pick_biome} in
+     * tools/speceval.py. When a depth has no anchors of its own the surface
+     * band is used, so a bundle that declares no underground biome (every
+     * frozen v1..v6 table) keeps picking its surface biome rather than failing.
+     */
+    public String pickBiome(Map<String, Double> ctx, double y) {
         int paramCount = BIOME_PARAMETERS.length;
         // Hoist the column climate values out of the map once; indexing a
         // LinkedHashMap per biome was the second half of the cost.
@@ -498,10 +555,36 @@ public final class KernelEvaluator {
         for (int p = 0; p < paramCount; p++) {
             target[p] = ctx.getOrDefault(BIOME_PARAMETERS[p], 0.0);
         }
+        byte first;
+        byte second = -1;
+        if (y >= 0.0) {
+            first = BAND_SURFACE;
+        } else if (y >= UNDERGROUND_TOP_Y) {
+            first = BAND_UNDERGROUND;
+        } else {
+            first = BAND_UNDERGROUND;
+            second = BAND_DEEP;
+        }
+        String best = nearestInBand(target, first);
+        if (best == null && second >= 0) {
+            best = nearestInBand(target, second);
+        }
+        if (best == null && first != BAND_SURFACE) {
+            best = nearestInBand(target, BAND_SURFACE);
+        }
+        return best;
+    }
+
+    /** Null when no anchor belongs to {@code band}. */
+    private String nearestInBand(double[] target, byte band) {
+        int paramCount = BIOME_PARAMETERS.length;
         String best = null;
         double bestD = Double.POSITIVE_INFINITY;
         int anchorCount = biomeAnchorNames.length;
         for (int i = 0; i < anchorCount; i++) {
+            if (biomeAnchorBands[i] != band) {
+                continue;
+            }
             int base = i * paramCount;
             double d = 0.0;
             for (int p = 0; p < paramCount; p++) {

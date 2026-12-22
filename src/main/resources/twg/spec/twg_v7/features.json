@@ -48,6 +48,22 @@
         "flower_temperate"
       ]
     },
+    "basalt_spires": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "stone_boulder"
+      ]
+    },
     "beach": {
       "6": [
         "ore_coal_band",
@@ -108,6 +124,22 @@
         "ore_diamond_band",
         "ore_andesite_blob",
         "ore_tuff_blob"
+      ]
+    },
+    "crystal_hollow": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_emerald_high",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "grass_tuft"
       ]
     },
     "dark_forest": {
@@ -222,6 +254,39 @@
         "ore_tuff_blob"
       ]
     },
+    "ember_caldera": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "stone_boulder",
+        "snow_drift"
+      ]
+    },
+    "ember_underlands": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "spring_water_pool"
+      ]
+    },
     "eroded_badlands": {
       "6": [
         "ore_coal_band",
@@ -315,6 +380,22 @@
         "ore_diamond_band",
         "ore_andesite_blob",
         "ore_tuff_blob"
+      ]
+    },
+    "fungal_deeps": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "berry_bush"
       ]
     },
     "grove": {
@@ -654,6 +735,23 @@
       "9": [
         "tree_acacia",
         "grass_tuft"
+      ]
+    },
+    "scoria_fields": {
+      "6": [
+        "ore_coal_band",
+        "ore_copper_band",
+        "ore_iron_band",
+        "ore_gold_band",
+        "ore_redstone_band",
+        "ore_lapis_band",
+        "ore_diamond_band",
+        "ore_andesite_blob",
+        "ore_tuff_blob"
+      ],
+      "9": [
+        "grass_dry",
+        "stone_boulder"
       ]
     },
     "snowy_beach": {

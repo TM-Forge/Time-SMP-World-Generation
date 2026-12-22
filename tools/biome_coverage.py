@@ -73,6 +73,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--grid", type=int, default=72, help="samples per axis")
     ap.add_argument("--radius", type=int, default=16384, help="half-width in blocks")
     ap.add_argument("--require", type=int, default=0, help="required vanilla biome count")
+    ap.add_argument(
+        "--depth", type=int, default=None, metavar="Y",
+        help="sample the biome at a fixed absolute Y instead of the surface "
+             "(M21: proves the cave family left the surface). Surface mode "
+             "keeps asking column(), depth mode asks biome_at(x, z, y).",
+    )
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
 
@@ -81,23 +87,46 @@ def main(argv: list[str]) -> int:
 
     declared = [b["biome"] for b in spec.biomes["biomes"]]
     declared_shorts = {short(b) for b in declared}
+    # Biomes the sample depth can legally reach: those in the bands the kernel
+    # would open at this Y. Reporting a surface biome as "unreachable" at depth
+    # -40 would be wrong — it is simply out of band there — so the expected set
+    # is narrowed the same way the picker narrows it.
+    # Surface mode samples y = 0, so it is the same band question as --depth 0:
+    # a biome banded underground is not "unreachable" on the surface, it is
+    # simply out of band there. M21 moved the three vanilla cave biomes
+    # underground on purpose, so the surface expectation is 53 - 3 = 50.
+    sample_y = 0.0 if args.depth is None else float(args.depth)
+    reachable_bands = ev._bands_for_y(sample_y)
+    expected_shorts = {short(e["biome"]) for e in ev._cue(reachable_bands)}
 
     votes: collections.Counter[str] = collections.Counter()
     step = max(1, (2 * args.radius) // max(1, args.grid - 1))
     total = 0
     for z in range(-args.radius, args.radius + 1, step):
         for x in range(-args.radius, args.radius + 1, step):
-            votes[short(ev.column(x, z)["biome"])] += 1
+            if args.depth is None:
+                picked = ev.column(x, z)["biome"]
+            else:
+                picked = ev.biome_at(x, z, float(args.depth))
+            votes[short(picked)] += 1
             total += 1
 
     mine = {s for s in declared_shorts if s not in VANILLA_OVERWORLD}
-    unreachable = sorted(declared_shorts - set(votes))
+    # At depth, only the in-band biomes are expected to appear; contents of the
+    # other bands are not "unreachable", they are simply not selected at this Y.
+    unreachable = sorted(expected_shorts - set(votes))
     vanilla_declared = declared_shorts & set(VANILLA_OVERWORLD)
     vanilla_missing = sorted(set(VANILLA_OVERWORLD) - declared_shorts)
-    vanilla_unreachable = sorted(v for v in unreachable if v in VANILLA_OVERWORLD)
+    vanilla_unreachable = sorted(
+        v for v in unreachable
+        if v in VANILLA_OVERWORLD and (args.depth is None or v in expected_shorts)
+    )
 
     print(f"spec: {args.spec}")
     print(f"sampled: {total} columns over ±{args.radius} blocks (step {step})")
+    if args.depth is not None:
+        print(f"depth: fixed Y {args.depth} (bands open: {ev._bands_for_y(float(args.depth))})")
+        print(f"expected at this depth: {len(expected_shorts)} biomes")
     print(f"declared: {len(declared_shorts)} biomes "
           f"({len(vanilla_declared)} vanilla + {len(mine)} own)")
     print(f"reachable: {len(votes)} selected at least once")

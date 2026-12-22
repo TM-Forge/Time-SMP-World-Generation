@@ -160,6 +160,19 @@ class Noise:
         return total / self.amp_sum
 
 
+# --- M21: vertical biome bands ----------------------------------------------
+# A biome table that only knows climate cannot tell a meadow from the roof of a
+# cavern. Vanilla solves this with a separate noise biome source for caves; we
+# keep one table and give each entry an optional `band`, then split the pick on
+# absolute Y. The thresholds are the plan's: surface from sea level up, the
+# shallow cave family just under it, and the deep family below -32.
+BAND_SURFACE = 0
+BAND_UNDERGROUND = 1
+BAND_DEEP = 2
+BAND_NAMES = ("surface", "underground", "deep")
+UNDERGROUND_TOP_Y = -32.0
+
+
 class Spec:
     """Loaded spec/v1 directory."""
 
@@ -194,6 +207,20 @@ class Evaluator:
         self.noises = spec.world_noises(seed)
         self.sea_level = spec.world["sea_level"]
         self.terrain_max_y = spec.world["terrain_max_y"]
+        # Band index built once: the pick runs per column and the table is
+        # scanned in full, so grouping by band here keeps the inner loop to a
+        # list iteration with no per-entry `band` lookup.
+        banded: list[list[dict]] = [[] for _ in BAND_NAMES]
+        for entry in spec.biomes["biomes"]:
+            banded[self._band_index(entry.get("band", "surface"))].append(entry)
+        self._band_entries = banded
+
+    @staticmethod
+    def _band_index(name: str) -> int:
+        try:
+            return BAND_NAMES.index(name)
+        except ValueError:
+            raise ValueError(f"unknown biome band {name!r}; expected one of {BAND_NAMES}") from None
 
     # --- expression language -------------------------------------------
     def eval(self, node, ctx: dict, x: float, y: float, z: float) -> float:
@@ -288,10 +315,38 @@ class Evaluator:
         out["_y"] = y
         return out
 
-    def pick_biome(self, ctx: dict) -> str:
+    def biome_at(self, x: float, z: float, y: float) -> str:
+        """Biome at absolute Y without building a full column (M21).
+
+        Used by `biome_coverage --depth` and by the parity tests: the surface
+        biome is `column(x, z)["biome"]` (picked at y=0), so this must return
+        that same id for `y >= 0` and only diverge underground.
+        """
+        ctx: dict[str, float] = {}
+        for name in self.spec.climate["eval_order"]:
+            ctx[name] = self.eval(self.spec.climate["vars"][name], ctx, x, 0.0, z)
+        return self.pick_biome(ctx, y)
+
+    def pick_biome(self, ctx: dict, y: float = 0.0) -> str:
+        """Biome at (ctx, y), split into vertical bands (M21).
+
+        Climate alone cannot say whether a column is a mountain meadow or the
+        roof of a cavern, so `deep_dark` used to win 4% of the *surface*: its
+        climate anchor is a perfectly ordinary spot on the map. Each entry may
+        therefore declare `"band": "surface" | "underground" | "deep"`
+        (default surface), and the band is chosen from absolute Y:
+
+            y >= 0          surface family
+            -32 <= y < 0    underground family
+            y < -32         underground + deep families
+
+        The surface row is exactly the v1..v6 pick, so bundles whose table has
+        no band keys behave bit-for-bit as before.
+        """
+        bands = self._bands_for_y(y)
         best = None
         best_d = float("inf")
-        for entry in self.spec.biomes["biomes"]:
+        for entry in self._cue(bands):
             p = entry["parameters"]
             d = 0.0
             for i, key in enumerate(("temperature", "humidity", "continentalness", "erosion", "ridges")):
@@ -302,6 +357,27 @@ class Evaluator:
                 best_d = d
                 best = entry["biome"]
         return best
+
+    def _bands_for_y(self, y: float) -> tuple[int, ...]:
+        if y >= 0.0:
+            return (BAND_SURFACE,)
+        if y >= UNDERGROUND_TOP_Y:
+            return (BAND_UNDERGROUND,)
+        return (BAND_UNDERGROUND, BAND_DEEP)
+
+    def _cue(self, bands: tuple[int, ...]) -> list[dict]:
+        """Entries in the requested bands, surface fallback when there are none.
+
+        The fallback is what keeps old bundles honest: v1..v6 declare no
+        underground biome, and a world without one must keep picking its
+        surface biome rather than return `None` deep underground.
+        """
+        out: list[dict] = []
+        for band in bands:
+            out.extend(self._band_entries[band])
+        if not out:
+            out = self._band_entries[BAND_SURFACE]
+        return out
 
     def density(self, x: float, y: float, z: float, ctx: dict) -> float:
         return self.eval(self.spec.terrain["density"], ctx, x, y, z)

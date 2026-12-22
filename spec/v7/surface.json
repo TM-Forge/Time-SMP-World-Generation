@@ -12,6 +12,10 @@
             "filler": "minecraft:dirt",
             "top": "minecraft:grass_block"
         },
+        "basalt_spires": {
+            "filler": "minecraft:blackstone",
+            "top": "minecraft:basalt"
+        },
         "beach": {
             "filler": "minecraft:sandstone",
             "top": "minecraft:sand"
@@ -27,6 +31,10 @@
         "cold_ocean": {
             "filler": "minecraft:stone",
             "top": "minecraft:gravel"
+        },
+        "crystal_hollow": {
+            "filler": "minecraft:calcite",
+            "top": "minecraft:amethyst_block"
         },
         "dark_forest": {
             "filler": "minecraft:dirt",
@@ -60,6 +68,14 @@
             "filler": "minecraft:stone",
             "top": "minecraft:stone"
         },
+        "ember_caldera": {
+            "filler": "minecraft:basalt",
+            "top": "minecraft:blackstone"
+        },
+        "ember_underlands": {
+            "filler": "minecraft:blackstone",
+            "top": "minecraft:magma_block"
+        },
         "eroded_badlands": {
             "filler": "minecraft:terracotta",
             "top": "minecraft:red_sand"
@@ -83,6 +99,10 @@
         "frozen_river": {
             "filler": "minecraft:gravel",
             "top": "minecraft:packed_mud"
+        },
+        "fungal_deeps": {
+            "filler": "minecraft:mud",
+            "top": "minecraft:moss_block"
         },
         "grove": {
             "filler": "minecraft:dirt",
@@ -167,6 +187,10 @@
         "savanna_plateau": {
             "filler": "minecraft:dirt",
             "top": "minecraft:grass_block"
+        },
+        "scoria_fields": {
+            "filler": "minecraft:blackstone",
+            "top": "minecraft:tuff"
         },
         "snowy_beach": {
             "filler": "minecraft:sand",
