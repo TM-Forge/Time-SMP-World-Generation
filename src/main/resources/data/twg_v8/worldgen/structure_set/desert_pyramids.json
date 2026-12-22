@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "salt": 14357617,
+    "separation": 8,
+    "spacing": 32,
+    "type": "minecraft:random_spread"
+  },
+  "structures": [
+    {
+      "structure": "twg_v8:desert_pyramid",
+      "weight": 1
+    }
+  ]
+}

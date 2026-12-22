@@ -1,0 +1,108 @@
+{
+  "attributes": {
+    "minecraft:gameplay/natural_mob_spawns": {
+      "argument": {
+        "spawn_costs": {},
+        "spawns_by_category": {
+          "ambient": [
+            {
+              "count": 5,
+              "type": "minecraft:bat",
+              "weight": 10
+            }
+          ],
+          "creature": [
+            {
+              "count": 2,
+              "type": "minecraft:frog",
+              "weight": 10
+            },
+            {
+              "count": 2,
+              "type": "minecraft:cow",
+              "weight": 6
+            },
+            {
+              "count": 2,
+              "type": "minecraft:chicken",
+              "weight": 8
+            }
+          ],
+          "monster": [
+            {
+              "count": 2,
+              "type": "minecraft:zombie",
+              "weight": 90
+            },
+            {
+              "count": 1,
+              "type": "minecraft:witch",
+              "weight": 6
+            },
+            {
+              "count": 3,
+              "type": "minecraft:slime",
+              "weight": 100
+            },
+            {
+              "count": 2,
+              "type": "minecraft:spider",
+              "weight": 90
+            },
+            {
+              "count": 1,
+              "type": "minecraft:creeper",
+              "weight": 70
+            }
+          ],
+          "water_creature": [
+            {
+              "count": 6,
+              "type": "minecraft:tropical_fish",
+              "weight": 30
+            }
+          ]
+        }
+      },
+      "modifier": "overlay"
+    },
+    "minecraft:visual/fog_color": "#c0d8ff",
+    "minecraft:visual/sky_color": "#617b64",
+    "minecraft:visual/water_fog_color": "#050533"
+  },
+  "carvers": [],
+  "downfall": 0.9,
+  "effects": {
+    "water_color": "#3f76e4"
+  },
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "twg_v8:ore_coal_band",
+      "twg_v8:ore_copper_band",
+      "twg_v8:ore_iron_band",
+      "twg_v8:ore_gold_band",
+      "twg_v8:ore_redstone_band",
+      "twg_v8:ore_lapis_band",
+      "twg_v8:ore_diamond_band",
+      "twg_v8:ore_andesite_blob",
+      "twg_v8:ore_tuff_blob"
+    ],
+    [],
+    [],
+    [
+      "twg_v8:tree_oak_birch",
+      "twg_v8:grass_tuft",
+      "twg_v8:flower_temperate",
+      "twg_v8:berry_bush"
+    ],
+    []
+  ],
+  "has_precipitation": true,
+  "temperature": 0.8
+}

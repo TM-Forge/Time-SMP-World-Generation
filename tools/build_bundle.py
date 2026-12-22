@@ -348,12 +348,26 @@ def main(argv: list[str]) -> int:
                 failures += 1
             continue
 
+        pruned = 0
         for directory, files in targets:
             os.makedirs(directory, exist_ok=True)
             for name, data in files.items():
                 with open(os.path.join(directory, name), "wb") as fh:
                     fh.write(data)
+            # The spec is the only source of truth for these directories, so a
+            # file the spec no longer declares is a leftover from an earlier
+            # build rather than something to keep. `--check` already reports
+            # such a file as EXTRA (a failure), so removing it here keeps the
+            # two modes agreeing instead of leaving a stale biome that passes
+            # the writer and fails the validator.
+            for name in sorted(set(os.listdir(directory)) - set(files)):
+                path = os.path.join(directory, name)
+                if os.path.isfile(path):
+                    os.remove(path)
+                    pruned += 1
         parts = [f"{len(t[1])} files in {os.path.basename(t[0])}" for t in targets]
+        if pruned:
+            parts.append(f"{pruned} stale removed")
         print(f"wrote {bundle_id}: " + ", ".join(parts))
 
     if check and failures:

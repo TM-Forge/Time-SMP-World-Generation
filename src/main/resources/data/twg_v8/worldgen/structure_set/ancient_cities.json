@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "salt": 20083232,
+    "separation": 8,
+    "spacing": 64,
+    "type": "minecraft:random_spread"
+  },
+  "structures": [
+    {
+      "structure": "twg_v8:ancient_city",
+      "weight": 1
+    }
+  ]
+}

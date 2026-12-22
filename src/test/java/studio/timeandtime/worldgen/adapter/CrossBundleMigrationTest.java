@@ -100,6 +100,7 @@ class CrossBundleMigrationTest {
         SpecBundle v5 = Bundles.require("twg_v5");
         SpecBundle v6 = Bundles.require("twg_v6");
         SpecBundle v7 = Bundles.require("twg_v7");
+        SpecBundle v8 = Bundles.require("twg_v8");
         assertNotNull(v1);
         assertNotNull(v2);
         assertNotNull(v3);
@@ -107,6 +108,7 @@ class CrossBundleMigrationTest {
         assertNotNull(v5);
         assertNotNull(v6);
         assertNotNull(v7);
+        assertNotNull(v8);
         assertEquals("twg_v1", v1.id());
         assertEquals("twg_v2", v2.id());
         assertEquals("twg_v3", v3.id());
@@ -114,11 +116,12 @@ class CrossBundleMigrationTest {
         assertEquals("twg_v5", v5.id());
         assertEquals("twg_v6", v6.id());
         assertEquals("twg_v7", v7.id());
+        assertEquals("twg_v8", v8.id());
         // Asserted against the registry rather than a literal: adding a bundle
         // must not require editing every test that asks "what is latest".
         assertEquals(Bundles.ids().get(Bundles.ids().size() - 1), Bundles.latest(),
             "a new world must be created on the newest bundle");
-        assertEquals("twg_v7", Bundles.latest());
+        assertEquals("twg_v8", Bundles.latest());
         // v1..v5 share one height contract: a migration between them may not move
         // the world's bounds, and each of them keeps the classic 2048 peak.
         for (SpecBundle b : List.of(v1, v2, v3, v4, v5)) {
@@ -145,7 +148,15 @@ class CrossBundleMigrationTest {
         assertEquals(2031, v7.buildTopY(), "v7 still builds to the encodable top block");
         assertEquals(2000, v7.terrainMaxY(), "v7 terrain peaks at 2000, below the ceiling");
         assertEquals(2001, v7.peakHeightmap(), "v7 peak heightmap is 2000 + 1");
-        assertEquals(Bundles.latest(), v7.id(), "the newest bundle owns the world contract");
+        // v8 is the JJThunder-parity pass: same world contract as v7 (so a v7
+        // world can be migrated onto it), but a different biome table, different
+        // slope architecture and the pack's structure numbers.
+        assertEquals(v7.minY(), v8.minY(), "v8 must keep v7's min_y");
+        assertEquals(v7.height(), v8.height(), "v8 must keep v7's encodable height");
+        assertEquals(v7.buildTopY(), v8.buildTopY(), "v8 still builds to the encodable top");
+        assertEquals(2000, v8.terrainMaxY(), "v8 terrain still peaks at 2000");
+        assertEquals(2001, v8.peakHeightmap(), "v8 peak heightmap is 2000 + 1");
+        assertEquals(Bundles.latest(), v8.id(), "the newest bundle owns the world contract");
         // ... but different terrain, or there is nothing to blend.
         assertFalse(v1.manifestSha256().equals(v2.manifestSha256()),
             "the two bundles must not be byte-identical");
@@ -159,6 +170,9 @@ class CrossBundleMigrationTest {
             "v6 changes the ceiling and the summit, so it is not a copy of v5");
         assertFalse(v6.manifestSha256().equals(v7.manifestSha256()),
             "v7 reworks climate and re-sizes the peak, so it is not a copy of v6");
+        assertFalse(v7.manifestSha256().equals(v8.manifestSha256()),
+            "v8 adopts the pack's 60 biomes, slope classes and structure numbers, "
+                + "so it is not a copy of v7");
     }
 
     @Test

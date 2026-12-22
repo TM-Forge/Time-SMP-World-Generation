@@ -65,7 +65,8 @@ public final class Bundles {
      * {@code validate_bundle} keeps the peak in a per-bundle registry.
      */
     private static final List<String> KNOWN = List.of(
-            "twg_v1", "twg_v2", "twg_v3", "twg_v4", "twg_v5", "twg_v6", "twg_v7");
+            "twg_v1", "twg_v2", "twg_v3", "twg_v4", "twg_v5", "twg_v6", "twg_v7",
+            "twg_v8");
 
     private static volatile Map<String, SpecBundle> cached;
 

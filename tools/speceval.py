@@ -272,6 +272,37 @@ class Evaluator:
             b = self.eval(node["b"], ctx, x, y, z)
             t = clamp(self.eval(node["t"], ctx, x, y, z), 0.0, 1.0)
             return a + (b - a) * t
+        if op == "derivative":
+            # M26: finite-difference slope, the "realism" derivative trick. The
+            # pack derives original_x/original_z and a divergence per column and
+            # drives its slope classes from them (PLAN-jjthunder-100.md 6.2).
+            # Central difference keeps the op symmetric; `eps` is a block, so a
+            # spec can choose the scale a landform should be read at.
+            a = node["a"]
+            eps = float(node.get("eps", 1.0))
+            axis = node.get("axis", "x")
+            if axis == "x":
+                return (self.eval(a, ctx, x + eps, y, z)
+                        - self.eval(a, ctx, x - eps, y, z)) / (2.0 * eps)
+            if axis == "z":
+                return (self.eval(a, ctx, x, y, z + eps)
+                        - self.eval(a, ctx, x, y, z - eps)) / (2.0 * eps)
+            raise ValueError(f"derivative axis must be 'x' or 'z', got {axis!r}")
+        if op == "divergence":
+            # M26: the Laplacian, d2/dx2 + d2/dz2, which is what the pack calls
+            # `divergence`. Positive where the field curves down (ridge crests),
+            # negative in hollows, so a spline on it can pick ridge vs valley.
+            a = node["a"]
+            eps = float(node.get("eps", 1.0))
+            inv = 1.0 / (eps * eps)
+            here = self.eval(a, ctx, x, y, z)
+            dxx = (self.eval(a, ctx, x + eps, y, z)
+                   - 2.0 * here
+                   + self.eval(a, ctx, x - eps, y, z)) * inv
+            dzz = (self.eval(a, ctx, x, y, z + eps)
+                   - 2.0 * here
+                   + self.eval(a, ctx, x, y, z - eps)) * inv
+            return dxx + dzz
         if op == "spline":
             inp = self.eval(node["input"], ctx, x, y, z)
             pts = node["points"]
@@ -346,12 +377,30 @@ class Evaluator:
         bands = self._bands_for_y(y)
         best = None
         best_d = float("inf")
+        # M25: depth is the sixth climate parameter, exactly like vanilla's
+        # multi_noise (temperature, humidity, continentalness, erosion, depth,
+        # weirdness). The reference pack selects its underground family with
+        # `weirdness = -1.5` *and* `depth` (PLAN-jjthunder-100.md §4.1), where
+        # depth runs 0.02..1 for `underground` and the shallow caves and 1..2 for
+        # `underground_deep`/`deep_dark`. We derive it from absolute Y with the
+        # same two-band split the pack uses, so the two agree by construction:
+        #
+        #     y >= 0   depth 0        (surface)
+        #     y = -32  depth 1        (band boundary, UNDERGROUND_TOP_Y)
+        #     y <= -64 depth 2
+        #
+        # Bundles v1..v7 declare no `depth` on any entry, so every anchor is 0.0
+        # and the extra term is the same constant for all of them: their ranking
+        # is unchanged, which is why this cannot disturb a released world.
+        depth = 0.0 if y >= 0.0 else min(2.0, -y / 32.0)
         for entry in self._cue(bands):
             p = entry["parameters"]
             d = 0.0
             for i, key in enumerate(("temperature", "humidity", "continentalness", "erosion", "ridges")):
                 diff = ctx.get(key, 0.0) - float(p[key])
                 d += diff * diff
+            diff = depth - float(p.get("depth", 0.0))
+            d += diff * diff
             d -= float(entry.get("offset", 0.0))
             if d < best_d:
                 best_d = d
@@ -410,6 +459,60 @@ def surface_rule(spec: Spec, col: dict, y: int, depth: int, ev=None) -> str | No
     sea = spec.world["sea_level"]
     top = col["height"]
     short = biome.split(":", 1)[1] if ":" in biome else biome
+
+    # M28: when the spec carries the ordered step list, walk it. Before M28 the
+    # order lived in this function; now it lives in the data, and the shipped
+    # kernel walks the same list (KernelEvaluator.surfaceProfile), so the gates
+    # and the jar cannot drift.
+    steps = rules.get("surface_rules")
+    if steps:
+        top_block = None
+        filler_block = None
+        snow_top = None
+        filler_depth = int(rules["default"]["depth"])
+        for step in steps:
+            kind = step.get("kind")
+            if kind == "underwater":
+                if top < sea - 1 and depth < int(step.get("depth", 3)):
+                    under = rules.get("underwater", {})
+                    band = "shallow" if top >= sea - int(step.get("shallow_below_sea", 6)) else "deep"
+                    return under.get(band, "minecraft:gravel")
+            elif kind == "biome_set":
+                if short in step.get("biomes", ()):
+                    blocks = step["blocks"][short]
+                    top_block, filler_block = blocks["top"], blocks["filler"]
+            elif kind == "by_biome":
+                b = (rules.get("by_biome", {}).get(short)
+                     or rules.get("by_biome", {}).get(biome)
+                     or rules["default"])
+                top_block, filler_block = b["top"], b["filler"]
+                snow_top = b.get("top_snow")
+            elif kind == "above_y":
+                limit = int(rules.get(step["field"], 1 << 31))
+                if top >= limit:
+                    if step.get("use_top_snow"):
+                        if depth == 0 and snow_top is not None:
+                            return snow_top
+                    elif "top" in step:
+                        # Rock replaces soil whatever the biome asked for.
+                        top_block, filler_block = step["top"], step["filler"]
+            elif kind == "cliff":
+                cliff = rules.get(step.get("field", "cliff"))
+                # Altitude cannot express steepness: this gate makes a wall read
+                # as rock while the shoulder next to it keeps its soil.
+                if (cliff and top >= sea and ev is not None
+                        and ev.step_below_cliff(col, int(cliff["min_step"]))):
+                    top_block, filler_block = cliff["top"], cliff["filler"]
+            elif kind == "filler_depth":
+                filler_depth = int(rules[step.get("field", "default")]["depth"])
+        if top_block is None:
+            top_block, filler_block = rules["default"]["top"], rules["default"]["filler"]
+        if depth == 0:
+            return top_block
+        if depth < filler_depth:
+            return filler_block
+        return None
+
     if top < sea - 1 and depth <= 2:
         under = rules.get("underwater", {})
         return under.get("shallow" if top >= sea - 6 else "deep", "minecraft:gravel")

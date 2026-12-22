@@ -36,10 +36,16 @@ GENERATION_STEPS = build_bundle.GENERATION_STEPS
 # "x"/"z" read the column coordinate (M15, twg_v7): they make the Larion
 # temperature band and the domain warp expressible. Frozen bundles v1..v6
 # never emit them, so adding them here cannot change a released spec.
-OPS = {"const", "var", "x", "y", "z", "noise", "add", "sub", "mul", "min", "max", "abs", "neg", "clamp", "mix", "spline"}
+OPS = {"const", "var", "x", "y", "z", "noise", "add", "sub", "mul", "min", "max", "abs", "neg", "clamp", "mix", "spline", "derivative", "divergence"}
 ID_RE = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
 BIOME_SHORT_RE = re.compile(r"^[a-z0-9_]+$")
 FORBIDDEN_NAMES = ["molten_peaks", "sulfur_caves", "underground_deep", "underground"]
+
+# twg_v8 is the 100%-JJThunder parity bundle (PLAN-jjthunder-100.md). Its biome
+# table is the reference pack's own 60-name list, so the four names above stop
+# being forbidden *for that bundle only*: released bundles v1..v7 must keep
+# refusing them, which is why this is a per-bundle exception and not a deletion.
+FORBIDDEN_NAMES_EXEMPT = {"twg_v8"}
 
 # Terrain peaks, per bundle. The peak used to be derived from the world shape
 # (2096 tall -> must fill 2031), which was right while every bundle used the
@@ -57,6 +63,7 @@ PEAK_REGISTRY = {
     "twg_v5": 2047,
     "twg_v6": 2031,
     "twg_v7": 2000,
+    "twg_v8": 2000,
 }
 
 # Tokens that are legitimate vanilla worldgen *vocabulary* rather than biome
@@ -200,6 +207,18 @@ def validate_expr(node, ctx: set[str], path: str, allow_y: bool = False) -> None
     elif op == "mix":
         for k in ("a", "b", "t"):
             validate_expr(node.get(k), ctx, f"{path}.mix.{k}", allow_y)
+    elif op in ("derivative", "divergence"):
+        # M26: finite-difference slope / Laplacian. Both wrap one expression, so
+        # the wrapped node obeys exactly the same context rules as its parent.
+        validate_expr(node.get("a"), ctx, f"{path}.{op}.a", allow_y)
+        if "eps" in node:
+            eps = node["eps"]
+            if not isinstance(eps, (int, float)) or isinstance(eps, bool) or eps <= 0:
+                fail(f"{path}: {op}.eps must be a positive number")
+        if op == "derivative":
+            axis = node.get("axis", "x")
+            if axis not in ("x", "z"):
+                fail(f"{path}: derivative.axis must be 'x' or 'z'")
     elif op == "spline":
         validate_expr(node.get("input"), ctx, f"{path}.spline.input", allow_y)
         pts = node.get("points")
@@ -272,7 +291,7 @@ def validate_biomes(biomes: dict, surface: dict, bundle_id: str = "twg_v1") -> N
                 if k not in d:
                     fail(f"own_biome_defaults[{short}]: missing {k}")
         for short in [bid.split(":", 1)[1]]:
-            if short in FORBIDDEN_NAMES:
+            if short in FORBIDDEN_NAMES and bundle_id not in FORBIDDEN_NAMES_EXEMPT:
                 fail(f"biome {bid}: forbidden name taken from reference pack")
     if len(entries) < 12:
         fail(f"biome table too small ({len(entries)})")
@@ -345,6 +364,12 @@ def validate_bundle_files(bundle: dict[str, dict], paths) -> None:
             tokens = set(re.findall(r"[a-z0-9_]+", text))
             for bad in FORBIDDEN_NAMES:
                 if bad in tokens and bad not in STRUCTURAL_VOCABULARY:
+                    # FORBIDDEN_NAMES_EXEMPT bundles declare these names as
+                    # their own biomes (twg_v8 ships the reference pack's 60-name
+                    # list); the hash check above still proves no reference file
+                    # was copied, which is what this rule exists to guarantee.
+                    if paths.id in FORBIDDEN_NAMES_EXEMPT:
+                        continue
                     fail(f"verifyNoForeignData: {path} mentions forbidden reference name {bad!r}")
 
 

@@ -169,6 +169,99 @@ class CoordinateOpsTest {
         assertEquals(expected, compiled(scaled), 0.0, "scale/offset after warp (compiled)");
     }
 
+    /**
+     * M26: {@code derivative} is the central difference of the wrapped node
+     * along one axis. A linear field has a constant derivative, so these are
+     * exact-equality assertions rather than approximate ones -- and both Java
+     * evaluators must produce the same number, which is the drift gate.
+     */
+    @Test
+    void derivativeIsTheCentralDifference() {
+        String linearX = "{\"op\":\"mul\",\"a\":{\"op\":\"x\"},\"b\":{\"op\":\"const\",\"value\":3.0}}";
+        assertBothPaths("d/dx 3x", "{\"op\":\"derivative\",\"a\":" + linearX + ",\"axis\":\"x\"}", 3.0);
+        assertBothPaths("d/dx 3x (axis default)", "{\"op\":\"derivative\",\"a\":" + linearX + "}", 3.0);
+
+        String linearZ = "{\"op\":\"mul\",\"a\":{\"op\":\"z\"},\"b\":{\"op\":\"const\",\"value\":5.0}}";
+        assertBothPaths("d/dz 5z", "{\"op\":\"derivative\",\"a\":" + linearZ + ",\"axis\":\"z\"}", 5.0);
+
+        // eps is a block scale, not a gain: it must vanish on a linear field.
+        assertBothPaths("d/dx 3x at eps 0.25",
+            "{\"op\":\"derivative\",\"a\":" + linearX + ",\"axis\":\"x\",\"eps\":0.25}", 3.0);
+        assertBothPaths("d/dx 3x at eps 16",
+            "{\"op\":\"derivative\",\"a\":" + linearX + ",\"axis\":\"x\",\"eps\":16.0}", 3.0);
+
+        // A field flat along the asked axis differentiates to zero.
+        assertBothPaths("d/dz 3x",
+            "{\"op\":\"derivative\",\"a\":" + linearX + ",\"axis\":\"z\"}", 0.0);
+    }
+
+    /**
+     * M26: {@code divergence} is the Laplacian d2/dx2 + d2/dz2. x^2 has 2, so
+     * two independent axes give 4, and a saddle or a linear field gives 0.
+     */
+    @Test
+    void divergenceIsTheLaplacian() {
+        String quadX = "{\"op\":\"mul\",\"a\":{\"op\":\"x\"},\"b\":{\"op\":\"x\"}}";
+        String quadZ = "{\"op\":\"mul\",\"a\":{\"op\":\"z\"},\"b\":{\"op\":\"z\"}}";
+        assertBothPaths("lap x^2", "{\"op\":\"divergence\",\"a\":" + quadX + "}", 2.0);
+        assertBothPaths("lap z^2", "{\"op\":\"divergence\",\"a\":" + quadZ + "}", 2.0);
+        assertBothPaths("lap x^2+z^2",
+            "{\"op\":\"divergence\",\"a\":{\"op\":\"add\",\"a\":" + quadX + ",\"b\":" + quadZ + "}}", 4.0);
+        assertBothPaths("lap x^2 at eps 0.5",
+            "{\"op\":\"divergence\",\"a\":" + quadX + ",\"eps\":0.5}", 2.0);
+
+        String saddle = "{\"op\":\"mul\",\"a\":{\"op\":\"x\"},\"b\":{\"op\":\"z\"}}";
+        assertBothPaths("lap x*z", "{\"op\":\"divergence\",\"a\":" + saddle + "}", 0.0);
+        String linearX = "{\"op\":\"mul\",\"a\":{\"op\":\"x\"},\"b\":{\"op\":\"const\",\"value\":3.0}}";
+        assertBothPaths("lap 3x", "{\"op\":\"divergence\",\"a\":" + linearX + "}", 0.0);
+    }
+
+    /** Both ops on a noise field, compared to the definition they advertise. */
+    @Test
+    void derivativeAndDivergenceOnNoiseMatchTheDefinition() {
+        NoiseSampler detail = sampler("detail");
+        String noiseNode = "{\"op\":\"noise\",\"noise\":\"detail\",\"xz_scale\":0.004}";
+
+        for (double eps : new double[] {1.0, 0.0625}) {
+            String dx = "{\"op\":\"derivative\",\"a\":" + noiseNode + ",\"eps\":" + eps + "}";
+            double expectedDx = (detail.sample2((X + eps) * 0.004, Z * 0.004)
+                - detail.sample2((X - eps) * 0.004, Z * 0.004)) / (2.0 * eps);
+            assertBothPaths("noise d/dx eps " + eps, dx, expectedDx);
+
+            String dz = "{\"op\":\"derivative\",\"a\":" + noiseNode
+                + ",\"axis\":\"z\",\"eps\":" + eps + "}";
+            double expectedDz = (detail.sample2(X * 0.004, (Z + eps) * 0.004)
+                - detail.sample2(X * 0.004, (Z - eps) * 0.004)) / (2.0 * eps);
+            assertBothPaths("noise d/dz eps " + eps, dz, expectedDz);
+
+            double inv = 1.0 / (eps * eps);
+            double here = detail.sample2(X * 0.004, Z * 0.004);
+            double expectedLap =
+                (detail.sample2((X + eps) * 0.004, Z * 0.004) - 2.0 * here
+                    + detail.sample2((X - eps) * 0.004, Z * 0.004)) * inv
+                + (detail.sample2(X * 0.004, (Z + eps) * 0.004) - 2.0 * here
+                    + detail.sample2(X * 0.004, (Z - eps) * 0.004)) * inv;
+            assertBothPaths("noise lap eps " + eps,
+                "{\"op\":\"divergence\",\"a\":" + noiseNode + ",\"eps\":" + eps + "}", expectedLap);
+        }
+
+        // A silently ignored eps would make every check above vacuous.
+        String fine = "{\"op\":\"divergence\",\"a\":" + noiseNode + ",\"eps\":0.0625}";
+        String coarse = "{\"op\":\"divergence\",\"a\":" + noiseNode + ",\"eps\":4.0}";
+        assertNotEquals(interpreted(fine), interpreted(coarse), "divergence must honour eps");
+    }
+
+    /** An axis the ops do not support is a spec error, not a silent default. */
+    @Test
+    void derivativeRejectsAnUnsupportedAxis() {
+        String node = "{\"op\":\"derivative\",\"a\":{\"op\":\"x\"},\"axis\":\"y\"}";
+        Throwable interpretedError = org.junit.jupiter.api.Assertions.assertThrows(
+            IllegalArgumentException.class, () -> interpreted(node));
+        org.junit.jupiter.api.Assertions.assertNotNull(interpretedError.getMessage());
+        org.junit.jupiter.api.Assertions.assertThrows(
+            IllegalArgumentException.class, () -> compiled(node));
+    }
+
     @Test
     void frozenBundleColumnsDoNotMove() {
         // v6 never emits op x/z, so the new code paths are never taken by a
