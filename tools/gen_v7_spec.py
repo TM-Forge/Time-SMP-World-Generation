@@ -424,7 +424,115 @@ def build_terrain(terrain: dict) -> dict:
         {"at": TERRAIN_PEAK_Y, "value": 0},
     ]
     build_rivers(terrain)
+    build_underlands(terrain)
     return terrain
+
+
+# --- M20: the Underlands ---------------------------------------------------
+# v6's cave carve dies out by y 700 (the y-band spline) and its depth gate
+# saturates at 64 blocks, so everything below ~y 400 under a mountain is solid
+# rock no matter how tall the mountain is. That is why v7 had no deep voids at
+# all: the carve amplitude could never beat the saturated `a` term down there.
+#
+# The Underlands is a *second, additive* term rather than a re-tune of the first
+# one. The near-surface carve is a passing gate (floating 0, surface +0..+1) and
+# re-tuning it would put that at risk for no reason; a term that is zero at
+# depth <= 24 by construction cannot change the top block at all.
+#
+# Frequency is deliberately low in y (0.02) and low in xz (0.045): an Underlands
+# hall is meant to be a room hundreds of blocks tall, not a cluster of bubbles.
+UNDER_SCALE_XZ = 0.045
+UNDER_SCALE_Y = 0.02
+# `weird` is a gentle noise: measured over 30k samples at this frequency it has
+# p50 ~0, p90 0.20, p99 0.41 and never goes past 0.49. So the carve reads |n|
+# (both lobes open a hall, where a signed threshold would only ever fire on the
+# positive side and leave whole mountains solid) and the threshold is placed in
+# the noise's own units -- 0.015 to 0.28 after a x7 gain. The first version used
+# a signed 0.30/0.55 with a x2.6 gain, which is unreachable at p90: that is why
+# it measured 3 voids in 24 columns instead of a layer.
+UNDER_GAIN = 7.0
+UNDER_SHAPE_POINTS = [(0.015, 0.0), (0.28, 2.6)]
+# Zero until depth 24 (the same top gate v6 uses, so the surface block and the
+# 23 below it stay solid), then a long ramp so the halls open up well under the
+# ground and never scallop a summit shoulder.
+UNDER_DEPTH_POINTS = [(24.0, 0.0), (110.0, 0.55), (340.0, 1.0)]
+# Absolute-y band: strong from about y 60 to 340, tapering to nothing at 1200.
+# It has to reach that high, because a 1500+ column's rock mass is mostly in
+# that range; stopping at 820 (the first version) left the thick part of every
+# tall mountain solid.
+UNDER_YBAND_POINTS = [(-64.0, 0.10), (-32.0, 0.85), (60.0, 1.0), (340.0, 0.95), (640.0, 0.60), (900.0, 0.40), (1200.0, 0.0)]
+# ...and it is only for tall mountains at all: this is the one gate that keeps
+# the lowlands exactly as v6 left them, which is what makes "floating 0
+# everywhere" cheap to hold while the high country hollows out.
+UNDER_HEIGHT_POINTS = [(800.0, 0.0), (1200.0, 1.0)]
+
+
+def build_underlands(terrain: dict) -> None:
+    """M20: adds the deep carve to the density stack.
+
+    The density is `a - b`, so a second carve is added to `b`, not to the
+    result: `b' = b + under`. Every mask the existing cave term uses (the peak
+    mask above 1880 in particular) is re-applied here, because a hall under the
+    summit would otherwise hollow out the one column the peak gate measures.
+    """
+    density = terrain["density"]
+    if density.get("op") != "sub":
+        raise SystemExit("v7 underlands: expected density to be a sub")
+    cave_term = density["b"]
+    # The v6 carve is the `b` of `a - b`: a product of the cave shape, the depth
+    # gate, the absolute-y band and the peak mask. Only the outer shape is
+    # asserted -- the guard exists to catch "this is not v6's carve", not to pin
+    # the nesting, which is exactly what made the first version of this check
+    # abort on a tree that was in fact correct.
+    if cave_term.get("op") != "mul":
+        raise SystemExit(f"v7 underlands: expected the cave term to be a mul, got {cave_term.get('op')}")
+    peak_mask = {"op": "spline", "input": {"op": "var", "name": "height"},
+                 "points": [{"at": CAVE_MASK_TOP, "value": 1.0},
+                            {"at": TERRAIN_PEAK_Y, "value": 0.0}]}
+
+    shape = {
+        "op": "spline",
+        "input": {
+            "op": "clamp",
+            "a": {
+                "op": "mul",
+                "a": {
+                    "op": "abs",
+                    "a": {
+                        "op": "noise",
+                        "noise": "weird",
+                        "xz_scale": UNDER_SCALE_XZ,
+                        "y_scale": UNDER_SCALE_Y,
+                        "offset_x": -9137.0,
+                    },
+                },
+                "b": UNDER_GAIN,
+            },
+            "min": 0.0,
+            "max": 1.0,
+        },
+        "points": [{"at": at, "value": v} for at, v in UNDER_SHAPE_POINTS],
+    }
+    depth_gate = {
+        "op": "spline",
+        "input": {"op": "sub", "a": {"op": "var", "name": "height"}, "b": {"op": "y"}},
+        "points": [{"at": at, "value": v} for at, v in UNDER_DEPTH_POINTS],
+    }
+    yband = {"op": "spline", "input": {"op": "y"},
+             "points": [{"at": at, "value": v} for at, v in UNDER_YBAND_POINTS]}
+    height_gate = {"op": "spline", "input": {"op": "var", "name": "height"},
+                   "points": [{"at": at, "value": v} for at, v in UNDER_HEIGHT_POINTS]}
+
+    under = {
+        "op": "mul",
+        "a": {
+            "op": "mul",
+            "a": {"op": "mul", "a": {"op": "mul", "a": shape, "b": depth_gate}, "b": yband},
+            "b": height_gate,
+        },
+        "b": peak_mask,
+    }
+    density["b"] = {"op": "add", "a": cave_term, "b": under}
 
 
 def build_rivers(terrain: dict) -> None:
