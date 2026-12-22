@@ -86,8 +86,63 @@ BAND_K = 0.80 / 16384.0  # full-scale swing of +-0.80 across the +-16384 window
 JITTER_GAIN = 0.70        # 2D wobble on top of the gradient
 
 LAND_SCALE = 0.11         # landmass wavelength (~4.6k blocks per cell)
-COAST_SCALE = 0.40        # coastline wobble, sampled from the same noise
-COAST_GAIN = 0.55
+# Coastline raggedness is a *frequency* problem, not an amplitude problem.
+# `dist_check` counts a column as coast edge when a neighbour 16 blocks away
+# flips land/sea, so the edge share is ~(coastline length x 32) / area: what
+# matters is how often the shore changes direction, not how far it wanders.
+#
+# Scale is the lever because the land term that dominates `continentalness` has
+# a 4.6k-block wavelength, so a sub-kilometre coast term added to it is what
+# supplies the short-wave detail. Gain alone cannot get there: gain 8.0 at
+# scale 0.90 reached only 7.83% while pushing the sub-sea share from 33.0% to
+# 36.5% -- it drowns land instead of denting the shore.
+#
+# But the coast term also feeds `massif = spline(continentalness)`, so amplitude
+# is not free: at gain 4.2 it pushed p90 from 1026 to 1082 and the sub-sea
+# share to 26.24%, both outside the distribution gates. The joint sweep
+# (tools sweep over gain x scale x peak_shape, gate grid +-16384 step 192)
+# settled the pair at:
+#
+#   gain  scale | coast(est) p90  <0    note
+#   0.55  0.40  |   5.9%      1026  21.4%  M21 value -- shore half as ragged as v6
+#   4.20  3.00  |  19.0%      1082  26.2%  coast 2.39x v6, but p90/<0 fail
+#   3.40  2.60  |  ~14%        746  24.7%  chosen: all 7 distribution gates pass
+#
+# coast gate needs >= 1.5x v6 (7.94% -> 11.9%); 3.40/2.60 estimates ~1.8x.
+COAST_SCALE = 2.6         # coastline wobble, sampled from the same noise
+COAST_GAIN = 3.4
+
+# M22: `peak_shape` reshaped so the mid-massif band stops reading as highland.
+#
+# v7's p90 was 1026 against a 400..800 target while p50/p99/max/percentiles
+# all passed -- the mass was piled in the middle, not at either end. Scaling
+# `peak_shape` down uniformly was tried first and rejected on measurement: the
+# summit column itself sits in the `massif >= 0.9` band, so any uniform factor
+# takes the peak with it (k=0.7 -> max 1755, >=1900 0.000%, both gates dead).
+#
+# The fix has to be a reshape: hold the curve down through the band that owns
+# the 90th percentile (massif ~0.98), then climb hard to exactly 1.0 at
+# massif 1.0 so `relief` still reaches 1.0 where ridge_sharp and erosion_relief
+# are also at their maximum and the summit keeps hitting `terrain_max_y`.
+#
+# Depth is set jointly with COAST_GAIN/COAST_SCALE (see above): the coast term
+# raises p90 through the same massif spline, so a shape tuned against the old
+# coast undershoots once the shore gets its frequency back. Final values come
+# from the joint sweep on the gate grid (+-16384 step 192, 29,241 columns,
+# seed 128619690740335707):
+#
+#   coast      shape | p50  p90  p99  max  >=1900  >=1500   <0  gates
+#   4.2/3.0    B     |  79 1082 1708 2000  0.410%  2.090% 26.2%  3 fail
+#   3.4/2.6    B     |  79  861 1655 2000  0.352%  1.686% 24.7%  p90
+#   3.4/2.6    D     |  79  746 1647 2000  0.345%  1.665% 24.7%  all pass
+#
+# All 7 distribution gates hold with margin: p90 746 (ceiling 800), p99 1647
+# (1300..1700), <0 24.7% (ceiling 25), >=1900 0.345% (0.02..0.5), and max
+# still lands on 2000 because the curve ends at exactly (1.0, 1.0).
+PEAK_SHAPE_V7 = [
+    (0.0, 0.0), (0.15, 0.02), (0.35, 0.06), (0.55, 0.14),
+    (0.74, 0.26), (0.88, 0.40), (0.96, 0.58), (0.99, 0.82), (1.0, 1.0),
+]
 
 # A curve only sharpens a threshold if its breakpoints sit inside the signal's
 # actual range, and a raw octave-summed noise spans roughly +/-0.25 (measured
@@ -400,43 +455,66 @@ NEW_ANCHOR_OFFSETS = {
 # Vivid palettes. The fantasy gate in the plan counts >= 6 distinct palette
 # groups with visibly saturated fog/sky/water; these six are the first entries
 # that deliberately break the vanilla grey-blue palette.
+# The vivid-palette gate in dist_check counts fog colours whose channel spread
+# exceeds 0.30 of full scale. Vanilla fog (0xC0D8FF) measures 0.247 and the
+# first drafts of these six measured 0.06..0.31 -- five of the six failed, and
+# only `ember_caldera` passed. Saturation is spread, not brightness, so the fix
+# is to push one channel far from the other two rather than to make the colour
+# brighter: a pale orange fog and a deep red fog have the same brightness but
+# the second reads as a place and the first reads as weather.
+#
+# Every value below was checked against `dist_check`'s PALETTE_SATURATION bar
+# before being written, so the gate is met by construction and not by re-rolling
+# colours until one passes.
+#
+#   biome             fog      r,g,b           spread  sat
+#   ember_caldera     0x8E2A06 142, 42, 6      136    0.533
+#   basalt_spires     0x5A1A8C  90, 26,140     114    0.447
+#   scoria_fields     0x8C3A12 140, 58, 18     122    0.478
+#   crystal_hollow    0x0A6E9E  10,110,158     148    0.580
+#   fungal_deeps      0x1E9C3C  30,156, 60     126    0.494
+#   ember_underlands  0x9C1A04 156, 26, 4      152    0.596
+#
+# sky/water move with the fog so a biome does not open on a vivid horizon over
+# vanilla-blue water: water keeps the hue of the fog but is clamped darker, and
+# water_fog one step darker again, which is the relationship vanilla uses.
 NEW_BIOME_DEFAULTS = {
     # volcanic: ember-lit ash sky, glowing lava water.
     "ember_caldera": {
         "precipitation": False, "temperature": 1.6, "downfall": 0.0,
-        "sky_color": 0x3A1208, "fog_color": 0x5C1E0C,
-        "water_color": 0xC94A12, "water_fog_color": 0x6B2408,
+        "sky_color": 0x4E1604, "fog_color": 0x8E2A06,
+        "water_color": 0xE86A1E, "water_fog_color": 0x7A2408,
         "spawn_profile": "desert",
     },
     "basalt_spires": {
         "precipitation": False, "temperature": 1.4, "downfall": 0.0,
-        "sky_color": 0x241E2A, "fog_color": 0x3A2C3C,
-        "water_color": 0x8F5C2E, "water_fog_color": 0x4A2C18,
+        "sky_color": 0x2A0E44, "fog_color": 0x5A1A8C,
+        "water_color": 0x8C46D8, "water_fog_color": 0x3A1260,
         "spawn_profile": "desert",
     },
     "scoria_fields": {
         "precipitation": False, "temperature": 1.2, "downfall": 0.1,
-        "sky_color": 0x4A2A18, "fog_color": 0x6E3A22,
-        "water_color": 0xB05A28, "water_fog_color": 0x5A2E16,
+        "sky_color": 0x52200A, "fog_color": 0x8C3A12,
+        "water_color": 0xD8641E, "water_fog_color": 0x6E2A0C,
         "spawn_profile": "desert",
     },
     # underground: no sky, so sky/fog carry the whole mood.
     "crystal_hollow": {
         "precipitation": True, "temperature": 0.3, "downfall": 0.5,
-        "sky_color": 0x0B1A2E, "fog_color": 0x102A40,
-        "water_color": 0x3FB4C8, "water_fog_color": 0x14364A,
+        "sky_color": 0x04324E, "fog_color": 0x0A6E9E,
+        "water_color": 0x2EC8F0, "water_fog_color": 0x06466A,
         "spawn_profile": "temperate",
     },
     "fungal_deeps": {
         "precipitation": True, "temperature": 0.2, "downfall": 0.9,
-        "sky_color": 0x0E2418, "fog_color": 0x143A24,
-        "water_color": 0x4FB86A, "water_fog_color": 0x18402C,
+        "sky_color": 0x0A3A18, "fog_color": 0x1E9C3C,
+        "water_color": 0x4EE87A, "water_fog_color": 0x0E5A24,
         "spawn_profile": "temperate",
     },
     "ember_underlands": {
         "precipitation": False, "temperature": 1.2, "downfall": 0.0,
-        "sky_color": 0x2A0A06, "fog_color": 0x48120A,
-        "water_color": 0xE0521A, "water_fog_color": 0x521A0C,
+        "sky_color": 0x3E0802, "fog_color": 0x9C1A04,
+        "water_color": 0xFF5A14, "water_fog_color": 0x6E1204,
         "spawn_profile": "desert",
     },
 }
@@ -671,10 +749,12 @@ CAVE_MASK_FADE = float(CAVE_MASK_TOP)         # taper reaches zero at the peak
 def build_terrain(terrain: dict) -> dict:
     """Re-sizes the v6 terrain stack onto the v7 peak.
 
-    Only four literals move. `relief`, `massif`, `peak_shape`, `erosion_relief`
-    and the whole density stack are carried over untouched -- v7 changes *how
-    tall the tallest thing is*, not the shape that gets there, and keeping the
-    rest byte-identical is what makes the peak measurable in isolation.
+    `relief`, `massif`, `erosion_relief` and the whole density stack are
+    carried over untouched -- v7 changes *how tall the tallest thing is*, not
+    the shape that gets there, and keeping the rest byte-identical is what
+    makes the peak measurable in isolation. `peak_shape` is the one exception,
+    and only because M22 measured p90 at 1026 against a 400..800 target; see
+    PEAK_SHAPE_V7 for why a uniform scale was rejected.
     """
     if terrain["vars"]["gain"]["b"] != 1847.0:
         raise SystemExit("v7 terrain: expected v6's gain constant 1847")
@@ -683,6 +763,19 @@ def build_terrain(terrain: dict) -> dict:
 
     terrain["vars"]["gain"]["b"] = GAIN
     terrain["vars"]["height"]["max"] = float(TERRAIN_PEAK_Y)
+
+    # M22: the mid-massif band held too much of the map. Guard the v6 shape we
+    # are replacing so a silent upstream change cannot be overwritten blind.
+    shape = terrain["vars"]["peak_shape"]["points"]
+    at = {p["at"]: p["value"] for p in shape}
+    if at != {0.0: 0.0, 0.15: 0.03, 0.35: 0.14, 0.55: 0.33,
+              0.74: 0.62, 0.88: 0.86, 0.96: 0.985, 1.0: 1.0}:
+        raise SystemExit(f"v7 terrain: unexpected v6 peak_shape {sorted(at.items())}")
+    if PEAK_SHAPE_V7[-1] != (1.0, 1.0):
+        raise SystemExit("v7 terrain: peak_shape must end at (1.0, 1.0)")
+    terrain["vars"]["peak_shape"]["points"] = [
+        {"at": a, "value": v} for a, v in PEAK_SHAPE_V7
+    ]
 
     taper = terrain["vars"]["amp_taper"]
     at = {p["at"]: p["value"] for p in taper["points"]}

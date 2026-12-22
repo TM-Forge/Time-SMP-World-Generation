@@ -54,14 +54,14 @@
       },
       "modifier": "overlay"
     },
-    "minecraft:visual/fog_color": "#5c1e0c",
-    "minecraft:visual/sky_color": "#3a1208",
-    "minecraft:visual/water_fog_color": "#6b2408"
+    "minecraft:visual/fog_color": "#8e2a06",
+    "minecraft:visual/sky_color": "#4e1604",
+    "minecraft:visual/water_fog_color": "#7a2408"
   },
   "carvers": [],
   "downfall": 0.0,
   "effects": {
-    "water_color": "#c94a12"
+    "water_color": "#e86a1e"
   },
   "features": [
     [],

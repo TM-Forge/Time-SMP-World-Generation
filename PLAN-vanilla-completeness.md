@@ -385,3 +385,61 @@ M9 (ไบโอม)  →  M10 (structure)  →  M11 (feature)  →  M12 (terrai
 | [Larion](https://github.com/ViciousBadger/larion-world-generation) (Apache-2.0) | วิธีคิด: domain warp, temperature bands, erosion zones, river valleys, cliff stone | ไม่คัดลอก JSON/DF และไม่พึ่ง DF type ของเขา |
 
 > ทั้งสองแหล่งเป็น **reference เชิงโครงสร้าง** เท่านั้น — ข้อมูล worldgen ของ `twg` ยังคงสร้างจากสเปกของเราเอง 100%
+
+---
+
+## 9. M15 → M22: v7 — รูปโลก JJThunder + สไตล์แฟนตาซี (เสร็จ 2026-12-22)
+
+งานต่อเนื่องจาก M9–M12 ตามแผน `PLAN-jjthunder-style.md` ทั้งหมดอยู่ใน bundle **`twg_v7`** (`previous twg_v6`); v1–v6 แช่แข็งตามกติกาของปล่อยแล้ว และเนื่องจาก v7 เปลี่ยนภูมิประเทศ การส่งมอบจึงเป็น **โลกใหม่** (world pin ผูก manifest hash ของ bundle)
+
+| Milestone | commit | เปลี่ยนอะไร |
+|---|---|---|
+| M15 | `b05ab08` | ภาษา expression อ่านพิกัด: `op:"x"`/`op:"z"` + coordinate expressions บน `op:"noise"` — Java `KernelEvaluator` กับ `tools/speceval.py` ตรงกันทุกกรณี |
+| M16 | `4d384a7` | climate 8 vars: temperature band เป็น gradient ตาม z (pearson(t,z) **+0.981**), erosion zones, landmass curve, shared domain warp |
+| M17 | `5081198` | ยอด **2000** ใต้เพดานสร้าง 2031 (`GAIN 1816` + `amp_taper`) · validator peak registry ต่อ bundle (`v1–v5→2047, v6→2031, v7→2000`, fail-closed) |
+| M18 | `ede658d` | re-anchor ไบโอมแห้ง: desert-family อยู่ที่ราบจริง (p99 168), `desert`/`stony_peaks` ครอบครองที่สูงร้อน/เย็น |
+| M19 | `c54d119` | หน้าผาตัดสินด้วย **ความชัน** (step ≥8 จากเพื่อนบ้าน 4 จุด) ไม่ใช่ความสูง — สันเข็มเป็นหินเปลือย, ตัดสินใต้ sea level |
+| M19b | `a1069c1` | แม่น้ำคดเคี้ยว (offset บน Voronoi margin), ตัดลึก/กว้างขึ้น, พื้นแม่น้ำ `packed_mud` |
+| M20 | `90b43d7` | **Underlands**: carve ที่สองใน density (weird noise + depth/height gate + peak mask) → โพรงใหญ่ใต้ภูเขาสูง |
+| M21 | `630fd8c` | แบนด์ตามความลึกในการเลือกไบโอม (ผิว / −32..0 / ต่ำกว่า −32), ไบโอมใหม่ 6 (3 ภูเขาไฟ + 3 ใต้ดิน) → **65 ตัว**, `ancient_cities` 24/8 → 34/12, พาเลตต์ `by_biome` สีจัด, `biome_coverage --depth` |
+| M22 | ด้านล่าง | `tools/dist_check.py` (gate distribution + coast + jagged + palette) · วัดครบชุด · อัปเดตเอกสาร · โลกจริง |
+
+**ตาราง v6 → v7** — ตัวเลข v7 วัดบน gate grid (±16384 step 192, 29,241 คอลัมน์, seed `128619690740335707`); ตัวเลข v6 ตาม §1.1/เป้าหมาย M22 (coast/jagged วัดบนกริดเดียวกัน):
+
+| ตัวชี้วัด | v6 | v7 | เป้า M22 |
+|---|---|---|---|
+| รูปโลก | −64 / 2096 / sea 63 | เท่ากัน | = JJThunder |
+| terrain peak | 2031 (เต็มเพดาน) | **2000** (หายาก) | 2000 จุดเดียว |
+| peak_heightmap / build_top | 2032 / 2031 | 2001 / 2031 | registry v7 |
+| p50 | 83 | 79 | 50…140 |
+| p90 | 581 | **746** | 400…800 |
+| p99 | 1467 | **1647** | 1300…1700 |
+| ≥1900 | 0.2% | 0.345% | 0.02…0.5% |
+| ≥1500 | 0.9% | 1.666% | 0.3…3% |
+| ต่ำกว่า 0 (พื้นทะเล) | 17.5% | 24.73% | 10…25% |
+| coast edge | 7.94% | **15.31% = 1.93×** | ≥1.5× v6 |
+| jagged p99 \|\|Δh\|@16 | 107 | **546** | > v6 |
+| climate vars / noises | 6 / 10 | 8 / 11 (`+warp`) | — |
+| ไบโอม | 59 (53 vanilla + 6 own) | **65 (53 + 12 own)** + แบนด์ตามความลึก | ครบ + เพิ่มสไตล์ |
+| structures | 29 / 17 | 29 / 17 (`ancient_cities` 34/12) | ครบ 29 |
+| ถ้ำ | vanilla-scale | Underlands: void p50 869, ≥300 บล็อก 19/24 | Underlands |
+| vivid fog groups | 1 | **6** (ทุกกลุ่ม ≥0.447) | ≥6 |
+| floating | 0 | 0 | 0 |
+| เทสต์ | 132 | **132 / 0 fail** | เขียว |
+
+**Gate M22 รันจริง (2026-12-22) — ผลทุกตัว:**
+
+```bash
+python3 tools/dist_check.py --spec spec/v7 --compare spec/v6    # result: OK — 10/10 (7 distribution + coast 1.93x + jagged 546>107 + palette 6)
+python3 tools/test_v7_climate.py                                # all checks passed (pearson(t,z) 0.981 · desert p99 168 ≤ 200)
+python3 tools/terrain_check.py --spec spec/v7                   # result: OK (floating 0/2500 · peak 2000 · clamps · river ≥90%)
+python3 tools/biome_coverage.py spec/v7 --grid 90 --radius 16384 --require 50   # result: OK (59 reachable · vanilla 53/53)
+python3 tools/biome_coverage.py spec/v7 --grid 90 --radius 16384 --depth -40    # result: OK (expected 6 · reachable 6)
+python3 tools/feature_coverage.py spec/v7                       # result: OK (with features 65 · BARREN 0)
+python3 tools/voidscan.py --spec spec/v7                        # result: OK (void p50 869 · ≥300: 19/24 · ceiling 24/24 · floating 0)
+python3 tools/build_bundle.py --spec spec/v7 && python3 tools/validate_bundle.py # OK — 7 bundles (v7: 11 noises, 65 biomes, terrain_max_y 2000)
+python3 tools/gen_v7_surface_fixture.py && python3 tools/gen_golden.py --check   # fixture regenerated · golden up to date
+./gradlew build                                                 # BUILD SUCCESSFUL — 132 tests / 0 failures
+```
+
+**บนโลกจริง** (ติดตั้ง jar → ลบ `world_twg` เก่า → เซิฟสร้างโลกใหม่ pin `twg_v7`): ผล `/twg verify` · `/twg status` · `/twg peakcheck` · `floatscan` · `voidscan` บันทึกในรายงานส่งมอบของ M22
