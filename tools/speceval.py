@@ -308,10 +308,27 @@ class Evaluator:
 
     def surface_block(self, col: dict, y: int, depth: int) -> str | None:
         """Returns block id for (x,y,z) at `depth` blocks below the top, or None for default stone."""
-        return surface_rule(self.spec, col, y, depth)
+        return surface_rule(self.spec, col, y, depth, self)
+
+    def step_below_cliff(self, col: dict, min_step: int) -> bool:
+        """True when a 1-block neighbour's top differs from this column's by >= min_step.
+
+        The neighbours are probed on the *same* evaluator, so a height here and a
+        height one block away come from one set of noise samples each -- this is
+        the exact predicate `KernelEvaluator.isCliff` mirrors. Sampling at a
+        coarser radius would answer a different question: v7's height field moves
+        several blocks per block on a wall and almost nothing on a shoulder.
+        """
+        x = col["x"]
+        z = col["z"]
+        h = col["height"]
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if abs(self.column(x + dx, z + dz)["height"] - h) >= min_step:
+                return True
+        return False
 
 
-def surface_rule(spec: Spec, col: dict, y: int, depth: int) -> str | None:
+def surface_rule(spec: Spec, col: dict, y: int, depth: int, ev=None) -> str | None:
     rules = spec.surface
     biome = col["biome"]
     sea = spec.world["sea_level"]
@@ -328,6 +345,12 @@ def surface_rule(spec: Spec, col: dict, y: int, depth: int) -> str | None:
         # Applied before the snow test so one rule covers every biome on the
         # mountain; mirrors KernelEvaluator.surfaceProfile exactly.
         top_block, filler_block = "minecraft:stone", "minecraft:stone"
+    cliff = rules.get("cliff")
+    # Altitude cannot express steepness: this gate is what makes a wall read as
+    # rock while the shoulder next to it keeps its soil. Checked after the biome
+    # and treeline rules, before snow, so a snowy cliff still caps white.
+    if cliff and top >= sea and ev is not None and ev.step_below_cliff(col, int(cliff["min_step"])):
+        top_block, filler_block = cliff["top"], cliff["filler"]
     snow = int(rules.get("snow_above_y", 999999))
     if top >= snow and depth == 0:
         return b.get("top_snow", top_block)

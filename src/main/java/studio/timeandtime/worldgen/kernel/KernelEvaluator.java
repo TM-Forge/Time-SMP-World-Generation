@@ -584,6 +584,17 @@ public final class KernelEvaluator {
             topId = "minecraft:stone";
             filler = "minecraft:stone";
         }
+        // Steepness is a property altitude cannot express: `stone_above_y` paints a
+        // whole summit rock however flat it is, and every steep column in the v7
+        // sample sat below it and kept its soil. A cliff is therefore decided by
+        // comparing this column's top with the four 1-block neighbours, and the
+        // rock lands after the biome and treeline rules but before snow, so a snowy
+        // wall still caps white. Mirrors tools/speceval.py surface_rule exactly.
+        JsonObject cliff = rules.getAsJsonObject("cliff");
+        if (cliff != null && top >= sea && isCliff(col, cliff.get("min_step").getAsInt())) {
+            topId = cliff.get("top").getAsString();
+            filler = cliff.get("filler").getAsString();
+        }
         int snow = rules.has("snow_above_y") ? rules.get("snow_above_y").getAsInt() : 999999;
         if (top >= snow && rule.has("top_snow")) {
             topId = rule.get("top_snow").getAsString();
@@ -595,5 +606,31 @@ public final class KernelEvaluator {
     /** Returns the surface block id at {@code depth} below the column top, or null for default stone. */
     public String surfaceBlock(Column col, int depth) {
         return surfaceProfile(col).blockAt(depth);
+    }
+
+    /**
+     * True when a 1-block neighbour's top differs from this column's by at least
+     * {@code minStep} blocks.
+     *
+     * <p>Probed on this same evaluator, so each neighbour pays one column
+     * evaluation. Measuring at a coarser radius would answer a different
+     * question: v7's height field moves several blocks per block on a wall and
+     * almost nothing on the shoulder beside it, so the 1-block probe is what
+     * separates the two.
+     */
+    public boolean isCliff(Column col, int minStep) {
+        double x = col.x();
+        double z = col.z();
+        int h = col.height();
+        if (Math.abs(column(x + 1, z).height() - h) >= minStep) {
+            return true;
+        }
+        if (Math.abs(column(x - 1, z).height() - h) >= minStep) {
+            return true;
+        }
+        if (Math.abs(column(x, z + 1).height() - h) >= minStep) {
+            return true;
+        }
+        return Math.abs(column(x, z - 1).height() - h) >= minStep;
     }
 }

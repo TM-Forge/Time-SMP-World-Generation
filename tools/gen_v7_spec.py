@@ -423,6 +423,43 @@ def build_biomes(biomes: dict) -> dict:
     return biomes
 
 
+# --- M19: bare-rock cliffs -------------------------------------------------
+# A cliff is a column whose top is far from a *neighbour one block away*. That
+# is the only definition that can express "steep" at all: `stone_above_y` is an
+# altitude gate, so it paints a whole summit rock however flat it is, and every
+# steep column in the v7 sample sat far below it (1450) and kept its soil.
+#
+# The threshold is measured, not chosen. Over the gate grid `step >= 8` flags
+# 0.94% of land (6 -> 1.72%, 10 -> 0.56%, 12 -> 0.38%): "a wall you can see",
+# not "a hillside".
+#
+# `massif` was the cheap proxy and was rejected on measurement: at >= 0.4 it
+# covers 15.4% of land but only 80.6% of columns that are actually that steep,
+# so 93% of what it flags is a smooth slope -- a rock rule keyed on it would
+# turn whole mountains to stone. It also flags 0% of the steep columns below
+# Y 200, where river walls and low canyons are.
+CLIFF_MIN_STEP = 8
+
+
+def build_surface(surface: dict) -> dict:
+    """Adds the steepness-driven bare-rock cliff rule (M19).
+
+    Shaped like the existing `stone_above_y`/`snow_above_y` entries -- one
+    scalar rule every biome shares -- so `by_biome` (the palette) stays the
+    thing M21 restyles. Checked after the biome rule and before snow, so a
+    rock wall stays rock while a snowy one still caps white.
+    """
+    if "cliff" in surface:
+        raise SystemExit("surface.json already has a cliff rule; v7 must add it once")
+    surface["cliff"] = {
+        "min_step": CLIFF_MIN_STEP,
+        "top": "minecraft:stone",
+        "filler": "minecraft:stone",
+        "filler_depth": int(surface["default"]["depth"]),
+    }
+    return surface
+
+
 def build_world(world: dict) -> dict:
     """Moves the peak only. The world shape is v6's and must not move.
 
@@ -498,6 +535,9 @@ def main() -> int:
     # so the ids are already twg_v7:* and the table matches by name.
     biomes = build_biomes(read("biomes.json"))
     write("biomes.json", biomes)
+
+    # M19: steep ground is bare rock, whatever the biome asked for.
+    write("surface.json", build_surface(read("surface.json")))
 
     with open(os.path.join(ROOT, "spec", "bundles.txt"), encoding="utf-8") as fh:
         bundles = [ln.strip() for ln in fh if ln.strip()]

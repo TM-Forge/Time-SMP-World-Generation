@@ -238,6 +238,12 @@
       "top": "minecraft:red_sand"
     }
   },
+  "cliff": {
+    "filler": "minecraft:stone",
+    "filler_depth": 3,
+    "min_step": 8,
+    "top": "minecraft:stone"
+  },
   "default": {
     "depth": 3,
     "filler": "minecraft:dirt",
