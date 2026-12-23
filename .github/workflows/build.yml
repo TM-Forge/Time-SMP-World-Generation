@@ -33,3 +33,43 @@ jobs:
           name: twg
           path: build/libs/*.jar
           if-no-files-found: error
+
+  release:
+    # Publish only for pushes and manual runs, never for pull requests.
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-latest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download built jars
+        uses: actions/download-artifact@v4
+        with:
+          name: twg
+          path: artifacts
+
+      - name: Prepare release assets
+        run: |
+          mkdir -p dist
+          # Only the mod jar; the -sources.jar stays a workflow artifact.
+          find artifacts -name 'twg.jar' -exec cp {} dist/ \;
+          test -f dist/twg.jar
+          ls -lh dist
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Automated build of ${GITHUB_SHA::7} from ${GITHUB_REF_NAME} on $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release edit latest --title "Latest build" --notes "$NOTES" --latest
+          else
+            gh release create latest --title "Latest build" --notes "$NOTES" --latest
+          fi
+          gh release upload latest dist/twg.jar --clobber
+          echo "Published: $(gh release view latest --json url --jq .url)"
