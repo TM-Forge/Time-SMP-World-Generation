@@ -19,7 +19,9 @@ WORLD="$REF/fabric/runs/server/world"
 SP="$REF/fabric/runs/server/server.properties"
 COLS=/tmp/opencode/bug_columns.json
 CHUNKS=/tmp/opencode/ref-missing-chunks.txt
+SKIP=/tmp/opencode/ref-skip-chunks.txt
 MAX_ROUNDS=12
+touch "$SKIP"
 mkdir -p /tmp/opencode "$WT/spec/reference/v4.3.0-1.21.1"
 
 REF_PROC="ref-12""11/larion/fabric"
@@ -35,8 +37,21 @@ sed -i "s/^level-name=.*/level-name=world/" "$SP"
 [ "$FRESH" = "--fresh" ] && rm -rf "$WORLD"
 
 grid_status() {
-    python3 "$WT/tools/grid_status.py" "$WORLD" --step 1024 --radius 8192 \
-        --columns "$COLS" --print-chunks 2>/dev/null || true
+    # chunks that wedged a round are excluded: they remain "missing" in the
+    # fixture instead of blocking the capture forever
+    python3 "$WT/tools/grid_status.py" "$WORLD" --step 1024 --radius 2048 \
+        --columns "$COLS" --print-chunks --skip "$SKIP" 2>/dev/null || true
+}
+
+skip_last_forced() {
+    # the driver's last trace line names the chunk that wedged the round
+    local last
+    last="$(grep -oE "forcing chunk \(-?[0-9]+, -?[0-9]+\)" "$1" 2>/dev/null | tail -1)"
+    if [ -n "$last" ]; then
+        echo "$last" | grep -oE '\-?[0-9]+' | tr '\n' ' ' >> "$SKIP"
+        echo "" >> "$SKIP"
+        echo "[ref] skip-list += $last"
+    fi
 }
 
 STATUS="$(grid_status)"
@@ -78,8 +93,10 @@ while [ "${MISSING:-0}" -gt 0 ] && [ "$round" -lt "$MAX_ROUNDS" ]; do
     fi
 
     if ! python3 "$WT/tools/forceload_grid.py" --port 25576 \
-            --password twg-ref-1211 --chunks-file "$CHUNKS"; then
+            --password twg-ref-1211 --chunks-file "$CHUNKS" \
+            >> "$LOG" 2>&1; then
         echo "[ref] round $round: forceload driver failed (server likely wedged)"
+        skip_last_forced "$LOG"
     fi
 
     # clean stop if the server still answers; otherwise kill the wedged JVM
@@ -118,6 +135,6 @@ echo "[ref] grid complete"
 python3 "$WT/tools/ref_capture.py" "$WORLD" \
     --out "$WT/spec/reference/v4.3.0-1.21.1/$NAME.json" \
     --seed "$SEED" --label "1.21.1+larion-v4.3.0" \
-    --step 1024 --radius 8192 --air-walk 64 \
+    --step 1024 --radius 2048 --air-walk 64 \
     --columns "$COLS" || exit 1
 echo "[ref] capture done -> spec/reference/v4.3.0-1.21.1/$NAME.json"

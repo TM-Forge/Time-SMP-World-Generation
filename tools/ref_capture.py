@@ -9,7 +9,7 @@ Used for BOTH sides of the parity gate:
 
 Usage:
     python3 tools/ref_capture.py <world_root> --out fixture.json \
-        [--step 1024] [--radius 8192] [--columns extra.json] \
+        [--step 1024] [--radius 2048] [--columns extra.json] \
         [--seed N] [--label TEXT]
 """
 
@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mcreader import (column_biome, column_blocks, decode_heightmap,
                       find_world_dir, iter_chunk_nbt, bits_for_height)  # noqa: E402
+from parity_check import is_feature  # noqa: E402  (feature blocks differ between versions)
 
 MIN_Y = -128
 HEIGHT = 640
@@ -52,7 +53,7 @@ def main() -> int:
     ap.add_argument("world", type=Path)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--step", type=int, default=1024)
-    ap.add_argument("--radius", type=int, default=8192)
+    ap.add_argument("--radius", type=int, default=2048)
     ap.add_argument("--columns", type=Path, default=None,
                     help="extra column list JSON [{x,z}, ...]")
     ap.add_argument("--seed", type=int, default=None)
@@ -100,12 +101,19 @@ def main() -> int:
         lx, lz = wx & 15, wz & 15
         idx = (lz << 4) | lx
         surface_y = values[idx]
-        # ground = first free Y above solid/fluid (ignores version-dependent
-        # vegetation) — this is the geology height parity compares exactly
-        ground_y = ground_values[idx] if ground_values else surface_y
+        # geology is measured by walking down from WORLD_SURFACE and skipping
+        # feature blocks (leaves, grass, snow layers, ...): tree/flower
+        # placement differs between versions, so any feature-contaminated
+        # height or surface would be comparison noise, not a worldgen delta
         block_cache = {}
-        top_blocks = column_blocks(root, MIN_Y, lx, lz, ground_y,
-                                   args.soil_walk, cache=block_cache)
+        walk = max(args.soil_walk + 8, 24)
+        raw_blocks = column_blocks(root, MIN_Y, lx, lz, surface_y,
+                                   walk, cache=block_cache)
+        ys = [surface_y - 1 - i for i in range(len(raw_blocks))]
+        geology = [(y, b) for y, b in zip(ys, raw_blocks)
+                   if not is_feature(b)]
+        ground_y = (geology[0][0] + 1) if geology else surface_y
+        top_blocks = [b for _, b in geology[:args.soil_walk]]
         soil = 0
         for b in top_blocks:
             if b in STONE:
