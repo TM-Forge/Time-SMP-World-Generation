@@ -47,7 +47,7 @@ echo "[our] server up"
 grep -E "data pin|contract lock" "$LOG" || echo "[our] WARN: guard lines missing"
 
 python3 "$WT/tools/forceload_grid.py" --port 25575 --password twg-m4-gate \
-    --step 1024 --radius 8192 --columns /tmp/opencode/bug_columns.json \
+    --step 1024 --radius 8192 --columns /tmp/opencode/bug_columns.json --keep-forced \
     || echo "[our] forceload failed"
 
 PROBE_OUT=/tmp/opencode/probe-$NAME.txt
@@ -75,7 +75,8 @@ echo "[our] server stopped"
 python3 "$WT/tools/ref_capture.py" "$WT/run/$LEVEL" \
     --out "/tmp/opencode/cand-$NAME.json" \
     --seed "$SEED" --label "26.3+twg-port ($LEVEL)" \
-    --step 1024 --radius 8192 --air-walk 64
+    --step 1024 --radius 8192 --air-walk 64 \
+    --columns /tmp/opencode/bug_columns.json
 echo "[our] capture done -> /tmp/opencode/cand-$NAME.json"
 
 # restore the dev server.properties
