@@ -145,6 +145,22 @@ buffer; 26.3's `DensitySampler.sampleValue` returns `float` throughout. This is 
 change inside Minecraft itself, not a choice — noted here per the Apache-2.0 requirement to
 state significant changes.
 
+Measured envelope (gate G9, two seeds × 115 columns against a real 1.21.1 + Larion 4.3.0
+reference world — `docs/parity-report.md`):
+
+- **exact**: biome layout 0 mismatches, cave carving 2/0 columns outside tolerance,
+  90/115 and ~101/115 columns matching on every field after the (4,4) cell fix;
+- **typical**: ground height ±1, dirt-layer thickness ±1, waterline/ice edges flip
+  between land and (frozen) water at the density boundary;
+- **worst case**: ±2–3 on saturated plateaus (a near-constant density offset becomes a
+  constant height offset) and up to ±32 where a *cliff face* shifts discretely —
+  `/twg probe` confirmed the rules themselves behave correctly there
+  (`above_preliminary_surface` TRUE, stone from the steep/cliff rule as designed);
+- signs are mixed across seeds — no systematic bias, i.e. rounding, not logic.
+
+Not fixable from the data side; pinned as the accepted difference (decision: accept +
+document, G9 round 2).
+
 ### 3.2 Chunk access for the slope conditions
 
 Larion's slope predicates read `WORLD_SURFACE_WG` heights straight off `SurfaceRules.Context.chunk`.
