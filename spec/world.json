@@ -1,15 +1,222 @@
 {
-    "schema": 2,
-    "kernel": "twg-larion-1",
-    "contract": {
-        "source": "larion-world-generation v4.3.0 (3d7bcd7)",
-        "min_y": -128,
-        "height": 640,
-        "logical_height": 640,
-        "sea_level": 63,
-        "top_y": 512
-    },
-    "manifest": {},
-    "golden": {},
-    "peak": {}
+  "schema": 2,
+  "kernel": "twg-larion-1",
+  "contract": {
+    "min_y": -128,
+    "height": 640,
+    "logical_height": 640,
+    "sea_level": 63,
+    "top_y": 512
+  },
+  "manifest": {
+    "count": 114,
+    "files": {
+      "larion/worldgen/density_function/overworld/caves/chasms.json": "8818a619cc7a2ba026008d55b80246fbb837a8bd5c9ccfce6192a2c9ddd94957",
+      "larion/worldgen/density_function/overworld/caves/lava_river_flood.json": "e2aee57fcb33de1a74c9e6803f1e1377ffc9a0575af93f4f31ef2463fa78f63e",
+      "larion/worldgen/density_function/overworld/caves/lava_river_noodle.json": "71b9d4c51d58c9e05baff8f88b9bd63a3cbed7e0549f71f3fd523649a9deda70",
+      "larion/worldgen/density_function/overworld/caves/lava_river_noodle_height.json": "3e8f152482b4fa1d5ceb099a8ee2224f2274893454eddca337f50f510afb60f4",
+      "larion/worldgen/density_function/overworld/caves/lava_rivers.json": "a6a6679d488e7d3995ffeb9eeeb133ffbfc6d5ac8447c28b98de51eef0ad193b",
+      "larion/worldgen/density_function/overworld/caves/lava_rivers_a.json": "4b8d21790569506b4a7f5f33aecddc79ddebb2a803e19b907972bc0d987f9bdf",
+      "larion/worldgen/density_function/overworld/caves/lava_rivers_b.json": "6450a2e3bad6b6e6cbcd571e227478648a8d0e83e96a4a462e33e4a2a7388804",
+      "larion/worldgen/density_function/overworld/caves/lava_rivers_c.json": "71c59511cd0ba90ce152bd43cadc378de34f1b66ce5ab16832c556585eed3476",
+      "larion/worldgen/density_function/overworld/caves/river_noodle.json": "c263541600132d76a65f7eccdb500f5ca31bec52644bac29dbb932e789ac2fe3",
+      "larion/worldgen/density_function/overworld/caves/river_noodle_factor.json": "997fd5f9383d34095d280c65eabff570213c577bb12913e2dd8d5078f976db4a",
+      "larion/worldgen/density_function/overworld/caves/river_noodle_flood.json": "5a8255584b7fbc823dfc19f1f04571f4be65b627fe2b8f887db0ff4cc12bb342",
+      "larion/worldgen/density_function/overworld/caves/river_noodle_height.json": "5d370fecfbb0a0c92d7da09c1dcc1923808a8c97d7b34b95356ea1f4c6c9b341",
+      "larion/worldgen/density_function/overworld/continents/shapes.json": "abd2c8bf1102a344f7ad2357d740291cccc896db8becb2d8e1d59adbcc4fc975",
+      "larion/worldgen/density_function/overworld/continents/shroom.json": "fa200a7eadf98d5f1536b3d1939e2345d9dc71204e840f63c3013c9af7e2268b",
+      "larion/worldgen/density_function/overworld/continents.json": "3b422ec6367856578a38ab1290b0b4139306e6e3ca33dd8a8970b2cc901bf665",
+      "larion/worldgen/density_function/overworld/erosion/base.json": "3286d51bcce995514ff8505218d225c2a2a5d002c441a01e3621c8662ca75e17",
+      "larion/worldgen/density_function/overworld/erosion/eroded_zones.json": "02be4bc10a0ebc27268ad00a6573366ec4b6ec07f8b6cd0e741f6e34056347bc",
+      "larion/worldgen/density_function/overworld/erosion/mountain_ranges.json": "76c907336c60a6e364c36563e438c4db185a19f0eb0c25734d830073f3effdca",
+      "larion/worldgen/density_function/overworld/erosion.json": "2fe738a486a6fb1468a113bb495c3084167acc04d0630a74e0582369a76ff050",
+      "larion/worldgen/density_function/overworld/final_density.json": "f4c2df152d04679acc573b42973ce64091637a4a8690378145c3842ac57c4c69",
+      "larion/worldgen/density_function/overworld/ridges/peaks.json": "0858e088a20fd0399af9af8105a60f9e4ac913c875f56a8a57cfe5f3a9f96cdc",
+      "larion/worldgen/density_function/overworld/ridges/peaks_a.json": "72bad9319b48b548110dbdf51b1e9c5640bb789aed467b99379f47ec0065bf3d",
+      "larion/worldgen/density_function/overworld/ridges/peaks_b.json": "12d761136ce6e5d3af794d921ce3be0a016d4b1b6446ac3885d7ac1d2507e7ff",
+      "larion/worldgen/density_function/overworld/ridges/peaks_c.json": "324cf40610f08c98808596203f26ec80728afec920441eb330fd75fcd963e747",
+      "larion/worldgen/density_function/overworld/ridges/river_tunnel.json": "e9e77adbc1745c2b16e932bbc84d821c8e66949069f11e26a8407ae94aca1a7c",
+      "larion/worldgen/density_function/overworld/ridges/rivers.json": "4c05f9bb6072e0d9e6bce442cf73549528858a5f29effb89c9df5d0e18c02844",
+      "larion/worldgen/density_function/overworld/ridges/rivers_a.json": "bdf5fd036344ee64b5a9c4bde1f28adc57e224a369562479e0b48213fc54f844",
+      "larion/worldgen/density_function/overworld/ridges/rivers_b.json": "79b2c2c9eb38ca2a3b039108ca3a1d1ce215f0abb6af3625acce396438ea6455",
+      "larion/worldgen/density_function/overworld/ridges/rivers_c.json": "1f5788e996e166d4071a232a63ff337b2853523300465ed3d18f67a8ad90f6f0",
+      "larion/worldgen/density_function/overworld/ridges/weird.json": "7beb7f807c11fa96137470dda79b4e4fd2a819f2ea54f4304204214ca80506ac",
+      "larion/worldgen/density_function/overworld/ridges.json": "a3a836a4d016f244fc8f17ce070973abe0784cbceee59812497b6e5e73821a41",
+      "larion/worldgen/density_function/overworld/sloped_cheese.json": "c9c5fc704a73dba30c6c885fdf7983a3a60c3c5edffa280d08d8ddf55fc94edd",
+      "larion/worldgen/density_function/overworld/temperature/delta.json": "83493220e117ac472f69e257065e561fda751a297a6fbe4b6cc581ddabd2d8ec",
+      "larion/worldgen/density_function/overworld/temperature/sine.json": "a15b247cbd4f6892685b5a9ca9fa838f365e6950636e104dc20b7714eb983a06",
+      "larion/worldgen/density_function/overworld/temperature.json": "5291925e13482e57fa421e43f3ad3e6b55a38d66b9c5e674fa0ac4b0d1a4b74f",
+      "larion/worldgen/density_function/overworld/terrain/base_height.json": "c17ad0d6c5d55619c23fa6819db8349066ce1d9667e8c8851646b296fb4fb77c",
+      "larion/worldgen/density_function/overworld/terrain/cliffs.json": "dc2bda4e54644b7b1d227a4d75f8c3604c881754b91d783ae6581ece2cbf4c19",
+      "larion/worldgen/density_function/overworld/terrain/cliffs_multiplier.json": "e4ab3e3ec622edba369df91229051bc49914fe7ab6173a72480d20c96758dc53",
+      "larion/worldgen/density_function/overworld/terrain/features.json": "b1db933f1057cf40c48e9f4303931142236feae0b5bd0f37882c86c75b81c186",
+      "larion/worldgen/density_function/overworld/terrain/hills.json": "d61bf4ba043805472da29d09fce7b1ac92820316569a534956135d754c73d60f",
+      "larion/worldgen/density_function/overworld/terrain/hills_multiplier.json": "0b201dd0c08f2d375b3ef8db7a0e1d8af7e5e60bc624fd753ef087ee53095344",
+      "larion/worldgen/density_function/overworld/terrain/jaggedness.json": "c38f675b440d305be2677d3eeba09e548c736aa0b7399db59c28bbe876809184",
+      "larion/worldgen/density_function/overworld/terrain/offset.json": "3bc672ef973d4a774e43c171dddcd6bc867756d6facaea3bba63468873fc4d3b",
+      "larion/worldgen/density_function/overworld/vegetation.json": "a5c391a6f8ae0e7cf66404215283aac964bd46d88846b272b410684a176a836b",
+      "larion/worldgen/noise/caves/chasm_warp_x.json": "f79daac5e854c054e9f03a5abf5225fef82b8450f9b24ebe14116aaa2446a02a",
+      "larion/worldgen/noise/caves/chasm_warp_z.json": "f79daac5e854c054e9f03a5abf5225fef82b8450f9b24ebe14116aaa2446a02a",
+      "larion/worldgen/noise/caves/chasms.json": "3699d32dbb1d4e2e8d1d1b70c4ba4bdd65f998a97ac00134732e397c41be7d0b",
+      "larion/worldgen/noise/caves/chasms_b.json": "eea29d41f628e2260d6a64b23b6f7e94b873fd896975aa804dbd0069be6ed837",
+      "larion/worldgen/noise/caves/lava_river_noodle_height.json": "eea29d41f628e2260d6a64b23b6f7e94b873fd896975aa804dbd0069be6ed837",
+      "larion/worldgen/noise/caves/lava_rivers_a.json": "fe65004ff40502fd70d3d94edbb309c96a81394ad49ec877d409bb5fc11aa496",
+      "larion/worldgen/noise/caves/lava_rivers_b.json": "fe65004ff40502fd70d3d94edbb309c96a81394ad49ec877d409bb5fc11aa496",
+      "larion/worldgen/noise/caves/lava_rivers_c.json": "fe65004ff40502fd70d3d94edbb309c96a81394ad49ec877d409bb5fc11aa496",
+      "larion/worldgen/noise/caves/river_noodle_height.json": "288b70057757ed50e96696412a951e4ae6582d6628987e9d77960b4d24a3e277",
+      "larion/worldgen/noise/continents/a1.json": "515633c2202bae7522d391e9a2a7489e863af0bb4734c546741eef760c120560",
+      "larion/worldgen/noise/continents/a2.json": "515633c2202bae7522d391e9a2a7489e863af0bb4734c546741eef760c120560",
+      "larion/worldgen/noise/continents/b1.json": "9e90a7efc1b50933b47dd42a34673b0abf16c62f9ec702fbb22f299c9471ba91",
+      "larion/worldgen/noise/continents/b2.json": "9e90a7efc1b50933b47dd42a34673b0abf16c62f9ec702fbb22f299c9471ba91",
+      "larion/worldgen/noise/continents/base.json": "e47e8b845a46462ef117bdbb4bece24af3e9bbaacfecb5a76463049909722ec6",
+      "larion/worldgen/noise/continents/c1.json": "3f7395af7da55bb20ac0f6585b8d624b3e907d0847009897db9e32eb86800336",
+      "larion/worldgen/noise/continents/c2.json": "3f7395af7da55bb20ac0f6585b8d624b3e907d0847009897db9e32eb86800336",
+      "larion/worldgen/noise/continents/d1.json": "760de87d272d0d05fae2b628b1fdd190022f5cafea451e8bc12dec95694da12d",
+      "larion/worldgen/noise/continents/d2.json": "760de87d272d0d05fae2b628b1fdd190022f5cafea451e8bc12dec95694da12d",
+      "larion/worldgen/noise/continents/shroom.json": "aa3aaaf8fa1e5ab86cc46bd61954294ecda384e96016864abc3a63275f253c07",
+      "larion/worldgen/noise/continents/warp_x.json": "a1a4a7d57942795ed3f6a460efec1df2617b56e0f9cb3b3b8475378194bc9ae7",
+      "larion/worldgen/noise/continents/warp_z.json": "a1a4a7d57942795ed3f6a460efec1df2617b56e0f9cb3b3b8475378194bc9ae7",
+      "larion/worldgen/noise/erosion/base.json": "973aebe7fb0a9cd325c4319f0a6d45ad64fa6926ae6f3c815d171bf1ca4888be",
+      "larion/worldgen/noise/erosion/ranges_a.json": "677755233009ad7d5c3c5f17e89a7a7c1a541b6e54512fb49f62e0fe6ac3560f",
+      "larion/worldgen/noise/erosion/ranges_b.json": "677755233009ad7d5c3c5f17e89a7a7c1a541b6e54512fb49f62e0fe6ac3560f",
+      "larion/worldgen/noise/erosion/ranges_c.json": "435f48080e9599795c663739a2ead1df44e0a5bca293b0261a9b2c6298dea364",
+      "larion/worldgen/noise/erosion/zones_a.json": "21a3b0e5ac553a3dfa8d1aaf77ced6817e4ebeeabf046d20def8b254f7a82fab",
+      "larion/worldgen/noise/erosion/zones_b.json": "21a3b0e5ac553a3dfa8d1aaf77ced6817e4ebeeabf046d20def8b254f7a82fab",
+      "larion/worldgen/noise/ridges/peaks_a.json": "cc110f9e3f70ee009fa694c4c670c2c1479b41da09e355eff3a25c9acd561f0a",
+      "larion/worldgen/noise/ridges/peaks_b.json": "cc110f9e3f70ee009fa694c4c670c2c1479b41da09e355eff3a25c9acd561f0a",
+      "larion/worldgen/noise/ridges/peaks_c.json": "cc110f9e3f70ee009fa694c4c670c2c1479b41da09e355eff3a25c9acd561f0a",
+      "larion/worldgen/noise/ridges/river_shift_x.json": "7061373011b94e2d77fedc201cb936c65c6b43417dcf4746b25acc231ce0b02e",
+      "larion/worldgen/noise/ridges/river_shift_z.json": "7061373011b94e2d77fedc201cb936c65c6b43417dcf4746b25acc231ce0b02e",
+      "larion/worldgen/noise/ridges/river_tunnel.json": "be54d7fb97e386af4031e074896bb9313abbd31d6e3c2fbb0e92cdbf0ee2b3e2",
+      "larion/worldgen/noise/ridges/rivers_a.json": "3a5dba9aff54bfad5578ac52119511796468e6d52e51e0b7dac0b7e671b7d235",
+      "larion/worldgen/noise/ridges/rivers_b.json": "3a5dba9aff54bfad5578ac52119511796468e6d52e51e0b7dac0b7e671b7d235",
+      "larion/worldgen/noise/ridges/rivers_c.json": "3a5dba9aff54bfad5578ac52119511796468e6d52e51e0b7dac0b7e671b7d235",
+      "larion/worldgen/noise/ridges/weird.json": "1a69529c9e6f037c5be62750b34f67b51e76a67b0dbc0a65fe5904bcd9cd8650",
+      "larion/worldgen/noise/surface_cliff.json": "a2ca94e368b00dafccd43e3ce97813e3fc11428bc7353761054601a55d2448b3",
+      "larion/worldgen/noise/temperature/major_shift.json": "1e6219a931f47d1bde2d8e58abd4b300c036ce8f6f46e2333887e6b6a4e1adc3",
+      "larion/worldgen/noise/temperature/offset.json": "5a36d62c70fc803037d874ab8702a70446446a4910fec1906c19dd994a6c716b",
+      "larion/worldgen/noise/terrain/cliffs_a.json": "668d33fb1e3ed065ba3a17b4cd82d473bb72f99d786ea59b77310cf22ea0ba93",
+      "larion/worldgen/noise/terrain/cliffs_b.json": "de8c3bd3efc15239a5bba1e0f9e27e37097a452ea3882c146d36d084d228a22b",
+      "larion/worldgen/noise/terrain/cliffs_c.json": "fcc9b3465e1a40682880df4fe9da5c0bca6bdd7f30e0a79e9d9f343621239707",
+      "larion/worldgen/noise/terrain/hills.json": "f79daac5e854c054e9f03a5abf5225fef82b8450f9b24ebe14116aaa2446a02a",
+      "larion/worldgen/noise/terrain/hills_b.json": "d94eb81a38a8f1074c9c23e287d8caf6665835f27d886e4246490acf19a6b36a",
+      "larion/worldgen/noise/terrain/hills_c.json": "b67719902170698162691b032856ab58755366c3e007ef074e56cfdca89c1f73",
+      "larion/worldgen/noise/terrain/jagged.json": "8646535026393c4d9df3858ea448e1dfc1349c9726cf2b7be5030143f7974210",
+      "larion/worldgen/noise/terrain/warp_x.json": "b7a155a2b4136bc30feaca61a1e3729123147b21cc6ebe93f8b936f556bd5a51",
+      "larion/worldgen/noise/terrain/warp_z.json": "b7a155a2b4136bc30feaca61a1e3729123147b21cc6ebe93f8b936f556bd5a51",
+      "larion/worldgen/noise/vegetation/b.json": "3f7395af7da55bb20ac0f6585b8d624b3e907d0847009897db9e32eb86800336",
+      "larion/worldgen/noise/vegetation/scale_a.json": "c8d2e9f273ab47173155869eed45bdfe8551867696a63e42e21ff21c5ab13847",
+      "larion/worldgen/noise/vegetation/scale_b.json": "c8d2e9f273ab47173155869eed45bdfe8551867696a63e42e21ff21c5ab13847",
+      "larion/worldgen/noise/vegetation/warp_x.json": "a406e2ce6a88f2e00b243697c2d6ea7726b5c4bb864c1dc74836614aeafede9e",
+      "larion/worldgen/noise/vegetation/warp_z.json": "a406e2ce6a88f2e00b243697c2d6ea7726b5c4bb864c1dc74836614aeafede9e",
+      "minecraft/dimension_type/overworld.json": "0bed1af4a05e74a1a64c16fb9bd70d700a8e1789437f84064a43ee833733bbe6",
+      "minecraft/dimension_type/overworld_caves.json": "80d6d8cccbdde048da1ca41f2241752ec986ebf3ffd57a8609dd28cb7dad2b07",
+      "minecraft/tags/block/overworld_carver_replaceables.json": "631bc2902c1dfd96f3db4f0870a018dfd24da5314a49aec4b5a1e7b422afdf77",
+      "minecraft/tags/block/uncarvable.json": "638fc981417276faac9241abb4288172d4398713c606d56dd03838ebbc7082ac",
+      "minecraft/tags/blocks/overworld_carver_replaceables.json": "631bc2902c1dfd96f3db4f0870a018dfd24da5314a49aec4b5a1e7b422afdf77",
+      "minecraft/tags/blocks/uncarvable.json": "638fc981417276faac9241abb4288172d4398713c606d56dd03838ebbc7082ac",
+      "minecraft/worldgen/carver/cave.json": "7e692279885a4104081d6af12b0090107e31dbebf3debdcba429b1e81498ce8d",
+      "minecraft/worldgen/carver/cave_extra_underground.json": "239a94971c526b1af655e8f6ca103701619e9fd977e56836adc2a6a1dcb37bc1",
+      "minecraft/worldgen/density_function/overworld/continents.json": "5ca60e07f8b200db5cdb39d6c488fa1801c3987217570024be2b4d2d516d5d9b",
+      "minecraft/worldgen/density_function/overworld/depth.json": "f27dbdbcfc1b7adb85feb3aa87c9cc9aa8ad500fdaa4ab323e59a3a9f7a64d60",
+      "minecraft/worldgen/density_function/overworld/erosion.json": "8b2b448c2ade1a13c88b881f6ab43376633a75c16579e74401b8b71e11fe5869",
+      "minecraft/worldgen/density_function/overworld/jaggedness.json": "d21ff709a5120e908266176b456b6cf79b234b9bc442bad1de3299f494dabd7d",
+      "minecraft/worldgen/density_function/overworld/preliminary_surface_level.json": "03b5b011fef9217a0ab230408be9cca25aa868b53ff1cb382da663e1361348da",
+      "minecraft/worldgen/density_function/overworld/ridges.json": "fa4d498becd9e2615806f6d646518e70fd103946c614de4429a204ff9eb089c1",
+      "minecraft/worldgen/density_function/overworld/sloped_cheese.json": "5763ea453fffb284e219eb8799c91f7ca381444ab496aa58ce17f452fc489b33",
+      "minecraft/worldgen/noise_settings/overworld.json": "2e08b6be7117d7f7cce522d9a1d9618475b292760cfcb4ba1b5ff46d7087ee98"
+    }
+  },
+  "golden": {
+    "seed": 2026,
+    "epsilon": 0,
+    "points": [
+      {
+        "x": 0,
+        "z": 0,
+        "y": -128
+      },
+      {
+        "x": 512,
+        "z": 0,
+        "y": -128
+      },
+      {
+        "x": -512,
+        "z": 0,
+        "y": -128
+      },
+      {
+        "x": 0,
+        "z": 512,
+        "y": -128
+      },
+      {
+        "x": 0,
+        "z": -512,
+        "y": -128
+      },
+      {
+        "x": 1024,
+        "z": 1024,
+        "y": -128
+      },
+      {
+        "x": -1024,
+        "z": 1024,
+        "y": -128
+      },
+      {
+        "x": 1024,
+        "z": -1024,
+        "y": -128
+      },
+      {
+        "x": -1024,
+        "z": -1024,
+        "y": -128
+      },
+      {
+        "x": 1536,
+        "z": 0,
+        "y": -128
+      },
+      {
+        "x": 0,
+        "z": 1536,
+        "y": -128
+      },
+      {
+        "x": -1536,
+        "z": 0,
+        "y": -128
+      },
+      {
+        "x": 0,
+        "z": -1536,
+        "y": -128
+      },
+      {
+        "x": 1600,
+        "z": 1600,
+        "y": -128
+      },
+      {
+        "x": -1600,
+        "z": -1600,
+        "y": -128
+      },
+      {
+        "x": 1379,
+        "z": -847,
+        "y": -128
+      }
+    ]
+  },
+  "peak": {
+    "heightmap": 86,
+    "chunk_x": -15,
+    "chunk_z": -22,
+    "chunks": 25
+  }
 }

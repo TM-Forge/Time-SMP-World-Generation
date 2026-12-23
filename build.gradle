@@ -75,6 +75,13 @@ processResources {
 			"loaderVersion": loaderVersion,
 			"fabricApiVersion": fabricApiFloor
 	}
+
+	// spec/world.json is the single source of truth for the world contract,
+	// the data-pin manifest, the golden column and the peak pin; ship it at
+	// /twg/spec/world.json so the runtime guards can read it.
+	from("spec/world.json") {
+		into "twg/spec"
+	}
 }
 
 tasks.withType(JavaCompile).configureEach {
