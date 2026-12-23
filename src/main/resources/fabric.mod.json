@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "twg",
+	"version": "${version}",
+	"name": "Time WorldGen",
+	"description": "Time WorldGen - version-pinned world generation for Time SMP. Terrain, caves and biome layout are a port of Larion World Generation (Apache-2.0) to Minecraft ${minecraftVersion}.",
+	"authors": [
+		"TimeAndTimeStudio",
+		"ViciousBadger (Larion World Generation)"
+	],
+	"contact": {
+		"sources": "https://github.com/TimeAndTimeStudio/Mod"
+	},
+	"license": "GPL-3.0-or-later",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"studio.timeandtime.worldgen.TwgMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=${loaderVersion}",
+		"minecraft": "${minecraftRange}",
+		"java": ">=25",
+		"fabric-api": ">=${fabricApiVersion}"
+	},
+	"mixins": [
+		"twg.mixins.json"
+	]
+}

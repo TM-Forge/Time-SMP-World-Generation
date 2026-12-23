@@ -1,0 +1,35 @@
+{
+  "type": "minecraft:mul",
+  "left": 8.0,
+  "right": {
+    "type": "minecraft:quarter_negative",
+    "input": {
+      "type": "larion:flat_domain_warp",
+      "input": {
+        "type": "minecraft:min",
+        "left": "larion:overworld/caves/river_noodle",
+        "right": "minecraft:overworld/depth"
+      },
+      "warp_x": {
+        "type": "minecraft:mul",
+        "left": 24,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:terrain/warp_x",
+          "xz_scale": 0.58,
+          "y_scale": 0.27
+        }
+      },
+      "warp_z": {
+        "type": "minecraft:mul",
+        "left": 24,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:terrain/warp_z",
+          "xz_scale": 0.58,
+          "y_scale": 0.27
+        }
+      }
+    }
+  }
+}

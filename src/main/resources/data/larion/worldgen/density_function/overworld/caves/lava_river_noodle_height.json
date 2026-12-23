@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:cache",
+    "input": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:mul",
+        "left": 32,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:caves/lava_river_noodle_height",
+          "xz_scale": 0.6,
+          "y_scale": 0
+        }
+      },
+      "right": 96
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:add",
+  "left": 1.0,
+  "right": {
+    "type": "minecraft:mul",
+    "left": -2.0,
+    "right": {
+      "type": "minecraft:mul",
+      "left": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "larion:div",
+            "argument1": {
+              "type": "minecraft:add",
+              "left": 128,
+              "right": "minecraft:y"
+            },
+            "argument2": "larion:overworld/caves/lava_river_noodle_height"
+          },
+          "points": [
+            {
+              "location": 0.0,
+              "derivative": 0.0,
+              "value": 0.0
+            },
+            {
+              "location": 0.2,
+              "derivative": 0.0,
+              "value": 2.0
+            },
+            {
+              "location": 0.4,
+              "derivative": 0.0,
+              "value": 0.75
+            },
+            {
+              "location": 1.0,
+              "derivative": 0.0,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "right": "larion:overworld/caves/lava_rivers"
+    }
+  }
+}

@@ -3,9 +3,9 @@ plugins {
 	id 'maven-publish'
 }
 
-// Time WorldGen — standalone Fabric server mod (Minecraft 26.3, Java 25).
-// See PLAN-worldgen.md for the full design. This build file is the M0
-// skeleton: it only builds the initializer until the generator bundles land.
+// Time WorldGen — standalone Fabric mod (Minecraft 26.3, Java 25).
+// World generation is a port of Larion World Generation v4.3.0 (Apache-2.0);
+// see LICENSE.larion and docs/larion-modifications.md.
 
 def mcVersion = (project.findProperty('minecraft_version') ?: '26.3').toString()
 def loaderVersion = (project.findProperty('loader_version') ?: '0.20.1').toString()
@@ -54,18 +54,6 @@ test {
 	}
 }
 
-// M1 data gate: validates spec/v1 + the generated bundle, manifest hashes,
-// world height locks and proves no file/name comes from the reference pack.
-tasks.register('verifyBundle', Exec) {
-	group = 'verification'
-	description = 'Validate the twg_v1 spec bundle (hashes, references, height locks, own data)'
-	commandLine 'python3', 'tools/validate_bundle.py'
-}
-
-tasks.named('check') {
-	dependsOn 'verifyBundle'
-}
-
 processResources {
 	def version = project.version
 	// The jar advertises the exact versions it was built against, so a build
@@ -104,7 +92,11 @@ jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
+	// Apache-2.0 requires the license and attribution to travel with the binary.
 	from("LICENSE") {
+		rename { "${it}_$projectName" }
+	}
+	from("LICENSE.larion") {
 		rename { "${it}_$projectName" }
 	}
 }

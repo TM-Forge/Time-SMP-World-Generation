@@ -1,0 +1,74 @@
+{
+  "type": "minecraft:mul",
+  "left": {
+    "type": "larion:signum",
+    "argument": "larion:overworld/ridges/weird"
+  },
+  "right": {
+    "type": "minecraft:min",
+    "left": {
+      "type": "minecraft:spline",
+      "spline": {
+        "coordinate": "larion:overworld/ridges/river_tunnel",
+        "points": [
+          {
+            "location": 0.15,
+            "derivative": 0.0,
+            "value": {
+              "coordinate": "larion:overworld/ridges/rivers",
+              "points": [
+                {
+                  "location": 0.0,
+                  "derivative": 0.0,
+                  "value": 0.0
+                },
+                {
+                  "location": 0.14,
+                  "derivative": 0.0,
+                  "value": 0.1
+                },
+                {
+                  "location": 1.3,
+                  "derivative": 0.47,
+                  "value": 0.93
+                },
+                {
+                  "location": 1.5,
+                  "derivative": 0.0,
+                  "value": 1.0
+                }
+              ]
+            }
+          },
+          {
+            "location": 0.65,
+            "derivative": 0.0,
+            "value": 1.0
+          }
+        ]
+      }
+    },
+    "right": {
+      "type": "minecraft:max",
+      "left": 0.0,
+      "right": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "larion:overworld/ridges/peaks",
+          "points": [
+            {
+              "location": 0.0,
+              "derivative": 0.0,
+              "value": 0.66
+            },
+            {
+              "location": 1.0,
+              "derivative": -0.33,
+              "value": 0.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

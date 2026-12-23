@@ -1,0 +1,64 @@
+{
+  "type": "minecraft:max",
+  "left": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:max",
+      "left": {
+        "type": "minecraft:add",
+        "left": 0.91,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:caves/chasms",
+          "xz_scale": 0.48,
+          "y_scale": 0.22
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": -3.0,
+        "right": {
+          "type": "minecraft:add",
+          "left": -0.33333333333,
+          "right": {
+            "type": "minecraft:abs",
+            "input": {
+              "type": "minecraft:add",
+              "left": -0.666666666666,
+              "right": {
+                "type": "minecraft:abs",
+                "input": {
+                  "type": "minecraft:noise",
+                  "noise": "larion:caves/chasms_b",
+                  "xz_scale": 0.19,
+                  "y_scale": 0.36
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:max",
+      "left": 0.0,
+      "right": {
+        "type": "minecraft:add",
+        "left": 0.1111,
+        "right": {
+          "type": "minecraft:mul",
+          "left": 0.1,
+          "right": "minecraft:overworld/sloped_cheese"
+        }
+      }
+    }
+  },
+  "right": {
+    "type": "minecraft:range_choice",
+    "input": "minecraft:overworld/caves/pillars",
+    "max_exclusive": 0.03,
+    "min_inclusive": -1000000.0,
+    "when_in_range": -1000000.0,
+    "when_out_of_range": "minecraft:overworld/caves/pillars"
+  }
+}

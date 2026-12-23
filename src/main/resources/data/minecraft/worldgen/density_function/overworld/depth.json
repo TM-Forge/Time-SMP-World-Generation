@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:gradient",
+      "axis": "y",
+      "from_coordinate": -128,
+      "to_coordinate": 512,
+      "from_value": 1.25,
+      "to_value": -1.25
+    },
+    "right": "larion:overworld/terrain/offset"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:cache",
+    "input": {
+      "type": "minecraft:add",
+      "left": {
+        "type": "minecraft:mul",
+        "left": 24.0,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:caves/river_noodle_height",
+          "xz_scale": 1.0,
+          "y_scale": 0.0
+        }
+      },
+      "right": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": "minecraft:overworld/erosion",
+          "points": [
+            {
+              "derivative": 0.0,
+              "location": -0.62,
+              "value": 38
+            },
+            {
+              "derivative": 120,
+              "location": -0.42,
+              "value": 50
+            },
+            {
+              "derivative": 690,
+              "location": -0.24,
+              "value": 128
+            },
+            {
+              "derivative": 0.0,
+              "location": -0.12,
+              "value": 256
+            },
+            {
+              "derivative": 0.0,
+              "location": -0.45,
+              "value": 256
+            }
+          ]
+        }
+      }
+    }
+  }
+}
