@@ -88,7 +88,7 @@ import sys
 sys.path.insert(0, "/var/lib/tmos/tmsystem/worldgen/wt/tools")
 from rcon import Rcon
 try:
-    r = Rcon("127.0.0.1", 25576, "twg-ref-1211", timeout=20.0)
+    r = Rcon("127.0.0.1", 25576, "twg-ref-1211", timeout=660.0)
     r.command("stop")
     r.close()
     sys.exit(0)
