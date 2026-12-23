@@ -42,6 +42,12 @@ gates that make sure an update can never silently change or cut the world.
    fails if the terrain on disk exceeds it (or warns if the summit has not
    been generated yet).
 
+`/twg pin` writes the repo spec when run in the dev layout
+(`run/../spec/world.json`), and `<game dir>/twg-spec-world.json` anywhere
+else. On later boots golden/peak are read from that local file — contract and
+manifest always come from the jar, so a local pin can never mask a data-pin
+mismatch.
+
 ## Commands (permission level 4)
 
 | command | what it does |

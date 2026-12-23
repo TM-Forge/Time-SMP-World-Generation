@@ -57,7 +57,16 @@ public final class TwgSpec {
         this.peak = peak;
     }
 
-    /** Loads and parses the shipped spec; never returns null (fail-closed). */
+    /**
+     * Loads and parses the shipped spec; never returns null (fail-closed).
+     *
+     * <p>{@code contract} and {@code manifest} always come from the jar — the
+     * manifest has to pin <em>this</em> jar's data. {@code golden} and
+     * {@code peak} are overridden by the world-local pin file
+     * ({@code <game dir>/twg-spec-world.json}, written by {@code /twg pin} on
+     * any world that is not the dev control world) when one exists, so a
+     * pin survives server restarts.
+     */
     public static TwgSpec get() {
         TwgSpec local = cached;
         if (local != null) {
@@ -67,16 +76,56 @@ public final class TwgSpec {
             if (cached != null) {
                 return cached;
             }
+            TwgSpec spec;
             try (InputStream in = TwgSpec.class.getResourceAsStream(RESOURCE)) {
                 if (in == null) {
                     throw new IllegalStateException(
                         "TWG spec missing: resource " + RESOURCE + " not found in the jar");
                 }
-                cached = parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-                return cached;
+                spec = parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
             } catch (IOException e) {
                 throw new UncheckedIOException("TWG spec unreadable: " + RESOURCE, e);
             }
+            cached = withLocalPinOverlay(spec);
+            return cached;
+        }
+    }
+
+    /** Overlays golden/peak from the world-local pin file, if present. */
+    private static TwgSpec withLocalPinOverlay(TwgSpec jarSpec) {
+        Path local = localPinPath();
+        if (local == null || !Files.isRegularFile(local)) {
+            return jarSpec;
+        }
+        TwgSpec overlay;
+        try {
+            overlay = parse(Files.readString(local, StandardCharsets.UTF_8));
+        } catch (IOException | RuntimeException e) {
+            // A pin file the operator cannot read is a broken lock, not a
+            // hint: fail closed with a way out.
+            throw new IllegalStateException(
+                "TWG local pin file is unreadable: " + local
+                    + " (" + e.getMessage() + ") — fix or delete it to fall back"
+                    + " to the pin shipped in the jar", e);
+        }
+        TwgSpec merged = jarSpec;
+        if (overlay.goldenPinned()) {
+            merged = merged.withGolden(overlay.golden);
+        }
+        if (overlay.peakPinned()) {
+            merged = merged.withPeak(overlay.peak);
+        }
+        return merged;
+    }
+
+    /** {@code <game dir>/twg-spec-world.json}, or null outside a game runtime. */
+    private static Path localPinPath() {
+        try {
+            return net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getGameDir().toAbsolutePath().normalize()
+                .resolve("twg-spec-world.json");
+        } catch (RuntimeException | LinkageError e) {
+            return null; // unit tests / non-fabric harnesses
         }
     }
 
