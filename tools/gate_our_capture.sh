@@ -46,13 +46,21 @@ echo "[our] server up"
 
 grep -E "data pin|contract lock" "$LOG" || echo "[our] WARN: guard lines missing"
 
-python3 "$WT/tools/forceload_grid.py" --port 25575 --password twg-m4-gate \
-    --step 1024 --radius 2048 --columns /tmp/opencode/bug_columns.json --keep-forced \
-    || echo "[our] forceload failed"
+python3 "$WT/tools/grid_status.py" "$WT/run/$LEVEL" --step 1024 \
+    --radius 2048 --columns /tmp/opencode/bug_columns.json --print-chunks \
+    2>/dev/null | tail -n +2 > /tmp/opencode/our-missing-chunks.txt || true
+if [ -s /tmp/opencode/our-missing-chunks.txt ]; then
+    python3 "$WT/tools/forceload_grid.py" --port 25575 --password twg-m4-gate \
+        --chunks-file /tmp/opencode/our-missing-chunks.txt \
+        || echo "[our] forceload driver failed"
+else
+    echo "[our] grid already complete"
+fi
 
 PROBE_OUT=/tmp/opencode/probe-$NAME.txt
 : > "$PROBE_OUT"
-for pt in ${PROBE_POINTS:-"1950,632 1994,799 0,0"}; do
+PROBE_POINTS="${PROBE_POINTS:-1950,632 1994,799 0,0}"
+for pt in $PROBE_POINTS; do
     x="${pt%,*}"; z="${pt#*,}"
     echo "===== twg probe $x $z" >> "$PROBE_OUT"
     python3 "$WT/tools/rcon.py" "twg probe $x $z" >> "$PROBE_OUT" 2>&1
