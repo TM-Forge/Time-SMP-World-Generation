@@ -5,8 +5,7 @@
 	"name": "Time WorldGen",
 	"description": "Time WorldGen - version-pinned world generation for Time SMP. Terrain, caves and biome layout are a port of Larion World Generation (Apache-2.0) to Minecraft ${minecraftVersion}.",
 	"authors": [
-		"TimeAndTimeStudio",
-		"ViciousBadger (Larion World Generation)"
+		"TimeAndTimeStudio"
 	],
 	"contact": {
 		"sources": "https://github.com/TimeAndTimeStudio/Mod"
