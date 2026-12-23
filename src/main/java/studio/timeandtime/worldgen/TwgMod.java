@@ -2,16 +2,29 @@ package studio.timeandtime.worldgen;
 
 import com.badgerson.larion.LarionMod;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import studio.timeandtime.worldgen.command.TwgCommand;
+import studio.timeandtime.worldgen.guard.ContractLock;
+import studio.timeandtime.worldgen.guard.DataPin;
+import studio.timeandtime.worldgen.spec.TwgSpec;
 
 /**
  * Time WorldGen entry point.
  *
  * <p>The world generator itself is a port of Larion World Generation (Apache-2.0) — see
- * {@code LICENSE.larion} and {@code docs/larion-modifications.md}. This class only wires the
- * vendored initializer into the {@code twg} mod id so upstream files stay diffable against
- * the Larion tag they were ported from.
+ * {@code LICENSE.larion} and {@code docs/larion-modifications.md}. This class wires the
+ * vendored initializer into the {@code twg} mod id and arms the two fail-closed
+ * guards of the "world never gets cut" system (decision D3):
+ *
+ * <ol>
+ *   <li>{@link DataPin} — sha256 pin of every shipped {@code data/**} file,
+ *       verified at init before anything worldgen-related registers;</li>
+ *   <li>{@link ContractLock} — asserts the loaded dimension/noise settings
+ *       equal {@code spec/world.json} at server start (gate G4).</li>
+ * </ol>
  */
 public class TwgMod implements ModInitializer {
 	public static final String MOD_ID = "twg";
@@ -20,7 +33,32 @@ public class TwgMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		// Fail-closed first: a tampered or stale datapack must never reach worldgen.
+		DataPin.Result dataPin = DataPin.verifyOrThrow();
+		LOGGER.info(dataPin.describe());
+
 		new LarionMod().onInitialize();
-		LOGGER.info("Time WorldGen initialized (world generation: Larion 4.3.0 port)");
+
+		CommandRegistrationCallback.EVENT.register(
+			(dispatcher, registryAccess, environment) -> TwgCommand.register(dispatcher));
+		// Stage 1: datapack registries are loaded, no level exists yet — a
+		// mismatch stops the server before the first chunk can generate.
+		ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+			ContractLock.assertRegistries(server, TwgSpec.get());
+			LOGGER.info("TWG contract lock OK (registries): min_y={} height={}"
+				+ " logical_height={} sea_level={}",
+				TwgSpec.get().contract.minY,
+				TwgSpec.get().contract.height,
+				TwgSpec.get().contract.logicalHeight,
+				TwgSpec.get().contract.seaLevel);
+		});
+		// Stage 2: the level that was actually built obeys the same contract.
+		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			ContractLock.assertLevel(server, TwgSpec.get());
+			LOGGER.info("TWG contract lock OK (overworld level)");
+		});
+
+		LOGGER.info("Time WorldGen initialized (world generation: Larion 4.3.0 port,"
+			+ " data pin + contract lock armed)");
 	}
 }
