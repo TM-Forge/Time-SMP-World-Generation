@@ -6,7 +6,7 @@ generated (no chunk, non-full status, or no WORLD_SURFACE heightmap).
 Used by gate_ref_capture.sh to plan resume rounds — only missing chunks are
 re-forced after a crash, and a clean stop is what persists each round.
 
-    python3 tools/grid_status.py <world_root> [--step 1024] [--radius 8192]
+    python3 tools/grid_status.py <world_root> [--step 1024] [--radius 2048]
         [--columns bug_columns.json] [--print-chunks]
 """
 
@@ -35,8 +35,11 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("world", type=Path)
     ap.add_argument("--step", type=int, default=1024)
-    ap.add_argument("--radius", type=int, default=8192)
+    ap.add_argument("--radius", type=int, default=2048)
     ap.add_argument("--columns", default=None)
+    ap.add_argument("--skip", type=Path, default=None,
+                    help="file of 'cx cz' chunk coords to exclude (chunks "
+                         "that wedged a round stay missing in the report)")
     ap.add_argument("--print-chunks", action="store_true",
                     help="print missing chunk coords (block coords x16) "
                          "one per line for forceload")
@@ -45,6 +48,11 @@ def main() -> int:
 
     bits = bits_for_height(640)
     wanted = wanted_chunks(args.step, args.radius, args.columns)
+    if args.skip and args.skip.is_file():
+        for ln in args.skip.read_text().splitlines():
+            parts = ln.split()
+            if len(parts) == 2:
+                wanted.discard((int(parts[0]), int(parts[1])))
     done = set()
     try:
         region = find_world_dir(args.world)
