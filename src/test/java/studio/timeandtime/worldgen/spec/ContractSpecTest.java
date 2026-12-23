@@ -94,6 +94,48 @@ class ContractSpecTest {
     }
 
     @Test
+    void finalDensityInterpolatesOnThe1211Grid() throws IOException {
+        JsonObject fd = parse(DATA.resolve(
+            "larion/worldgen/density_function/overworld/final_density.json"));
+        JsonObject interp = findType(fd, "minecraft:interpolated");
+        org.junit.jupiter.api.Assertions.assertNotNull(interp,
+            "final_density must contain an interpolated node");
+        // 1.21.1's `interpolated` was a parameterless Marker sampled on the
+        // NoiseChunk grid: cellWidth/cellHeight = QuartPos.toBlock(
+        // size_horizontal/vertical = 1) = (4, 4). Vanilla 26.3's own
+        // final_density uses (4, 8) - that is its choice, not 1.21.1
+        // behaviour. G9 caught the (4, 8) mistake as a uniform height delta.
+        assertEquals(4, interp.get("cell_size_xz").getAsInt(), "cell_size_xz");
+        assertEquals(4, interp.get("cell_size_y").getAsInt(),
+            "cell_size_y must match the 1.21.1 NoiseChunk grid (4)");
+    }
+
+    private static JsonObject findType(JsonObject node, String type) {
+        if (type.equals(node.get("type") != null ? node.get("type").getAsString() : null)) {
+            return node;
+        }
+        for (var entry : node.entrySet()) {
+            var v = entry.getValue();
+            if (v.isJsonObject()) {
+                JsonObject found = findType(v.getAsJsonObject(), type);
+                if (found != null) {
+                    return found;
+                }
+            } else if (v.isJsonArray()) {
+                for (var el : v.getAsJsonArray()) {
+                    if (el.isJsonObject()) {
+                        JsonObject found = findType(el.getAsJsonObject(), type);
+                        if (found != null) {
+                            return found;
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    @Test
     void specParsesWithAllPins() throws IOException {
         TwgSpec spec = TwgSpec.parse(Files.readString(SPEC, StandardCharsets.UTF_8));
         assertEquals(2, spec.schema);

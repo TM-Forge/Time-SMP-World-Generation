@@ -70,8 +70,8 @@ def transform_df(node):
     - minecraft binary:     argument1/argument2 -> left/right
     - cache_2d/flat_cache/cache_once -> cache
     - y_clamped_gradient    -> gradient(axis y, from_coordinate, ...)
-    - interpolated:         + cell_size_xz 4 / cell_size_y 8 (vanilla 26.3
-                            uses 4/8 in final_density; see doc)
+    - interpolated:         + cell_size_xz 4 / cell_size_y 4 (1.21.1 sampled
+                            the marker on the NoiseChunk 4x4 grid)
     larion:* custom types keep their own codec field names untouched.
     """
     if isinstance(node, list):
@@ -102,9 +102,14 @@ def transform_df(node):
                 if "argument" in out:
                     out["input"] = out.pop("argument")
                 if name == "interpolated":
-                    # 26.3 requires cell sizes; vanilla final_density uses 4/8
+                    # 26.3 requires explicit cell sizes. 1.21.1's
+                    # `interpolated` was a parameterless Marker sampled on the
+                    # NoiseChunk grid: cellWidth/cellHeight =
+                    # QuartPos.toBlock(size_horizontal/vertical = 1) = (4, 4).
+                    # Vanilla 26.3's own final_density uses (4, 8) — that is
+                    # ITS choice, not 1.21.1 behaviour (G9 caught this).
                     out.setdefault("cell_size_xz", 4)
-                    out.setdefault("cell_size_y", 8)
+                    out.setdefault("cell_size_y", 4)
             elif name in BINARY_SIDES:
                 if "argument1" in out:
                     out["left"] = out.pop("argument1")
@@ -657,6 +662,31 @@ def audit():
         f"noise={len(noise_refs)} biome={len(biome_refs)}")
 
 
+def _fix_interp(o):
+    """Force every `interpolated` node to the 1.21.1 grid (4, 4)."""
+    if isinstance(o, dict):
+        if o.get("type") == "minecraft:interpolated" and (
+                o.get("cell_size_xz") != 4 or o.get("cell_size_y") != 4):
+            o["cell_size_xz"] = 4
+            o["cell_size_y"] = 4
+            return True
+        return any(_fix_interp(v) for v in o.values())
+    if isinstance(o, list):
+        return any(_fix_interp(v) for v in o)
+    return False
+
+
+def ensure_interpolated_cells():
+    fixed = 0
+    for f in DATA.glob("*/worldgen/density_function/**/*.json"):
+        doc = json.loads(f.read_text())
+        if _fix_interp(doc):
+            f.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+            fixed += 1
+    if fixed:
+        log(f"interpolated cells corrected to (4, 4) in {fixed} file(s)")
+
+
 def ensure_preliminary_surface():
     """Idempotently enforce the 1.21.1-parity form of the shipped
     preliminary_surface_level (cell step 4, density offset -0.390625).
@@ -695,6 +725,7 @@ def main():
     migrate_density_functions()
     migrate_noise_params()
     migrate_noise_settings()
+    ensure_interpolated_cells()
     ensure_preliminary_surface()
     migrate_dimension_types()
     migrate_carvers()

@@ -1,7 +1,7 @@
 # Parity report (G9)
 
 - reference: `1.21.1+larion-v4.3.0` (seed 2026, 115 cols)
-- candidate: `26.3+twg-port (world_twg)` (seed 2026, 115 cols)
+- candidate: `26.3+twg-port (world_twg, cells 4x4)` (seed 2026, 115 cols)
 - shared columns: 115 (only-ref 0, only-cand 0)
 - fully matching columns: 43/115
 
