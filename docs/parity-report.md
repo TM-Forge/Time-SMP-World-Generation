@@ -1,7 +1,7 @@
 # Parity report (G9)
 
 - reference: `1.21.1+larion-v4.3.0` (seed -5426672424103606966, 115 cols)
-- candidate: `26.3+twg-port (world_a)` (seed -5426672424103606966, 115 cols)
+- candidate: `26.3+twg-port (world_a, cells 4x4)` (seed -5426672424103606966, 115 cols)
 - shared columns: 115 (only-ref 0, only-cand 0)
 - fully matching columns: 37/115
 
@@ -207,57 +207,3 @@
 - `(1779, 526)`: ref 14 vs cand 0
 - `(1780, 526)`: ref 13 vs cand 0
 
-
----
-
-# Triage (P0–P3 analysis, both seeds)
-
-Companion report: `docs/parity-report-seed2026.md` (seed 2026, control world).
-
-## What matches exactly
-
-| system | seed A | seed 2026 | verdict |
-|---|---|---|---|
-| **biome layout** (all 115 columns) | **0 mismatch** | **0 mismatch** | climate → biome placement is bit-identical to 4.3 (H3 cleared) |
-| **below-surface air** (cave carving, ±12 cells) | 6 warn | **0** | carver/aquifer carving parity |
-| ground exact | 44/115 | 91/115 | remainder bounded (below) |
-| soil-rule structure | consistent | consistent | no rule-logic divergence found |
-
-## Delta classes (every mismatch, classified)
-
-**C1 — waterline / edge flips (seed2026: all 46 surface+soil; seed A: 11)**
-Reference has `ice → water → bed`, candidate has `grass → dirt → water` at the same
-column and same biome (`snowy_plains`/`ice_spikes`), ground within 0–1. The water body
-exists in both (candidate shows water at depth 3-4); the *surface line* flips between
-land and (frozen) water. Ground-delta signs are mixed (seed2026: 18 ref-higher vs
-6 cand-higher; seed A: 19 cand-higher vs 1 ref-higher) — no systematic direction.
-
-**C2 — stony_peaks plateau, uniform +3 (seed A: 40 columns)**
-All 40 columns: flat (slope ≤ 3), same biome (`stony_peaks`), same surface (`stone`),
-candidate exactly **+3** higher (ref 316 vs cand 319). A saturated spline region where a
-constant evaluation offset becomes a constant height offset.
-
-**C3 — steep savanna_plateau edges, +16…+18 (seed A: 11 columns)**
-All on gentle-to-steep transitions of `savanna_plateau` (e.g. (1772,528): ref 224 vs
-cand 206); reference higher in 10/11. Discrete terrace steps: a small density delta at a
-cliff boundary moves the crossing by a whole step.
-
-## Assessment
-
-All three classes share the signature of the **documented density-precision engine
-delta** (1.21.1 computes density in `double`, 26.3 samples `float` throughout —
-`docs/larion-modifications.md` §3.1): sign is terrain-dependent (not systematic across
-seeds), magnitude grows where the density curve is flat/saturated (C2) or steep/stepped
-(C3), and flips water/land at boundaries (C1). No mismatches were found in the systems
-that would indicate a *logic* bug in the port: biomes, cave carving, material-rule
-structure and soil composition all agree.
-
-**Not auto-accepted** (policy: report first, decide case-by-case). Options:
-
-- **A — accept + document**: record the envelope (±2 typical, ±3 on saturated
-  plateaus, up to ±18 at cliff boundaries, waterline flips) in
-  `docs/larion-modifications.md` §3.1 with these two reports as evidence.
-- **B — investigate further**: build a density-value harness (tiny debug mod in the
-  ref env exporting `final_density` at columns, compared against `/twg probe` on our
-  side) to prove the deltas are pure float-rounding — bounded work, would either
-  confirm A or pinpoint a fixable semantic difference.
