@@ -193,6 +193,9 @@ public final class TwgCommand {
         int epsilon = spec.golden != null ? spec.golden.epsilon : 0;
         List<TwgSpec.Point> points = new ArrayList<>();
         for (int[] coord : GOLDEN_COORDS) {
+            // getHeight returns min_y for chunks that do not exist yet —
+            // force generation first or the pin records garbage (-128).
+            overworld.getChunk(coord[0] >> 4, coord[1] >> 4);
             int y = overworld.getHeight(Heightmap.Types.WORLD_SURFACE, coord[0], coord[1]);
             points.add(new TwgSpec.Point(coord[0], coord[1], y));
         }
@@ -257,6 +260,7 @@ public final class TwgCommand {
 
         List<String> mismatches = new ArrayList<>();
         for (TwgSpec.Point point : golden.points) {
+            overworld.getChunk(point.x >> 4, point.z >> 4);
             int live = overworld.getHeight(Heightmap.Types.WORLD_SURFACE, point.x, point.z);
             int delta = Math.abs(live - point.y);
             if (delta > golden.epsilon) {
@@ -404,6 +408,10 @@ public final class TwgCommand {
             return 0;
         }
         NoiseGeneratorSettings settings = noiseGenerator.generatorSettings().value();
+
+        // force the column's chunk: getHeight/getBiome answer with defaults
+        // (min_y / wrong biome) for chunks that do not exist yet
+        overworld.getChunk(x >> 4, z >> 4);
 
         // geology heights + top blocks (from OCEAN_FLOOR_WG = solid top)
         int worldSurface = overworld.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
