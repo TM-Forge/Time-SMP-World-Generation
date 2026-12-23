@@ -79,6 +79,21 @@ class ContractSpecTest {
     }
 
     @Test
+    void preliminarySurfaceUses1211ParityForm() throws IOException {
+        JsonObject p = parse(DATA.resolve(
+            "minecraft/worldgen/density_function/overworld/preliminary_surface_level.json"));
+        assertEquals(4, p.get("cell_height").getAsInt(),
+            "1.21.1 NoiseChunk scans in steps of getCellHeight() = "
+                + "QuartPos.toBlock(size_vertical=1) = 4 blocks");
+        JsonObject density = p.getAsJsonObject("density");
+        assertEquals("minecraft:sub", density.get("type").getAsString(),
+            "threshold must be folded into the density (find_top_surface "
+                + "tests > 0, 1.21.1 tested > 0.390625)");
+        assertEquals(0.390625, density.get("right").getAsDouble(), 0.0,
+            "1.21.1 preliminary-surface threshold");
+    }
+
+    @Test
     void specParsesWithAllPins() throws IOException {
         TwgSpec spec = TwgSpec.parse(Files.readString(SPEC, StandardCharsets.UTF_8));
         assertEquals(2, spec.schema);

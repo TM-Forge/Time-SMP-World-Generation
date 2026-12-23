@@ -309,7 +309,7 @@ world contract applied: `min_y -128`, `height 640`, `logical_height 640`.
 `overworld_caves` keeps vanilla's `has_ceiling: true` (its only difference from
 `overworld`).
 
-### 4.6 `preliminary_surface_level` override (world height contract)
+### 4.6 `preliminary_surface_level` override (world height contract + 4.3 parity)
 
 1.21.1 had no such file — its `initial_density_without_jaggedness` lived in the noise
 router and was consumed inline. 26.3 turned that formula into a named density function
@@ -319,23 +319,49 @@ router and was consumed inline. 26.3 turned that formula into a named density fu
 ```json
 {
   "type": "minecraft:find_top_surface",
-  "density":  <Larion's initial_density_without_jaggedness, field-renamed per §4.4>,
+  "density":  { "type": "minecraft:sub",
+                "left":  <Larion's initial_density_without_jaggedness, field-renamed per §4.4>,
+                "right": 0.390625 },
   "upper_bound": 512,
   "lower_bound": -128,
-  "cell_height": 8
+  "cell_height": 4
 }
 ```
 
-- `density` is Larion's formula unchanged: `0.1171875 + g1·(X − 0.1171875)` with
-  `X = −0.1953125 + g2·(0.078125 + C)`, `g1 = gradient(y, −128→−104, 0→1)`,
-  `g2 = gradient(y, 500→512, 1→0)`, `C = clamp(−0.129137 + 8·depth, −64, 64)` —
-  including Larion's "terrain above vanilla limits" note (gradient to y=512).
-- `lower_bound -128` = world bottom; `cell_height 8` matches vanilla; `upper_bound 512` is a
-  constant because the formula's `g2` term is 0 at y=512 (density is negative there for every
-  `depth`), so the downward scan starts exactly where a formula-based bound would and the
-  result is identical — while avoiding any floating-point edge in the bound expression.
-- `chunk_surface_level` itself is **not** overridden: the vanilla file wraps
-  `preliminary_surface_level` in `interpolated(16, 1)`, which is what we want.
+The shape above is not a guess — it is derived from the decompiled **1.21.1**
+`NoiseChunk.computePreliminarySurfaceLevel` + `SurfaceRules.Context.getMinSurfaceLevel`
+(captured via `:fabric:genSources` in `ref-1211/`), which read:
+
+```java
+// NoiseChunk: per16-aligned corner (corners sit on multiples of 16, so the
+// QuartPos alignment inside is a no-op at those points)
+for (int y = minY + height; y >= minY; y -= cellHeight)          // cellHeight = QuartPos.toBlock(size_vertical) = 4
+    if (initialDensityNoJaggedness.compute(x, y, z) > 0.390625)  // <-- threshold
+        return y;
+// Context: bilinear lerp of the 4 corners of a 16x16 cell, then
+minSurfaceLevel = floor(lerp) + surfaceDepth - 8;                // condition: blockY >= minSurfaceLevel
+```
+
+Mapping to 26.3, field by field:
+
+| 1.21.1 | 26.3 `find_top_surface` | our value |
+|---|---|---|
+| start `minY + height` = 512 | `floor(upper_bound / cell) * cell` | `upper_bound: 512` → 512 ✓ |
+| step `getCellHeight()` = 4 | `cell_height` | **4** (not vanilla-file's 8 — matches Larion's `size_vertical: 1`) |
+| accept `density > 0.390625` | accept `density > 0` | **subtract 0.390625** inside `density` (both strict ⇒ exactly equivalent) |
+| stop at `minY` | `lower_bound` | `-128` ✓ |
+| 16×16 bilinear lerp of corners | vanilla `chunk_surface_level` = `interpolated(cell_size_xz 16, cell_size_y 1)` of this file | **kept vanilla** — `interpolated` *is* the lerp |
+| `floor(...) + surfaceDepth - 8`, `blockY >=` | identical in 26.3 `MaterialRuleContext.getMinSurfaceLevel` | no change |
+
+A first port used `cell_height: 8` and no threshold offset (vanilla's own
+`preliminary_surface_level` file uses those because *its* density already folds the
+offset in) — that shifted the soil layer several blocks up and made
+`above_preliminary_surface` fail on mountain flanks, i.e. **bare-stone terrain**
+(the bug in the report pictures). The unit test
+`ContractSpecTest.preliminarySurfaceUses1211ParityForm` locks both values.
+
+`chunk_surface_level` itself is **not** overridden: the vanilla file wraps
+`preliminary_surface_level` in `interpolated(16, 1)`, which is exactly the 1.21.1 lerp.
 
 ### 4.7 Noise parameters (`worldgen/noise/`)
 
