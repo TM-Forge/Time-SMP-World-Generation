@@ -58,6 +58,8 @@ def main() -> int:
             batch = chunks[i:i + args.batch]
             for bx, bz in batch:
                 # block coords: 1.21.1 and 26.3 both convert via toChunkPos()
+                print(f"[forceload] forcing chunk ({bx // 16}, {bz // 16}) "
+                      f"block ({bx}, {bz})", flush=True)
                 resp = rcon.command(f"forceload add {bx} {bz}")
                 if "force" not in resp.lower() and "chunk" not in resp.lower():
                     print(f"[forceload] unexpected reply for ({bx},{bz}): "

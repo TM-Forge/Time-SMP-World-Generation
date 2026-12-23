@@ -14,11 +14,12 @@ WT="$(cd "$(dirname "$0")/.." && pwd)"
 REF=/var/lib/tmos/tmsystem/worldgen/ref-1211/larion
 NAME="${1:?fixture name}"
 SEED="${2:?seed}"
+FRESH="${3:-}"   # pass --fresh to discard an existing capture world
 WORLD="$REF/fabric/runs/server/world"
 SP="$REF/fabric/runs/server/server.properties"
 COLS=/tmp/opencode/bug_columns.json
 CHUNKS=/tmp/opencode/ref-missing-chunks.txt
-MAX_ROUNDS=8
+MAX_ROUNDS=12
 mkdir -p /tmp/opencode "$WT/spec/reference/v4.3.0-1.21.1"
 
 REF_PROC="ref-12""11/larion/fabric"
@@ -31,7 +32,7 @@ trap cleanup EXIT
 
 sed -i "s/^level-seed=.*/level-seed=$SEED/" "$SP"
 sed -i "s/^level-name=.*/level-name=world/" "$SP"
-rm -rf "$WORLD"
+[ "$FRESH" = "--fresh" ] && rm -rf "$WORLD"
 
 grid_status() {
     python3 "$WT/tools/grid_status.py" "$WORLD" --step 1024 --radius 8192 \
@@ -45,6 +46,10 @@ echo "[ref] start: ${MISSING} chunk(s) missing (seed $SEED)"
 round=0
 while [ "${MISSING:-0}" -gt 0 ] && [ "$round" -lt "$MAX_ROUNDS" ]; do
     round=$((round + 1))
+    # a previous hard kill can leave 0-byte region files; loading them wedges
+    # the region reader, so drop anything without a readable header first
+    find "$WORLD/region" -name "*.mca" -size -4096c -delete 2>/dev/null || true
+
     LOG=/tmp/opencode/ref-server-r$round.log
     : > "$LOG"
     echo "$STATUS" | tail -n +2 > "$CHUNKS"
