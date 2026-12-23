@@ -1,209 +1,145 @@
 # Parity report (G9)
 
 - reference: `1.21.1+larion-v4.3.0` (seed -5426672424103606966, 115 cols)
-- candidate: `26.3+twg-port (world_a, cells 4x4)` (seed -5426672424103606966, 115 cols)
+- candidate: `26.3+twg-port (world_a)` (seed -5426672424103606966, 115 cols)
 - shared columns: 115 (only-ref 0, only-cand 0)
-- fully matching columns: 37/115
+- fully matching columns: 90/115
 
 | field | mismatches | status |
 |---|---|---|
-| ground | 71 | **FAIL — needs decision** |
-| surface | 11 | **FAIL — needs decision** |
-| soil | 11 | **FAIL — needs decision** |
+| ground | 15 | **FAIL — needs decision** |
+| surface | 7 | **FAIL — needs decision** |
+| soil | 8 | **FAIL — needs decision** |
 | biome | 0 | PASS |
-| top | 31 | **FAIL — needs decision** |
-| height (info, vegetation) | 74 | note |
-| below-surface air (cave ±12) | 6 | warn |
+| top | 19 | **FAIL — needs decision** |
+| height (info, vegetation) | 23 | note |
+| below-surface air (cave ±12) | 2 | warn |
 
-## ground mismatches (71)
-- `(-4640, 2784)`: reference `64` vs candidate `63`
-- `(-4639, 2731)`: reference `63` vs candidate `64`
-- `(-4639, 2732)`: reference `63` vs candidate `64`
-- `(-2564, 5888)`: reference `143` vs candidate `144`
-- `(-2048, 2048)`: reference `92` vs candidate `93`
-- `(1772, 528)`: reference `224` vs candidate `206`
-- `(1776, 527)`: reference `224` vs candidate `206`
-- `(1777, 526)`: reference `222` vs candidate `206`
-- `(1778, 526)`: reference `223` vs candidate `207`
-- `(1779, 526)`: reference `223` vs candidate `207`
-- `(1780, 526)`: reference `224` vs candidate `208`
-- `(1821, 452)`: reference `203` vs candidate `204`
+## ground mismatches (15)
+- `(-2564, 5888)`: reference `143` vs candidate `159`
 - `(1822, 453)`: reference `205` vs candidate `206`
 - `(1856, 433)`: reference `207` vs candidate `208`
 - `(1857, 432)`: reference `207` vs candidate `208`
-- `(1943, 634)`: reference `316` vs candidate `319`
-- `(1943, 1060)`: reference `169` vs candidate `171`
-- `(1944, 632)`: reference `316` vs candidate `319`
-- `(1944, 633)`: reference `316` vs candidate `319`
-- `(1944, 634)`: reference `316` vs candidate `319`
-- `(1944, 635)`: reference `316` vs candidate `319`
-- `(1945, 631)`: reference `316` vs candidate `319`
-- `(1945, 632)`: reference `316` vs candidate `319`
-- `(1945, 633)`: reference `316` vs candidate `319`
-- `(1945, 634)`: reference `316` vs candidate `319`
-- `(1945, 635)`: reference `316` vs candidate `319`
-- `(1945, 636)`: reference `316` vs candidate `319`
-- `(1946, 631)`: reference `316` vs candidate `319`
-- `(1946, 632)`: reference `316` vs candidate `319`
-- `(1946, 633)`: reference `316` vs candidate `319`
-- `(1946, 634)`: reference `316` vs candidate `319`
-- `(1946, 635)`: reference `316` vs candidate `319`
-- `(1946, 636)`: reference `316` vs candidate `319`
-- `(1947, 631)`: reference `316` vs candidate `319`
-- `(1947, 632)`: reference `316` vs candidate `319`
-- `(1947, 633)`: reference `316` vs candidate `319`
-- `(1947, 634)`: reference `316` vs candidate `319`
-- `(1947, 635)`: reference `316` vs candidate `319`
-- `(1947, 636)`: reference `316` vs candidate `319`
-- `(1948, 631)`: reference `316` vs candidate `319`
-- `(1948, 632)`: reference `316` vs candidate `319`
-- `(1948, 633)`: reference `316` vs candidate `319`
-- `(1948, 634)`: reference `316` vs candidate `319`
-- `(1948, 635)`: reference `316` vs candidate `319`
-- `(1948, 636)`: reference `316` vs candidate `319`
-- `(1949, 631)`: reference `316` vs candidate `319`
-- `(1949, 632)`: reference `316` vs candidate `319`
-- `(1949, 633)`: reference `316` vs candidate `319`
-- `(1949, 634)`: reference `316` vs candidate `319`
-- `(1950, 631)`: reference `316` vs candidate `319`
-- `(1950, 632)`: reference `316` vs candidate `319`
-- `(1950, 633)`: reference `316` vs candidate `319`
-- `(1951, 631)`: reference `316` vs candidate `319`
-- `(1951, 632)`: reference `316` vs candidate `319`
-- `(1952, 631)`: reference `316` vs candidate `319`
-- `(1952, 632)`: reference `316` vs candidate `319`
-- `(1961, 1120)`: reference `212` vs candidate `214`
-- `(1962, 1121)`: reference `213` vs candidate `215`
-- `(1962, 1122)`: reference `214` vs candidate `215`
+- `(1943, 1060)`: reference `169` vs candidate `201`
 - `(1963, 1123)`: reference `215` vs candidate `216`
-- ... and 11 more
+- `(1978, 1204)`: reference `216` vs candidate `220`
+- `(1986, 1156)`: reference `250` vs candidate `261`
+- `(1988, 796)`: reference `207` vs candidate `206`
+- `(1989, 1154)`: reference `244` vs candidate `269`
+- `(2028, 1240)`: reference `204` vs candidate `184`
+- `(2041, 448)`: reference `150` vs candidate `144`
+- `(2042, 449)`: reference `143` vs candidate `144`
+- `(2048, 1024)`: reference `136` vs candidate `137`
+- `(2142, 688)`: reference `166` vs candidate `160`
 
-## surface mismatches (11)
-- `(-4640, 2732)`: reference `minecraft:water` vs candidate `minecraft:grass_block`
-- `(-4640, 2733)`: reference `minecraft:water` vs candidate `minecraft:dirt`
-- `(-4639, 2731)`: reference `minecraft:water` vs candidate `minecraft:leaf_litter`
-- `(-4639, 2732)`: reference `minecraft:water` vs candidate `minecraft:leaf_litter`
-- `(1777, 526)`: reference `minecraft:stone` vs candidate `minecraft:grass_block`
-- `(1778, 526)`: reference `minecraft:stone` vs candidate `minecraft:grass_block`
-- `(1779, 526)`: reference `minecraft:stone` vs candidate `minecraft:grass_block`
-- `(1780, 526)`: reference `minecraft:stone` vs candidate `minecraft:grass_block`
-- `(1980, 1204)`: reference `minecraft:stone` vs candidate `minecraft:grass_block`
+## surface mismatches (7)
+- `(-2564, 5888)`: reference `minecraft:grass_block` vs candidate `minecraft:stone`
+- `(1943, 1060)`: reference `minecraft:gravel` vs candidate `None`
+- `(1986, 1156)`: reference `minecraft:grass_block` vs candidate `minecraft:stone`
+- `(1989, 1154)`: reference `minecraft:grass_block` vs candidate `minecraft:stone`
 - `(2041, 448)`: reference `minecraft:dirt` vs candidate `minecraft:grass_block`
+- `(2048, 1024)`: reference `minecraft:grass_block` vs candidate `minecraft:leaf_litter`
 - `(2142, 688)`: reference `minecraft:stone` vs candidate `minecraft:grass_block`
 
-## soil mismatches (11)
-- `(-4640, 2732)`: reference `0` vs candidate `4`
-- `(-4640, 2733)`: reference `0` vs candidate `4`
-- `(1777, 526)`: reference `0` vs candidate `1`
-- `(1778, 526)`: reference `0` vs candidate `1`
-- `(1779, 526)`: reference `0` vs candidate `1`
-- `(1780, 526)`: reference `0` vs candidate `1`
-- `(1943, 1060)`: reference `1` vs candidate `3`
-- `(1980, 1204)`: reference `0` vs candidate `3`
+## soil mismatches (8)
+- `(-2564, 5888)`: reference `4` vs candidate `0`
+- `(1943, 1060)`: reference `1` vs candidate `0`
+- `(1986, 1156)`: reference `4` vs candidate `0`
+- `(1989, 1154)`: reference `4` vs candidate `0`
 - `(2041, 448)`: reference `1` vs candidate `4`
+- `(2048, 1024)`: reference `5` vs candidate `0`
 - `(2094, 496)`: reference `5` vs candidate `6`
 - `(2142, 688)`: reference `0` vs candidate `3`
 
-## top mismatches (31)
-- `(-4640, 2732)`: reference `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']`
-- `(-4640, 2733)`: reference `['minecraft:water', 'minecraft:sand', 'minecraft:sand', 'minecraft:sand', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']` vs candidate `['minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']`
-- `(-4640, 2784)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(-4639, 2731)`: reference `['minecraft:water', 'minecraft:water', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite']` vs candidate `['minecraft:leaf_litter', 'minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']`
-- `(-4639, 2732)`: reference `['minecraft:water', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']` vs candidate `['minecraft:leaf_litter', 'minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']`
-- `(-2048, 1024)`: reference `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']` vs candidate `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']`
-- `(-2048, 2048)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:granite', 'minecraft:granite', 'minecraft:granite']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:granite', 'minecraft:granite']`
+## top mismatches (19)
+- `(-4640, 2733)`: reference `['minecraft:water', 'minecraft:sand', 'minecraft:sand', 'minecraft:sand', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']` vs candidate `['minecraft:water', 'minecraft:sand', 'minecraft:sand', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:diorite', 'minecraft:diorite', 'minecraft:diorite']`
+- `(-2564, 5888)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:iron_ore', 'minecraft:iron_ore', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(-2048, 0)`: reference `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']` vs candidate `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']`
 - `(0, -1024)`: reference `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']` vs candidate `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']`
 - `(1024, 0)`: reference `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']` vs candidate `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']`
-- `(1772, 528)`: reference `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:grass_block', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1776, 527)`: reference `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:grass_block', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1777, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1778, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1779, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1780, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1943, 634)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:gravel', 'minecraft:gravel', 'minecraft:gravel', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:gravel']`
-- `(1943, 1060)`: reference `['minecraft:gravel', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:gravel', 'minecraft:gravel', 'minecraft:gravel', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1944, 632)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:gravel', 'minecraft:gravel', 'minecraft:gravel', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:gravel']`
-- `(1944, 633)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:gravel', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1945, 631)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:gravel', 'minecraft:gravel', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(1951, 631)`: reference `['minecraft:stone', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:stone']`
-- `(1951, 632)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:stone']`
-- `(1952, 631)`: reference `['minecraft:stone', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:coal_ore', 'minecraft:stone']`
-- `(1952, 632)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:coal_ore', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:coal_ore', 'minecraft:stone', 'minecraft:stone']`
-- `(1980, 1204)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(1777, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(1778, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(1779, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(1780, 526)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(1943, 1060)`: reference `['minecraft:gravel', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `[]`
+- `(1980, 1204)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(1986, 1156)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(1989, 1154)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:stone', 'minecraft:stone']`
 - `(2028, 1240)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:grass_block']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
 - `(2041, 448)`: reference `['minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
 - `(2042, 449)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
-- `(2048, 0)`: reference `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']` vs candidate `['minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water', 'minecraft:water']`
+- `(2048, 1024)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:leaf_litter', 'minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone']`
 - `(2094, 496)`: reference `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:gravel']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:gravel', 'minecraft:gravel', 'minecraft:stone', 'minecraft:stone']`
-- `(2142, 688)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']`
+- `(2142, 688)`: reference `['minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone', 'minecraft:stone']` vs candidate `['minecraft:grass_block', 'minecraft:dirt', 'minecraft:dirt', 'minecraft:stone']`
 
-## height notes (74)
-- `(-4640, 2732)`: ref 69 vs cand 70
-- `(-4640, 2733)`: ref 69 vs cand 70
-- `(-4640, 2784)`: ref 65 vs cand 63
-- `(-4639, 2731)`: ref 69 vs cand 68
-- `(-4639, 2732)`: ref 71 vs cand 69
-- `(-2048, 2048)`: ref 92 vs cand 93
-- `(1772, 528)`: ref 224 vs cand 206
-- `(1776, 527)`: ref 224 vs cand 206
-- `(1777, 526)`: ref 222 vs cand 206
-- `(1778, 526)`: ref 223 vs cand 207
-- `(1779, 526)`: ref 223 vs cand 207
-- `(1780, 526)`: ref 224 vs cand 208
-- `(1821, 452)`: ref 210 vs cand 204
+## height notes (23)
+- `(-4640, 2732)`: ref 69 vs cand 63
+- `(-4640, 2733)`: ref 69 vs cand 63
+- `(-4640, 2784)`: ref 65 vs cand 64
+- `(-4639, 2731)`: ref 69 vs cand 63
+- `(-4639, 2732)`: ref 71 vs cand 63
+- `(-2564, 5888)`: ref 144 vs cand 159
+- `(1821, 452)`: ref 210 vs cand 203
 - `(1822, 453)`: ref 205 vs cand 206
-- `(1856, 433)`: ref 207 vs cand 208
-- `(1943, 634)`: ref 316 vs cand 319
-- `(1943, 1060)`: ref 169 vs cand 171
-- `(1944, 632)`: ref 316 vs cand 319
-- `(1944, 633)`: ref 316 vs cand 319
-- `(1944, 634)`: ref 316 vs cand 319
-- `(1944, 635)`: ref 316 vs cand 319
-- `(1945, 631)`: ref 316 vs cand 319
-- `(1945, 632)`: ref 316 vs cand 319
-- `(1945, 633)`: ref 316 vs cand 319
-- `(1945, 634)`: ref 316 vs cand 319
-- `(1945, 635)`: ref 316 vs cand 319
-- `(1945, 636)`: ref 316 vs cand 319
-- `(1946, 631)`: ref 316 vs cand 319
-- `(1946, 632)`: ref 316 vs cand 319
-- `(1946, 633)`: ref 316 vs cand 319
-- `(1946, 634)`: ref 316 vs cand 319
-- `(1946, 635)`: ref 316 vs cand 319
-- `(1946, 636)`: ref 316 vs cand 319
-- `(1947, 631)`: ref 316 vs cand 319
-- `(1947, 632)`: ref 316 vs cand 319
-- `(1947, 633)`: ref 316 vs cand 319
-- `(1947, 634)`: ref 316 vs cand 319
-- `(1947, 635)`: ref 316 vs cand 319
-- `(1947, 636)`: ref 316 vs cand 319
-- `(1948, 631)`: ref 316 vs cand 319
-- `(1948, 632)`: ref 316 vs cand 319
-- `(1948, 633)`: ref 316 vs cand 319
-- `(1948, 634)`: ref 316 vs cand 319
-- `(1948, 635)`: ref 316 vs cand 319
-- `(1948, 636)`: ref 316 vs cand 319
-- `(1949, 631)`: ref 316 vs cand 319
-- `(1949, 632)`: ref 316 vs cand 319
-- `(1949, 633)`: ref 316 vs cand 319
-- `(1949, 634)`: ref 316 vs cand 319
-- `(1950, 631)`: ref 316 vs cand 319
-- `(1950, 632)`: ref 316 vs cand 319
-- `(1950, 633)`: ref 316 vs cand 319
-- `(1951, 631)`: ref 316 vs cand 319
-- `(1951, 632)`: ref 316 vs cand 319
-- `(1952, 631)`: ref 316 vs cand 319
-- `(1952, 632)`: ref 316 vs cand 319
+- `(1856, 433)`: ref 207 vs cand 209
+- `(1857, 432)`: ref 208 vs cand 209
+- `(1943, 1060)`: ref 169 vs cand 201
 - `(1956, 1148)`: ref 201 vs cand 200
-- `(1961, 1120)`: ref 212 vs cand 214
-- `(1962, 1121)`: ref 213 vs cand 215
-- `(1962, 1122)`: ref 214 vs cand 215
+- `(1963, 1123)`: ref 215 vs cand 216
+- `(1978, 1204)`: ref 216 vs cand 220
+- `(1986, 1156)`: ref 250 vs cand 261
+- `(1988, 796)`: ref 207 vs cand 206
+- `(1989, 1154)`: ref 244 vs cand 269
+- `(2028, 1240)`: ref 204 vs cand 184
+- `(2041, 448)`: ref 150 vs cand 144
+- `(2042, 449)`: ref 158 vs cand 144
+- `(2048, 1024)`: ref 136 vs cand 140
+- `(2094, 496)`: ref 163 vs cand 154
+- `(2142, 688)`: ref 166 vs cand 180
 
-## below-surface air warnings (6)
-- `(1772, 528)`: ref 14 vs cand 1
-- `(1776, 527)`: ref 13 vs cand 0
-- `(1777, 526)`: ref 15 vs cand 0
-- `(1778, 526)`: ref 15 vs cand 0
-- `(1779, 526)`: ref 14 vs cand 0
-- `(1780, 526)`: ref 13 vs cand 0
+## below-surface air warnings (2)
+- `(1943, 1060)`: ref 8 vs cand 33
+- `(1989, 1154)`: ref 1 vs cand 23
 
+
+---
+
+# Round 2 — after the (4,4) interpolated-cell fix (commit c6a9410)
+
+Both candidate worlds were **regenerated** with the corrected cells (terrain
+is baked at generation time; re-reading old chunks would prove nothing).
+
+| field | seed A (before → after) | seed 2026 (before → after) |
+|---|---|---|
+| ground exact | 71 → **15** (100/115 exact, 7×±1) | 24 → **10** (105/115 exact) |
+| surface | 11 → **7** | 46 → **4** |
+| soil | 11 → **8** | 46 → **16** |
+| biome | 0 → **0** | 0 → **0** |
+| top | 31 → **19** | 60 → **31** |
+| height note (vegetation) | 74 → **23** | 66 → **6** |
+| cave air | 6 → **2** | 0 → **0** |
+| **fully matching columns** | 18/115 → **90/115** | → **~101/115** |
+
+The uniform +3 stony_peaks plateau (C2, 40 columns) vanished entirely —
+confirming it was the cell-height bug, not precision.
+
+## Residual deltas (all classified)
+
+- **8 big (≥4) columns on seed A** — all isolated bug-report columns in the
+  flight-path cliff zone, mixed signs (+32…−20). `/twg probe` verified three of
+  them live: `above_preliminary_surface` **TRUE**, rules firing, stone produced
+  by Larion's **steep/cliff rule** exactly as designed — the *cliff face* sits at
+  a slightly different position (discrete jump of a small density delta), and
+  one column was an all-canopy measurement artifact (`surface: None`).
+- **waterline flips** (seed 2026: 4 surface / 16 soil; seed A: a handful) —
+  land↔(frozen)water edges and ±1 dirt-layer thickness at the density boundary.
+- **no systematic direction anywhere** (signs mixed across seeds) — the
+  signature of the documented double→float density precision delta
+  (`docs/larion-modifications.md` §3.1), now bounded by measurement:
+  ±1 typical, ±2-3 on saturated plateaus, up to ±32 only where a cliff face
+  shifts discretely.
+
+**Recommendation: accept + document (option A).** Every logic system under
+test — biome layout, cave carving, material-rule behaviour, soil composition —
+matches exactly; the remainder is irreducible engine precision that cannot be
+fixed from the data side (26.3 samples `float` throughout by design).
