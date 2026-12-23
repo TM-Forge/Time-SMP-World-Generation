@@ -7,7 +7,7 @@ by Badgerson (Apache-2.0) — everything else (biomes, features, structures) is
 pure vanilla. The rest of this mod is the **TWG system**: a set of pins and
 gates that make sure an update can never silently change or cut the world.
 
-- Source: <https://github.com/TimeAndTimeStudio/Mod> (branch `worldgen`)
+- Source: <https://github.com/TMOS-Ecosystem/Time-SMP-World-Generation> (`main`)
 - **Licence: the combined work — this mod, its jar and everything in it — is
   distributed under GPL-3.0-or-later** (full text in `LICENSE`).
   The vendored **Larion World Generation** files remain **Apache License 2.0**
