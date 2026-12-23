@@ -9,7 +9,7 @@
     "top_y": 512
   },
   "manifest": {
-    "count": 114,
+    "count": 115,
     "files": {
       "larion/worldgen/density_function/overworld/caves/chasms.json": "8818a619cc7a2ba026008d55b80246fbb837a8bd5c9ccfce6192a2c9ddd94957",
       "larion/worldgen/density_function/overworld/caves/lava_river_flood.json": "e2aee57fcb33de1a74c9e6803f1e1377ffc9a0575af93f4f31ef2463fa78f63e",
@@ -123,6 +123,7 @@
       "minecraft/worldgen/density_function/overworld/jaggedness.json": "d21ff709a5120e908266176b456b6cf79b234b9bc442bad1de3299f494dabd7d",
       "minecraft/worldgen/density_function/overworld/preliminary_surface_level.json": "ddbc1f7fa4324cd59f32426384773c68efcf207402b7a3b11bb37c195e328eae",
       "minecraft/worldgen/density_function/overworld/ridges.json": "fa4d498becd9e2615806f6d646518e70fd103946c614de4429a204ff9eb089c1",
+      "minecraft/worldgen/density_function/overworld/ridges_folded.json": "f42f46b870a2aee76aa24f407c01992ce454c2bc9b120a79d1a1053e438518d0",
       "minecraft/worldgen/density_function/overworld/sloped_cheese.json": "5763ea453fffb284e219eb8799c91f7ca381444ab496aa58ce17f452fc489b33",
       "minecraft/worldgen/noise_settings/overworld.json": "2e08b6be7117d7f7cce522d9a1d9618475b292760cfcb4ba1b5ff46d7087ee98"
     }
