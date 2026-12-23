@@ -52,7 +52,9 @@ def main() -> int:
     print(f"[forceload] {len(chunks)} chunk(s), batch={args.batch}, "
           f"drip={args.drip}s")
 
-    rcon = Rcon(args.host, args.port, args.password, timeout=45.0)
+    rcon = Rcon(args.host, args.port, args.password,
+                 timeout=660.0)  # > max-tick-time: if the watchdog
+                                  # fires, the socket drops instead
     try:
         for i in range(0, len(chunks), args.batch):
             batch = chunks[i:i + args.batch]
