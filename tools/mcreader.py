@@ -173,7 +173,28 @@ def section_block_names(section):
     palette = bs.get("palette")
     if not palette:
         return None
-    names = [e.get("Name", "?") if isinstance(e, dict) else str(e) for e in palette]
+    # Palette element forms seen in the wild:
+    #   "minecraft:stone"                  (string list — both versions)
+    #   {"Name": "minecraft:stone"}        (1.21.1 compounds)
+    #   {"id": ..., "properties": {...}}   (26.3 compounds with properties)
+    #   {"": "minecraft:stone"}            (26.3 nameless-member compounds)
+    # Compare block ids — properties are irrelevant to geology.
+    names = []
+    for e in palette:
+        if isinstance(e, str):
+            names.append(e)
+        elif isinstance(e, dict):
+            if "Name" in e:
+                names.append(e["Name"])
+            elif "id" in e:
+                names.append(e["id"])
+            elif len(e) == 1:
+                only = next(iter(e.values()))
+                names.append(only if isinstance(only, str) else "?")
+            else:
+                names.append("?")
+        else:
+            names.append(str(e))
     if len(names) == 1:
         return names * 4096
     data = bs.get("data")
