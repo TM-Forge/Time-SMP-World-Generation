@@ -8,9 +8,15 @@ pure vanilla. The rest of this mod is the **TWG system**: a set of pins and
 gates that make sure an update can never silently change or cut the world.
 
 - Source: <https://github.com/TimeAndTimeStudio/Mod> (branch `worldgen`)
-- Licence: GPL-3.0-or-later (our code); Larion is Apache-2.0 — see
-  `LICENSE.larion` and [`docs/larion-modifications.md`](docs/larion-modifications.md)
-  for every vendored/modified file and every forced schema conversion.
+- **Licence: the combined work — this mod, its jar and everything in it — is
+  distributed under GPL-3.0-or-later** (full text in `LICENSE`).
+  The vendored **Larion World Generation** files remain **Apache License 2.0**
+  under their original author (`LICENSE.larion`, Copyright 2024 Badgerson):
+  Apache-2.0 code may be incorporated into a GPL-3 work, and those files keep
+  their licence text, the author credit (`fabric.mod.json`, above) and the
+  statement of every change in
+  [`docs/larion-modifications.md`](docs/larion-modifications.md)
+  (each vendored/modified file + every forced schema conversion).
 - Build: JDK 25, `./gradlew build` (CI: `.github/workflows/build.yml`).
 
 ## World contract (`spec/world.json`)
