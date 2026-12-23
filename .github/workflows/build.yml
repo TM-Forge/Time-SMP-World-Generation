@@ -2,9 +2,9 @@ name: build
 
 on:
   push:
-    branches: [worldgen]
+    branches: [main]
   pull_request:
-    branches: [worldgen]
+    branches: [main]
   workflow_dispatch:
 
 jobs:
