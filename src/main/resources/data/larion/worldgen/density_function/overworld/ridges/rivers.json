@@ -1,0 +1,49 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "larion:flat_domain_warp",
+    "warp_x": {
+      "type": "minecraft:mul",
+      "left": 128,
+      "right": {
+        "type": "minecraft:noise",
+        "noise": "larion:ridges/river_shift_x",
+        "xz_scale": 0.25,
+        "y_scale": 0.0
+      }
+    },
+    "warp_z": {
+      "type": "minecraft:mul",
+      "left": 128,
+      "right": {
+        "type": "minecraft:noise",
+        "noise": "larion:ridges/river_shift_z",
+        "xz_scale": 0.25,
+        "y_scale": 0.0
+      }
+    },
+    "input": {
+      "type": "minecraft:abs",
+      "input": {
+        "type": "minecraft:min",
+        "left": {
+          "type": "minecraft:abs",
+          "input": {
+            "type": "minecraft:add",
+            "left": "larion:overworld/ridges/rivers_a",
+            "right": {
+              "type": "minecraft:mul",
+              "left": -1.0,
+              "right": "larion:overworld/ridges/rivers_b"
+            }
+          }
+        },
+        "right": {
+          "type": "minecraft:max",
+          "left": "larion:overworld/ridges/rivers_a",
+          "right": "larion:overworld/ridges/rivers_b"
+        }
+      }
+    }
+  }
+}

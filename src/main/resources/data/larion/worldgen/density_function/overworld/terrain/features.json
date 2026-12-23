@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:add",
+  "left": {
+    "type": "minecraft:add",
+    "left": {
+      "type": "minecraft:mul",
+      "left": "minecraft:overworld/jaggedness",
+      "right": {
+        "type": "minecraft:half_negative",
+        "input": {
+          "type": "minecraft:noise",
+          "noise": "larion:terrain/jagged",
+          "xz_scale": 2.0,
+          "y_scale": 0.0
+        }
+      }
+    },
+    "right": {
+      "type": "minecraft:mul",
+      "left": "larion:overworld/terrain/cliffs",
+      "right": "larion:overworld/terrain/cliffs_multiplier"
+    }
+  },
+  "right": {
+    "type": "minecraft:mul",
+    "left": "larion:overworld/terrain/hills",
+    "right": "larion:overworld/terrain/hills_multiplier"
+  }
+}

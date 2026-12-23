@@ -1,0 +1,98 @@
+{
+  "type": "minecraft:spline",
+  "spline": {
+    "coordinate": {
+      "type": "minecraft:max",
+      "left": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:add",
+          "left": {
+            "type": "minecraft:mul",
+            "left": {
+              "type": "minecraft:abs",
+              "input": {
+                "type": "minecraft:noise",
+                "noise": "larion:terrain/cliffs_a",
+                "xz_scale": 0.1,
+                "y_scale": 0
+              }
+            },
+            "right": 0.12
+          },
+          "right": 0.12
+        },
+        "right": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:square",
+            "input": {
+              "type": "minecraft:noise",
+              "noise": "larion:terrain/cliffs_b",
+              "xz_scale": 0.1,
+              "y_scale": 0
+            }
+          },
+          "right": 0.8
+        }
+      },
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:square",
+          "input": {
+            "type": "minecraft:noise",
+            "noise": "larion:terrain/cliffs_c",
+            "xz_scale": 0.1,
+            "y_scale": 0
+          }
+        },
+        "right": {
+          "type": "minecraft:spline",
+          "spline": {
+            "coordinate": "minecraft:overworld/erosion",
+            "points": [
+              {
+                "derivative": 0,
+                "location": -1,
+                "value": 0.33
+              },
+              {
+                "derivative": 0,
+                "location": -0.33,
+                "value": 0
+              },
+              {
+                "derivative": 0,
+                "location": 0.45,
+                "value": 0
+              },
+              {
+                "derivative": 0,
+                "location": 0.55,
+                "value": 0.33
+              }
+            ]
+          }
+        }
+      }
+    },
+    "points": [
+      {
+        "location": 0,
+        "derivative": 0,
+        "value": 0
+      },
+      {
+        "location": 0.0075,
+        "derivative": 4,
+        "value": 0.15
+      },
+      {
+        "location": 0.015,
+        "derivative": 0,
+        "value": 1
+      }
+    ]
+  }
+}

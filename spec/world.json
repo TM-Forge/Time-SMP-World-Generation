@@ -1,0 +1,15 @@
+{
+    "schema": 2,
+    "kernel": "twg-larion-1",
+    "contract": {
+        "source": "larion-world-generation v4.3.0 (3d7bcd7)",
+        "min_y": -128,
+        "height": 640,
+        "logical_height": 640,
+        "sea_level": 63,
+        "top_y": 512
+    },
+    "manifest": {},
+    "golden": {},
+    "peak": {}
+}

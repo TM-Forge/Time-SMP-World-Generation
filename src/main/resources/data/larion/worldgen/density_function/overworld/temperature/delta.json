@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:add",
+  "left": {
+    "type": "minecraft:mul",
+    "left": {
+      "type": "larion:z"
+    },
+    "right": 0.00025
+  },
+  "right": {
+    "type": "minecraft:mul",
+    "left": {
+      "type": "minecraft:noise",
+      "noise": "larion:temperature/major_shift",
+      "xz_scale": 0.25,
+      "y_scale": 0
+    },
+    "right": 12.0
+  }
+}

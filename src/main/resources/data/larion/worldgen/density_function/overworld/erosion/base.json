@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:abs",
+  "input": {
+    "type": "minecraft:noise",
+    "noise": "larion:erosion/base",
+    "xz_scale": 0.23,
+    "y_scale": 0.0
+  }
+}

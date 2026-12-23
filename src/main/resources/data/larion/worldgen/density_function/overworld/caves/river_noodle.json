@@ -1,0 +1,62 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:add",
+    "left": 0.5,
+    "right": {
+      "type": "minecraft:mul",
+      "left": -1.0,
+      "right": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:gradient",
+          "axis": "y",
+          "from_coordinate": 54,
+          "to_coordinate": 58,
+          "from_value": 0.0,
+          "to_value": 1.0
+        },
+        "right": {
+          "type": "minecraft:mul",
+          "left": {
+            "type": "minecraft:spline",
+            "spline": {
+              "coordinate": {
+                "type": "larion:div",
+                "argument1": {
+                  "type": "minecraft:add",
+                  "left": -63,
+                  "right": "minecraft:y"
+                },
+                "argument2": "larion:overworld/caves/river_noodle_height"
+              },
+              "points": [
+                {
+                  "location": -0.2,
+                  "derivative": 0.0,
+                  "value": 0.0
+                },
+                {
+                  "location": 0.0,
+                  "derivative": 0.0,
+                  "value": 0.85
+                },
+                {
+                  "location": 1.0,
+                  "derivative": 0.0,
+                  "value": 0.5
+                },
+                {
+                  "location": 2.0,
+                  "derivative": 0.0,
+                  "value": 0.0
+                }
+              ]
+            }
+          },
+          "right": "larion:overworld/caves/river_noodle_factor"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:cache",
+    "input": {
+      "type": "minecraft:min",
+      "left": "minecraft:overworld/ridges_folded",
+      "right": {
+        "type": "minecraft:spline",
+        "spline": {
+          "coordinate": {
+            "type": "minecraft:abs",
+            "input": {
+              "type": "minecraft:min",
+              "left": {
+                "type": "minecraft:abs",
+                "input": {
+                  "type": "minecraft:add",
+                  "left": "larion:overworld/caves/lava_rivers_a",
+                  "right": {
+                    "type": "minecraft:mul",
+                    "left": -1.0,
+                    "right": "larion:overworld/caves/lava_rivers_b"
+                  }
+                }
+              },
+              "right": {
+                "type": "minecraft:add",
+                "left": {
+                  "type": "minecraft:mul",
+                  "left": -1.0,
+                  "right": "larion:overworld/caves/lava_rivers_c"
+                },
+                "right": {
+                  "type": "minecraft:max",
+                  "left": "larion:overworld/caves/lava_rivers_a",
+                  "right": "larion:overworld/caves/lava_rivers_b"
+                }
+              }
+            }
+          },
+          "points": [
+            {
+              "location": -0.1,
+              "derivative": -2.0,
+              "value": 1.0
+            },
+            {
+              "location": 0.7,
+              "derivative": 0.0,
+              "value": 0.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

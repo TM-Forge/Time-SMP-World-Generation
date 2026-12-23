@@ -1,0 +1,67 @@
+{
+  "type": "minecraft:cache",
+  "input": {
+    "type": "minecraft:cache",
+    "input": {
+      "type": "larion:flat_domain_warp",
+      "warp_x": {
+        "type": "minecraft:mul",
+        "left": 500,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:vegetation/warp_x",
+          "xz_scale": 0.18,
+          "y_scale": 0.0
+        }
+      },
+      "warp_z": {
+        "type": "minecraft:mul",
+        "left": 500,
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:vegetation/warp_z",
+          "xz_scale": 0.18,
+          "y_scale": 0.0
+        }
+      },
+      "input": {
+        "type": "minecraft:mul",
+        "left": {
+          "type": "minecraft:add",
+          "left": 0.25,
+          "right": {
+            "type": "minecraft:mul",
+            "left": 0.85,
+            "right": {
+              "type": "minecraft:max",
+              "left": {
+                "type": "minecraft:abs",
+                "input": {
+                  "type": "minecraft:noise",
+                  "noise": "larion:vegetation/scale_a",
+                  "xz_scale": 0.25,
+                  "y_scale": 0
+                }
+              },
+              "right": {
+                "type": "minecraft:abs",
+                "input": {
+                  "type": "minecraft:noise",
+                  "noise": "larion:vegetation/scale_b",
+                  "xz_scale": 0.25,
+                  "y_scale": 0
+                }
+              }
+            }
+          }
+        },
+        "right": {
+          "type": "minecraft:noise",
+          "noise": "larion:vegetation/b",
+          "xz_scale": 0.25,
+          "y_scale": 0
+        }
+      }
+    }
+  }
+}
