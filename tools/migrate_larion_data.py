@@ -116,13 +116,13 @@ def transform_df(node):
     # "block default state" and is what vanilla material rules use.
     rs = out.get("result_state")
     if isinstance(rs, dict):
-        if "Name" not in rs:
-            fail(f"result_state without Name: {rs}")
-        else:
+        if "Name" in rs:
             props = rs.get("Properties")
             out["result_state"] = (
                 {"id": rs["Name"], "properties": props} if props else rs["Name"]
             )
+        elif "id" not in rs:
+            fail(f"result_state has neither Name nor id: {rs}")
     return out
 
 
