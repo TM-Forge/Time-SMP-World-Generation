@@ -1,9 +1,0 @@
-{
-  "biomes": [
-    "twg_v6:dark_forest",
-    "twg_v6:pale_garden"
-  ],
-  "spawn_overrides": {},
-  "step": "surface_structures",
-  "type": "minecraft:woodland_mansion"
-}

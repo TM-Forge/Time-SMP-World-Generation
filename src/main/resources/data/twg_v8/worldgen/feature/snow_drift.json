@@ -1,9 +1,0 @@
-{
-  "state_provider": {
-    "id": "minecraft:snow",
-    "properties": {
-      "layers": "1"
-    }
-  },
-  "type": "minecraft:block_pile"
-}
