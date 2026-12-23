@@ -6,14 +6,28 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
+import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
+import net.minecraft.world.level.levelgen.densityfunction.op.FindTopSurfaceFunction;
 import studio.timeandtime.worldgen.guard.DataPin;
 import studio.timeandtime.worldgen.pregen.PeakScanner;
 import studio.timeandtime.worldgen.pregen.PregenAdvisor;
@@ -67,6 +81,10 @@ public final class TwgCommand {
                 .then(Commands.literal("pin").executes(TwgCommand::pin))
                 .then(Commands.literal("golden").executes(TwgCommand::golden))
                 .then(Commands.literal("peakcheck").executes(TwgCommand::peakcheck))
+                .then(Commands.literal("probe")
+                    .then(Commands.argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                        .then(Commands.argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                            .executes(TwgCommand::probe))))
                 .then(Commands.literal("pregen")
                     .then(Commands.literal("info")
                         .executes(ctx -> pregenInfo(ctx, PregenAdvisor.DEFAULT_RADIUS_BLOCKS))
@@ -345,6 +363,121 @@ public final class TwgCommand {
         lines.addAll(PregenAdvisor.chunkyCommands("minecraft:overworld", 0, 0, radiusBlocks, true));
         lines.add("watch: " + String.join(" ", PregenAdvisor.chunkyControlCommands()));
         lines.add(PregenAdvisor.msptAdvice(45.0));
+        source.sendSuccess(() -> Component.literal(String.join("\n", lines)), false);
+        return 1;
+    }
+
+    // ----------------------------------------------------------------- probe
+
+    private static final Set<String> SOIL_IDS = Set.of(
+        "minecraft:dirt", "minecraft:grass_block", "minecraft:coarse_dirt",
+        "minecraft:podzol", "minecraft:mycelium", "minecraft:mud",
+        "minecraft:sand", "minecraft:red_sand", "minecraft:gravel",
+        "minecraft:rooted_dirt", "minecraft:moss_block", "minecraft:snow_block",
+        "minecraft:calcite", "minecraft:terracotta", "minecraft:white_terracotta",
+        "minecraft:orange_terracotta", "minecraft:red_sandstone",
+        "minecraft:sandstone", "minecraft:packed_ice", "minecraft:ice",
+        "minecraft:snow", "minecraft:powder_snow");
+    private static final Set<String> STONE_IDS = Set.of(
+        "minecraft:stone", "minecraft:deepslate", "minecraft:andesite",
+        "minecraft:diorite", "minecraft:granite", "minecraft:tuff",
+        "minecraft:calcite");
+
+    /**
+     * Diagnosis probe (plan P0): dumps everything the surface-rule decision
+     * depends on at one column — biome, geology heights, the top blocks, the
+     * engine's own {@code preliminary_surface} value, a density profile around
+     * the crossing, and whether {@code above_preliminary_surface} holds.
+     */
+    private static int probe(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        int x = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "x");
+        int z = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "z");
+        ServerLevel overworld = server.overworld();
+        List<String> lines = new ArrayList<>();
+        lines.add("probe " + x + ", " + z + " (seed " + overworld.getSeed() + ")");
+
+        ChunkGenerator generator = overworld.getChunkSource().getGenerator();
+        if (!(generator instanceof NoiseBasedChunkGenerator noiseGenerator)) {
+            source.sendFailure(Component.literal("probe: not a noise generator"));
+            return 0;
+        }
+        NoiseGeneratorSettings settings = noiseGenerator.generatorSettings().value();
+
+        // geology heights + top blocks (from OCEAN_FLOOR_WG = solid top)
+        int worldSurface = overworld.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+        int ground = overworld.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z);
+
+        // biome at the surface (biomes can vary with Y via the depth climate)
+        String biome = overworld.getBiome(
+                new BlockPos(x, Math.max(ground - 1, overworld.getMinY()), z))
+            .unwrapKey().map(key -> key.identifier().toString()).orElse("?");
+        StringBuilder blocks = new StringBuilder();
+        int soil = 0;
+        boolean stoneSeen = false;
+        for (int y = ground - 1; y > ground - 17 && y >= overworld.getMinY(); y--) {
+            BlockState state = overworld.getBlockState(new BlockPos(x, y, z));
+            String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+            blocks.append(id).append(' ');
+            if (!stoneSeen) {
+                if (SOIL_IDS.contains(id)) {
+                    soil++;
+                } else if (STONE_IDS.contains(id)) {
+                    stoneSeen = true;
+                }
+            }
+        }
+
+        // engine-evaluated density functions (same RandomState as worldgen)
+        RandomState randomState = RandomState.create(
+            server.registryAccess().lookupOrThrow(Registries.NOISE),
+            overworld.getSeed(), settings);
+        DensitySamplerSet samplers =
+            randomState.samplersWithContext(SamplerContext.EMPTY_UNCACHED);
+
+        DensityFunction preliminary = server.registryAccess()
+            .lookupOrThrow(Registries.DENSITY_FUNCTION)
+            .getOptional(Identifier.withDefaultNamespace(
+                "overworld/preliminary_surface_level")).orElse(null);
+        float prelimValue = Float.NaN;
+        if (preliminary != null) {
+            prelimValue = samplers.sampleValue(preliminary, x, 0, z);
+            lines.add("preliminary_surface (engine): " + prelimValue);
+            if (preliminary instanceof FindTopSurfaceFunction top) {
+                StringBuilder profile = new StringBuilder();
+                int center = Math.round(prelimValue);
+                for (int dy = 16; dy >= -16; dy -= 8) {
+                    int y = center + dy;
+                    float d = samplers.sampleValue(top.density(), x, y, z);
+                    profile.append("D(").append(y).append(")=")
+                        .append(String.format(java.util.Locale.ROOT, "%.5f", d))
+                        .append(' ');
+                }
+                lines.add("density profile: " + profile);
+                lines.add("find_top_surface: cell=" + top.cellHeight()
+                    + " lower=" + top.lowerBound()
+                    + " upper_sampled=" + samplers.sampleValue(top.upperBound(), x, 0, z));
+            }
+        } else {
+            lines.add("preliminary_surface: NOT FOUND in registry");
+        }
+        float chunkSurface = samplers.sampleValue(
+            settings.noiseRouter().chunkSurfaceLevel(), x, 0, z);
+        float depth64 = samplers.sampleValue(
+            settings.noiseRouter().depth(), x, 64, z);
+        float finalAtGround = samplers.sampleValue(
+            settings.noiseRouter().finalDensity(), x, ground - 1, z);
+        lines.add(String.format(java.util.Locale.ROOT,
+            "chunk_surface_level=%.3f depth@64=%.5f final_density@%d=%.5f",
+            chunkSurface, depth64, ground - 1, finalAtGround));
+        lines.add("above_preliminary_surface(ground-1=" + (ground - 1)
+            + " > prelim): " + ((ground - 1) > prelimValue));
+        lines.add("world_surface=" + worldSurface + " ground=" + ground
+            + " sea_level=" + settings.seaLevel());
+        lines.add("biome=" + biome);
+        lines.add("blocks top->down: " + blocks + "| soil depth=" + soil);
+
         source.sendSuccess(() -> Component.literal(String.join("\n", lines)), false);
         return 1;
     }

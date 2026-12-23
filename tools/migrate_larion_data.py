@@ -298,13 +298,27 @@ def migrate_noise_settings():
 
     # preliminary_surface_level: Larion's initial_density_without_jaggedness,
     # rewritten with 26.3 field names and wrapped in find_top_surface.
+    #
+    # Parity with 1.21.1 (NoiseChunk.computePreliminarySurfaceLevel, verified
+    # from decompiled 1.21.1 sources — see docs/larion-modifications.md 4.6):
+    #   - 1.21.1 scans from minY+height (512) down in steps of
+    #     getCellHeight() = QuartPos.toBlock(size_vertical) = 4 blocks,
+    #     at 16-aligned corners bilinearly lerped by chunk_surface_level's
+    #     interpolated(16, 1) — so cell_height must be 4, not 8;
+    #   - 1.21.1 accepts the first probe where density > 0.390625 while
+    #     find_top_surface tests > 0 — subtracting the constant makes the
+    #     two tests exactly equivalent (both strict).
     initial = transform_df(router["initial_density_without_jaggedness"])
     prelim = {
         "type": "minecraft:find_top_surface",
-        "density": initial,
+        "density": {
+            "type": "minecraft:sub",
+            "left": initial,
+            "right": 0.390625,
+        },
         "upper_bound": 512,
         "lower_bound": -128,
-        "cell_height": 8,
+        "cell_height": 4,
     }
     pf = DATA / "minecraft/worldgen/density_function/overworld/preliminary_surface_level.json"
     pf.parent.mkdir(parents=True, exist_ok=True)
@@ -643,6 +657,36 @@ def audit():
         f"noise={len(noise_refs)} biome={len(biome_refs)}")
 
 
+def ensure_preliminary_surface():
+    """Idempotently enforce the 1.21.1-parity form of the shipped
+    preliminary_surface_level (cell step 4, density offset -0.390625).
+
+    Runs on every migration so a file written by an older revision of this
+    script is brought up to the researched form (see migrate_noise_settings).
+    """
+    pf = DATA / "minecraft/worldgen/density_function/overworld/preliminary_surface_level.json"
+    if not pf.exists():
+        return
+    doc = json.loads(pf.read_text())
+    changed = False
+    if doc.get("cell_height") != 4:
+        doc["cell_height"] = 4
+        changed = True
+    density = doc.get("density")
+    is_offset = (isinstance(density, dict)
+                 and density.get("type") == "minecraft:sub"
+                 and density.get("right") == 0.390625)
+    if not is_offset:
+        inner = density["left"] if (isinstance(density, dict)
+                                    and density.get("type") == "minecraft:sub") else density
+        doc["density"] = {"type": "minecraft:sub", "left": inner, "right": 0.390625}
+        changed = True
+    if changed:
+        pf.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        log("preliminary_surface_level brought to 1.21.1-parity form "
+            "(cell_height=4, density-0.390625)")
+
+
 def main():
     if not VANILLA.exists():
         print(f"vanilla 26.3 datapack not found at {VANILLA}", file=sys.stderr)
@@ -651,6 +695,7 @@ def main():
     migrate_density_functions()
     migrate_noise_params()
     migrate_noise_settings()
+    ensure_preliminary_surface()
     migrate_dimension_types()
     migrate_carvers()
     delete_orphans()
