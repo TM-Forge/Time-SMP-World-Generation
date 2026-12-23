@@ -143,3 +143,39 @@ confirming it was the cell-height bug, not precision.
 test — biome layout, cave carving, material-rule behaviour, soil composition —
 matches exactly; the remainder is irreducible engine precision that cannot be
 fixed from the data side (26.3 samples `float` throughout by design).
+
+---
+
+## Cave / carving parity (cell-level)
+
+- chunks compared: 48, band -128..64 (49152 cells/chunk)
+- **air fraction**: reference 0.0723 vs candidate 0.0839 (Δ 0.0116)
+- **micro Jaccard of air cells**: **0.0494** (17344/351097)
+- water cells in band: reference 174980 vs candidate 207424
+- lava cells in band: reference 4949 vs candidate 1296
+- reference lava Y: [(-119, 514), (-121, 431), (-123, 428)] (top modes)
+- candidate lava Y: [(-120, 221), (-121, 193), (-119, 174)] (top modes) [expected O8 delta: 1.21.1 carver -120 vs 26.3 aquifer -118]
+
+- per-chunk Jaccard: min 0.000, median 0.048, max 0.187
+- worst chunks: (-128, 128): 0.00 (air 0→1214), (64, 64): 0.00 (air 7426→684), (114, 37): 0.00 (air 2200→375), (127, 42): 0.00 (air 106→9412), (116, 27): 0.00 (air 1005→4582)
+
+**verdict: REVIEW — see numbers above**
+
+---
+
+## Cave / carving parity (cell-level)
+
+- chunks compared: 48, band -128..64 (49152 cells/chunk)
+- **carved fraction** (air+water+lava): reference 0.1486 vs candidate 0.1723 (Δ 0.0238)
+- **micro Jaccard of carved cells**: **0.1939** (122952/634138)
+- **flood share within carved**: reference 0.513 vs candidate 0.513
+- air fraction: reference 0.0723 vs candidate 0.0839
+- water cells in band: reference 174980 vs candidate 207424
+- lava cells in band: reference 4949 vs candidate 1296
+- reference lava Y: [(-119, 514), (-121, 431), (-123, 428)] (top modes)
+- candidate lava Y: [(-120, 221), (-121, 193), (-119, 174)] (top modes) [expected O8 delta: 1.21.1 carver -120 vs 26.3 aquifer -118]
+
+- per-chunk Jaccard: min 0.000, median 0.098, max 0.638
+- worst chunks: (114, 37): 0.00 (air 3042→375), (127, 42): 0.00 (air 1987→9412), (116, 27): 0.00 (air 1123→4656), (110, 33): 0.00 (air 5776→635), (113, 28): 0.00 (air 2230→97)
+
+**verdict: REVIEW — see numbers above**
