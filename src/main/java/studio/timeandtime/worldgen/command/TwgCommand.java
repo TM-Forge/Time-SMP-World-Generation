@@ -34,6 +34,7 @@ import studio.timeandtime.worldgen.pregen.PregenAdvisor;
 import studio.timeandtime.worldgen.pregen.RegionIndex;
 import studio.timeandtime.worldgen.pregen.RegionPeakScan;
 import studio.timeandtime.worldgen.pregen.WorldStorage;
+import studio.timeandtime.worldgen.guard.WorldPin;
 import studio.timeandtime.worldgen.spec.TwgSpec;
 
 /**
@@ -162,23 +163,78 @@ public final class TwgCommand {
     private static int verify(CommandContext<CommandSourceStack> ctx) {
         CommandSourceStack source = ctx.getSource();
         TwgSpec spec = TwgSpec.get();
+        boolean dataOk = false;
         if (!spec.manifestPinned()) {
             source.sendFailure(Component.literal(
                 "data pin: spec has no manifest — run tools/gen_datapin.py"));
-            return 0;
-        }
-        try {
-            DataPin.Result result = DataPin.verify(DataPin.shippedDataFiles(), spec.manifest);
-            if (result.ok()) {
+        } else {
+            try {
+                DataPin.Result result = DataPin.verify(DataPin.shippedDataFiles(), spec.manifest);
+                dataOk = result.ok();
                 source.sendSuccess(() -> Component.literal(result.describe()), false);
-                return 1;
+            } catch (RuntimeException ex) {
+                source.sendFailure(Component.literal("data pin: FAILED (" + ex.getMessage() + ")"));
             }
-            source.sendFailure(Component.literal(result.describe()));
-            return 0;
-        } catch (RuntimeException ex) {
-            source.sendFailure(Component.literal("data pin: FAILED (" + ex.getMessage() + ")"));
-            return 0;
         }
+        boolean pinOk = reportWorldPin(source, spec);
+        return dataOk && pinOk ? 1 : 0;
+    }
+
+    /**
+     * Prints the world pin against the mod's current digests. A terrain
+     * mismatch returns false (the next boot will be blocked); a pending
+     * content auto-update stays green because the boot accepts it.
+     */
+    private static boolean reportWorldPin(CommandSourceStack source, TwgSpec spec) {
+        MinecraftServer server = source.getServer();
+        WorldPin.Pin pin;
+        try {
+            pin = WorldPin.read(WorldPin.pinFile(server));
+        } catch (IllegalStateException e) {
+            source.sendFailure(Component.literal("world pin: " + e.getMessage()));
+            return false;
+        }
+        if (pin == null) {
+            source.sendSuccess(() -> Component.literal(
+                "world pin: not created yet (created on the next server start)"), false);
+            return true;
+        }
+        java.util.Map<String, String> shipped = DataPin.shippedDataFiles();
+        String terrain = WorldPin.digestOf(shipped, false);
+        String content = WorldPin.digestOf(shipped, true);
+        String pinInfo = "world pin: " + pin.label
+            + " terrain=" + abbrev(pin.terrainDigest)
+            + " content=" + abbrev(pin.contentDigest)
+            + " seed=" + pin.seed + " created=" + pin.createdAt;
+        source.sendSuccess(() -> Component.literal(pinInfo), false);
+        boolean ok;
+        if (!terrain.equals(pin.terrainDigest)) {
+            source.sendFailure(Component.literal(
+                "world pin vs mod: TERRAIN MISMATCH (next boot will be blocked —"
+                    + " roll back the twg.jar or deliver a new world)"));
+            ok = false;
+        } else if (!content.equals(pin.contentDigest)) {
+            source.sendSuccess(() -> Component.literal(
+                "world pin vs mod: content update pending — accepted automatically"
+                    + " on next boot (terrain unchanged)"), false);
+            ok = true;
+        } else {
+            source.sendSuccess(() -> Component.literal(
+                "world pin vs mod: MATCH (terrain+content unified)"), false);
+            ok = true;
+        }
+        if (!pin.history.isEmpty()) {
+            WorldPin.HistoryEntry last = pin.history.get(pin.history.size() - 1);
+            String history = "world pin history: " + pin.history.size()
+                + " entr" + (pin.history.size() == 1 ? "y" : "ies") + ", last: "
+                + last.at + " " + last.reason;
+            source.sendSuccess(() -> Component.literal(history), false);
+        }
+        return ok;
+    }
+
+    private static String abbrev(String sha256) {
+        return sha256.length() <= 12 ? sha256 : sha256.substring(0, 12);
     }
 
     // ------------------------------------------------------------------- pin

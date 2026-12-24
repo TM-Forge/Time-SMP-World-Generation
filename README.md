@@ -82,6 +82,7 @@ ready-made commands (default radius 2000 blocks ≈ 63 001 chunks ≈ 1.6–3 Gi
 | G7 | no biome files shipped; biome set == pinned vanilla 26.3 | `BiomePurityTest` |
 | G8 | all of the above, in order, before release | checklist below |
 | G9b | every shipped density function evaluates **numerically identical** to its 1.21.1 original (52 pairs, 12 sample points, stub noise) | `tools/df_equiv.py` |
+| G10 | world pin: content-only update auto-accepts; terrain/contract change blocks the boot | `WorldPin` (runtime) + `WorldPinTest` |
 
 G8 order: `python3 tools/migrate_larion_data.py` (must report OK + no changes)
 → `./gradlew build` (G1, G2/G3 audit, G4/G5/G7 unit tests)
@@ -111,7 +112,10 @@ revert).
 6. `python3 tools/df_equiv.py` — must report `0 difference(s)` (G9b: data
    value-parity against the 1.21.1 originals; catches float-rounded or
    structurally wrong migrations that schema audits cannot see).
-7. G8 checklist, then tag and release.
+7. Deploy, then on the live server run `/twg verify` — a content update
+   is accepted automatically (history recorded); a **TERRAIN MISMATCH**
+   means the bump would cut the world: stop and roll back instead.
+8. G8 checklist, then tag and release.
 
 Never edit `data/**` without regenerating the manifest (step 5's
 `gen_datapin.py`) — the server will refuse to start otherwise, by design.

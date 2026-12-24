@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import studio.timeandtime.worldgen.command.TwgCommand;
 import studio.timeandtime.worldgen.guard.ContractLock;
 import studio.timeandtime.worldgen.guard.DataPin;
+import studio.timeandtime.worldgen.guard.WorldPin;
 import studio.timeandtime.worldgen.spec.TwgSpec;
 
 /**
@@ -52,10 +53,14 @@ public class TwgMod implements ModInitializer {
 				TwgSpec.get().contract.logicalHeight,
 				TwgSpec.get().contract.seaLevel);
 		});
-		// Stage 2: the level that was actually built obeys the same contract.
+		// Stage 2: the level that was actually built obeys the same contract,
+		// and the world's own pin (terrain/content digests) is created,
+		// auto-updated for content-only changes, or the boot is blocked.
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
 			ContractLock.assertLevel(server, TwgSpec.get());
 			LOGGER.info("TWG contract lock OK (overworld level)");
+			WorldPin.Outcome worldPin = WorldPin.checkOrUpdate(server, TwgSpec.get());
+			LOGGER.info(worldPin.describe());
 		});
 
 		LOGGER.info("Time WorldGen initialized (world generation: Larion 4.3.0 port,"
