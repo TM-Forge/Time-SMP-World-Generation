@@ -8,7 +8,7 @@
 		"TimeAndTimeStudio"
 	],
 	"contact": {
-		"sources": "https://github.com/TMOS-Ecosystem/Time-SMP-World-Generation"
+		"sources": "https://github.com/TM-Forge/Time-SMP-World-Generation"
 	},
 	"license": "GPL-3.0-or-later",
 	"environment": "*",
