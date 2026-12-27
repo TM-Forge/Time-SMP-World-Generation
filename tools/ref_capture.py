@@ -73,10 +73,13 @@ def main() -> int:
         for e in json.loads(args.columns.read_text()):
             wanted.add((int(e["x"]), int(e["z"])))
 
-    # index heightmaps + chunk roots by chunk
+    # index heightmaps + chunk roots by chunk: only the columns this capture
+    # reads - a whole world's chunk NBTs do not fit in memory next to a server.
+    wanted_chunks = {(x >> 4, z >> 4) for x, z in wanted}
     chunks = {}
     for cx, cz, root in iter_chunk_nbt(region):
-        chunks[(cx, cz)] = root
+        if (cx, cz) in wanted_chunks:
+            chunks[(cx, cz)] = root
 
     print(f"[capture] {len(chunks)} chunks, {len(wanted)} wanted columns")
 
