@@ -99,7 +99,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" $LATEST
           else
-            gh release create "$TAG" --title "$TITLE" --notes "$NOTES" $LATEST
+            # --target pins the tag to this build: without it the API defaults
+            # to the default branch, which put the 26.2 tag on a 26.3 commit.
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" $LATEST
           fi
           gh release upload "$TAG" dist/twg.jar --clobber
           echo "Published: $(gh release view "$TAG" --json url --jq .url)"
