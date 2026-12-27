@@ -5,8 +5,9 @@ fresh candidate world (`parity2026`, seed 2026, generated on 26.3 + twg from
 the current `main` data) against the unchanged reference fixture
 `spec/reference/v4.3.0-1.21.1/seed2026.json` (1.21.1 + Larion v4.3.0).
 
-Result: **80/115 columns match on every exact field** (biome 115/115, cave air
-within tolerance, 61 field mismatches over 35 columns).
+Result with the two sides aligned (both captured with structures off):
+**81/115 columns match on every exact field** — 51 field mismatches over 34
+columns, biome 115/115, **surface 115/115**, cave air within tolerance.
 
 ## The four buckets
 
@@ -14,7 +15,7 @@ within tolerance, 61 field mismatches over 35 columns).
 |---|---|---|---|
 | 1 | terrain height ±1…2 blocks (same block sequence, shifted) | 6 | **no** — Mojang's noise rewrite |
 | 2 | vanilla feature placement (ores, intrusive rock, ice) | ~20 | only by pinning vanilla's feature data |
-| 3 | structure placement (mineshaft present on one side only) | 5 | only by pinning structure data |
+| 3 | ~~structure placement~~ — **measurement artifact, fixed** (see below) | 0 | n/a |
 | 4 | overlap of the above | rest | — |
 
 ### 1. Terrain height ±1…2 — Mojang's `NormalNoise` parity is approximate
@@ -52,12 +53,22 @@ This jar ships no `worldgen/configured_feature`, `worldgen/placement` or
 26.3's differ. Matching them would mean pinning vanilla's feature data too
 (a decision about how much of vanilla this mod owns), not a bug in the port.
 
-### 3. Structures
+### 3. Structures — was a capture artifact, now aligned
 
-5 of the 35 columns have a `minecraft:mineshaft` reference on the candidate
-side and none on the reference side — structure placement is not identical
-across the two versions either. The other 30 columns have no structure in
-either world, so structures are not the general cause.
+The reference fixture was captured from a server with
+`generate-structures=false` (0 structure references in 11 294 chunks) while
+the candidate world had them on: 13 ice/water columns carried a
+`minecraft:mineshaft` reference on the candidate side and none on the
+reference side. Re-capturing the candidate with `generate-structures=false`
+takes those columns back: **surface mismatches 4 -> 0 (PASS)**, `ground`
+10 -> 6, columns 80 -> 81.
+
+Nothing was ever *on* the ice: no structure start sits on an ice/water/frozen
+column in either world (scanned every start), and a mineshaft reference on an
+ice column only means the structure's bounding box - mineshafts run at y 0..40
+underground, and `References` are written to every chunk the box touches. What
+the ice columns showed was the **beardifier** (structure terrain adaptation)
+nudging the density near a structure, which moved the surface by a block.
 
 ## What is at 100% today
 
