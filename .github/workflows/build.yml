@@ -1,13 +1,12 @@
 name: build
 
-# One workflow, two Minecraft versions:
-#   main  -> 26.3  (gradle.properties on that branch) -> release tag `latest`
-#   26.2  -> 26.2  (gradle.properties on that branch) -> release tag `26.2`
+# Builds Minecraft 26.3 (gradle.properties on main) and publishes it to the
+# long-lived `latest` release.
 on:
   push:
-    branches: [main, '26.2']
+    branches: [main]
   pull_request:
-    branches: [main, '26.2']
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -82,26 +81,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          # main publishes the long-lived `latest`; the 26.2 branch keeps its
-          # own tag so the two Minecraft versions never overwrite each other.
-          if [ "$GITHUB_REF_NAME" = "main" ]; then
-            TAG=latest
-            TITLE="Latest build"
-            # Only main is the repository's "latest" release; the 26.2 build
-            # must not steal that flag from it.
-            LATEST=--latest
-          else
-            TAG="$GITHUB_REF_NAME"
-            TITLE="Latest build (Minecraft $VERSION)"
-            LATEST=
-          fi
+          TAG=latest
+          TITLE="Latest build"
           NOTES="Automated build of ${GITHUB_SHA::7} from $GITHUB_REF_NAME for Minecraft $VERSION on $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" $LATEST
+            gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --latest
           else
             # --target pins the tag to this build: without it the API defaults
-            # to the default branch, which put the 26.2 tag on a 26.3 commit.
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" $LATEST
+            # to the default branch instead of the commit that was built.
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
           fi
           gh release upload "$TAG" dist/twg.jar --clobber
           echo "Published: $(gh release view "$TAG" --json url --jq .url)"
