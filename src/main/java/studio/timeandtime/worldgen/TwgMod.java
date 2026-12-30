@@ -57,6 +57,14 @@ public class TwgMod implements ModInitializer {
 		// and the world's own pin (terrain/content digests) is created,
 		// auto-updated for content-only changes, or the boot is blocked.
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+			// A Flashback replay server is not a real world: its overworld uses
+			// Flashback's EmptyLevelSource (chunks come from the replay file), so the
+			// worldgen contract and the world pin don't apply. Skipping the check
+			// here is what stops opening a replay from crashing the server tick loop.
+			if (isFlashbackReplay(server)) {
+				LOGGER.info("TWG contract lock skipped (Flashback replay server)");
+				return;
+			}
 			ContractLock.assertLevel(server, TwgSpec.get());
 			LOGGER.info("TWG contract lock OK (overworld level)");
 			WorldPin.Outcome worldPin = WorldPin.checkOrUpdate(server, TwgSpec.get());
@@ -65,5 +73,20 @@ public class TwgMod implements ModInitializer {
 
 		LOGGER.info("Time WorldGen initialized (world generation: Larion 4.3.0 port,"
 			+ " data pin + contract lock armed)");
+	}
+
+	/**
+	 * True when the running server is a Flashback replay viewer. Checked by class
+	 * name so twg does not need a compile dependency on Flashback: the replay
+	 * server itself (com.moulberry.flashback.playback.ReplayServer) and its
+	 * overworld generator (com.moulberry.flashback.playback.EmptyLevelSource) both
+	 * live under that package.
+	 */
+	private static boolean isFlashbackReplay(net.minecraft.server.MinecraftServer server) {
+		if (server.getClass().getName().startsWith("com.moulberry.flashback.")) return true;
+		var overworld = server.overworld();
+		if (overworld == null) return false;
+		return overworld.getChunkSource().getGenerator().getClass().getName()
+			.startsWith("com.moulberry.flashback.");
 	}
 }
