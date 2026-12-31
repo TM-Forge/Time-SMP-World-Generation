@@ -53,15 +53,17 @@ public class TwgMod implements ModInitializer {
 		// system, and the chunk may be gone again by the time the tick runs.
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, existing) -> {
 			if (chunk.getAllStarts().isEmpty()) return;
+			LOGGER.info("[blend] hook: chunk ({}, {}) has {} structure start(s), deferred run queued",
+				chunk.getPos().x(), chunk.getPos().z(), chunk.getAllStarts().size());
 			level.getServer().execute(() -> {
 				if (level.getChunkSource().getChunkNow(chunk.getPos().x(), chunk.getPos().z()) != chunk) {
+					LOGGER.warn("[blend] hook: chunk ({}, {}) unloaded before the deferred run",
+						chunk.getPos().x(), chunk.getPos().z());
 					return;
 				}
 				int placed = StructureBlender.blendStartChunk(level, chunk);
-				if (placed > 0) {
-					LOGGER.info("[blend] village at chunk ({}, {}): {} dirt block(s) placed",
-						chunk.getPos().x(), chunk.getPos().z(), placed);
-				}
+				LOGGER.info("[blend] hook: chunk ({}, {}) placed={} block(s)",
+					chunk.getPos().x(), chunk.getPos().z(), placed);
 			});
 		});
 
