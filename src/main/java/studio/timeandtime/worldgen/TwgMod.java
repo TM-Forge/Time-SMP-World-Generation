@@ -3,9 +3,11 @@ package studio.timeandtime.worldgen;
 import com.badgerson.larion.LarionMod;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import studio.timeandtime.worldgen.blend.StructureBlender;
 import studio.timeandtime.worldgen.command.TwgCommand;
 import studio.timeandtime.worldgen.guard.ContractLock;
 import studio.timeandtime.worldgen.guard.DataPin;
@@ -42,6 +44,27 @@ public class TwgMod implements ModInitializer {
 
 		CommandRegistrationCallback.EVENT.register(
 			(dispatcher, registryAccess, environment) -> TwgCommand.register(dispatcher));
+
+		// Structures that blend: the moment a chunk carrying a structure start
+		// enters the level, close the air gap under its village buildings.
+		// Fresh chunks are covered as they generate and the already-pregenerated
+		// ones are repaired as players (or /twg blend) load them. Deferred one
+		// tick: writing blocks from inside the load itself would race the chunk
+		// system, and the chunk may be gone again by the time the tick runs.
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, existing) -> {
+			if (chunk.getAllStarts().isEmpty()) return;
+			level.getServer().execute(() -> {
+				if (level.getChunkSource().getChunkNow(chunk.getPos().x(), chunk.getPos().z()) != chunk) {
+					return;
+				}
+				int placed = StructureBlender.blendStartChunk(level, chunk);
+				if (placed > 0) {
+					LOGGER.info("[blend] village at chunk ({}, {}): {} dirt block(s) placed",
+						chunk.getPos().x(), chunk.getPos().z(), placed);
+				}
+			});
+		});
+
 		// Stage 1: datapack registries are loaded, no level exists yet — a
 		// mismatch stops the server before the first chunk can generate.
 		ServerLifecycleEvents.SERVER_STARTING.register(server -> {

@@ -20,9 +20,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.op.FindTopSurfaceFunction;
+import studio.timeandtime.worldgen.blend.StructureBlender;
 import studio.timeandtime.worldgen.guard.DataPin;
 import studio.timeandtime.worldgen.pregen.PeakScanner;
 import studio.timeandtime.worldgen.pregen.PregenAdvisor;
@@ -102,6 +105,13 @@ public final class TwgCommand {
                 .then(Commands.literal("pin").executes(TwgCommand::pin))
                 .then(Commands.literal("golden").executes(TwgCommand::golden))
                 .then(Commands.literal("peakcheck").executes(TwgCommand::peakcheck))
+                .then(Commands.literal("blend")
+                    .executes(ctx -> blend(ctx, 6))
+                    .then(Commands.argument("radius",
+                            com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 16))
+                        .executes(ctx -> blend(ctx,
+                            com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(
+                                ctx, "radius")))))
                 .then(Commands.literal("probe")
                     .then(Commands.argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
                         .then(Commands.argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
@@ -115,6 +125,43 @@ public final class TwgCommand {
                                 com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(
                                     ctx, "radius"))))))
         );
+    }
+
+    // ---------------------------------------------------------------- blend
+
+    /**
+     * {@code /twg blend [radiusChunks]} (default 6, max 16) — force-loads the
+     * chunks around the caller (world spawn from the console) and closes the
+     * air gap under every village building whose start lies in the sweep.
+     * The same pass already runs whenever a village chunk loads on its own,
+     * so this is the one-shot repair for an already-explored area.
+     */
+    private static int blend(CommandContext<CommandSourceStack> ctx, int radius) {
+        CommandSourceStack source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        ServerLevel level = server.overworld();
+        ServerPlayer player = source.getPlayer();
+        ChunkPos center = player != null ? player.chunkPosition() : new ChunkPos(0, 0);
+
+        int scanned = 0;
+        int withStarts = 0;
+        int placed = 0;
+        for (int cx = center.x() - radius; cx <= center.x() + radius; cx++) {
+            for (int cz = center.z() - radius; cz <= center.z() + radius; cz++) {
+                LevelChunk chunk = level.getChunk(cx, cz);
+                scanned++;
+                if (chunk.getAllStarts().isEmpty()) continue;
+                withStarts++;
+                placed += StructureBlender.blendStartChunk(level, chunk);
+            }
+        }
+        final int scannedFinal = scanned;
+        final int startsFinal = withStarts;
+        final int placedFinal = placed;
+        source.sendSuccess(() -> Component.literal(
+            "blend: " + scannedFinal + " chunk(s) scanned, " + startsFinal
+                + " with structure start(s), " + placedFinal + " dirt block(s) placed"), false);
+        return placed;
     }
 
     // ---------------------------------------------------------------- status
