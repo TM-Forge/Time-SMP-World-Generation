@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.minecraft.world.level.ChunkPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import studio.timeandtime.worldgen.blend.StructureBlender;
@@ -53,18 +54,14 @@ public class TwgMod implements ModInitializer {
 		// system, and the chunk may be gone again by the time the tick runs.
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, existing) -> {
 			if (chunk.getAllStarts().isEmpty()) return;
-			LOGGER.info("[blend] hook: chunk ({}, {}) has {} structure start(s), deferred run queued",
-				chunk.getPos().x(), chunk.getPos().z(), chunk.getAllStarts().size());
-			level.getServer().execute(() -> {
-				if (level.getChunkSource().getChunkNow(chunk.getPos().x(), chunk.getPos().z()) != chunk) {
-					LOGGER.warn("[blend] hook: chunk ({}, {}) unloaded before the deferred run",
-						chunk.getPos().x(), chunk.getPos().z());
-					return;
-				}
-				int placed = StructureBlender.blendStartChunk(level, chunk);
-				LOGGER.info("[blend] hook: chunk ({}, {}) placed={} block(s)",
-					chunk.getPos().x(), chunk.getPos().z(), placed);
-			});
+			ChunkPos pos = chunk.getPos();
+			LOGGER.info("[blend] hook: chunk ({}, {}) has {} structure start(s), waiting for full load",
+				pos.x(), pos.z(), chunk.getAllStarts().size());
+			// The event fires while the chunk system is still promoting the
+			// chunk, so getChunkNow can miss it for a tick or two; retry on the
+			// server thread instead of giving up (the first version did, which
+			// is why the hook never blended anything).
+			level.getServer().execute(() -> blendWhenReady(level, pos, 40));
 		});
 
 		// Stage 1: datapack registries are loaded, no level exists yet — a
@@ -98,6 +95,34 @@ public class TwgMod implements ModInitializer {
 
 		LOGGER.info("Time WorldGen initialized (world generation: Larion 4.3.0 port,"
 			+ " data pin + contract lock armed)");
+	}
+
+	/**
+	 * Blends a structure-start chunk once the chunk system has finished with
+	 * it. The chunk-load event fires while the chunk is still being promoted,
+	 * so {@code getChunkNow} can miss it; each retry is one server tick later,
+	 * up to {@code tries} times. A chunk that never becomes ready is left to
+	 * the next load event, which starts a fresh round of retries.
+	 */
+	private static void blendWhenReady(net.minecraft.server.level.ServerLevel level, ChunkPos pos, int tries) {
+		var now = level.getChunkSource().getChunkNow(pos.x(), pos.z());
+		if (now != null) {
+			if (now.getAllStarts().isEmpty()) {
+				LOGGER.warn("[blend] hook: chunk ({}, {}) is ready but has no structure starts",
+					pos.x(), pos.z());
+				return;
+			}
+			int placed = StructureBlender.blendStartChunk(level, now);
+			LOGGER.info("[blend] hook: chunk ({}, {}) placed={} block(s)",
+				pos.x(), pos.z(), placed);
+			return;
+		}
+		if (tries <= 0) {
+			LOGGER.warn("[blend] hook: chunk ({}, {}) never became ready, skipped until its next load",
+				pos.x(), pos.z());
+			return;
+		}
+		level.getServer().execute(() -> blendWhenReady(level, pos, tries - 1));
 	}
 
 	/**
