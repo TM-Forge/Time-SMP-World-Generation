@@ -1,5 +1,6 @@
 package studio.timeandtime.worldgen.blend;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,14 +91,20 @@ public final class StructureBlender {
 	 * through {@code level} as well — call this deferred from a chunk-load
 	 * event (or from a command), never from inside the load itself.
 	 *
+	 * <p>The three passes run over <em>all</em> pieces in strict order —
+	 * clean, then fill, then repair. Interleaving them per piece would let a
+	 * later piece's {@code clean} delete the dirt an earlier piece just
+	 * filled (a village path box usually starts lower than the house box
+	 * that overlaps it): the counters then reported 947/947 every run while
+	 * the net block change was zero and the hover gap reopened at the end
+	 * of each pass. With clean first, the fill is always the last word.
+	 *
 	 * @return the counts per counter plus the families that were seen
 	 */
 	public static Result blendStartChunk(ServerLevel level, ChunkAccess chunk) {
 		if (!level.dimension().equals(Level.OVERWORLD)) return Result.NONE;
-		int filled = 0;
-		int cleaned = 0;
-		int repaired = 0;
 		LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
+		List<BoundingBox> boxes = new ArrayList<>();
 		for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
 			if (!isRepairable(level, entry.getKey())) continue;
 			StructureStart start = entry.getValue();
@@ -107,13 +114,16 @@ public final class StructureBlender {
 					.getKey(entry.getKey());
 			String family = id == null ? "?" : id.getPath();
 			for (StructurePiece piece : start.getPieces()) {
-				BoundingBox box = piece.getBoundingBox();
-				filled += fillPiece(level, box);
-				cleaned += cleanPiece(level, box);
-				repaired += repairPiece(level, box);
+				boxes.add(piece.getBoundingBox());
 			}
 			families.merge(family, start.getPieces().size(), Integer::sum);
 		}
+		int filled = 0;
+		int cleaned = 0;
+		int repaired = 0;
+		for (BoundingBox box : boxes) cleaned += cleanPiece(level, box);
+		for (BoundingBox box : boxes) filled += fillPiece(level, box);
+		for (BoundingBox box : boxes) repaired += repairPiece(level, box);
 		return new Result(filled, cleaned, repaired, families);
 	}
 
