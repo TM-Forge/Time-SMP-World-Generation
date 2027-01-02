@@ -174,6 +174,8 @@ public final class TwgCommand {
         int repaired = 0;
         int rescued = 0;
         int kelp = 0;
+        int floaters = 0;
+        int ships = 0;
         LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
         for (int cx = center.x() - radius; cx <= center.x() + radius; cx++) {
             for (int cz = center.z() - radius; cz <= center.z() + radius; cz++) {
@@ -187,10 +189,13 @@ public final class TwgCommand {
                 repaired += result.repaired();
                 rescued += result.eldersRescued();
                 kelp += result.kelpSupported();
+                floaters += result.floatersSupported();
+                ships += result.shipsSettled();
                 result.structures().forEach((k, v) -> families.merge(k, v, Integer::sum));
             }
         }
-        reportBlend(source, scanned, withStarts, filled, cleaned, repaired, rescued, kelp, families);
+        reportBlend(source, scanned, withStarts, filled, cleaned, repaired, rescued, kelp,
+            floaters, ships, families);
         return filled + cleaned + repaired;
     }
 
@@ -222,6 +227,8 @@ public final class TwgCommand {
         int repaired = 0;
         int rescued = 0;
         int kelp = 0;
+        int floaters = 0;
+        int ships = 0;
         LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
         try {
             for (String line : Files.readAllLines(file)) {
@@ -247,6 +254,8 @@ public final class TwgCommand {
                 repaired += result.repaired();
                 rescued += result.eldersRescued();
                 kelp += result.kelpSupported();
+                floaters += result.floatersSupported();
+                ships += result.shipsSettled();
                 result.structures().forEach((k, v) -> families.merge(k, v, Integer::sum));
             }
         } catch (IOException e) {
@@ -254,19 +263,21 @@ public final class TwgCommand {
                 + " (" + e.getMessage() + ")"));
             return 0;
         }
-        reportBlend(source, scanned, withStarts, filled, cleaned, repaired, rescued, kelp, families);
+        reportBlend(source, scanned, withStarts, filled, cleaned, repaired, rescued, kelp,
+            floaters, ships, families);
         return filled + cleaned + repaired;
     }
 
     /** The one line both blend modes end with. */
     private static void reportBlend(CommandSourceStack source, int scanned, int withStarts,
             int filled, int cleaned, int repaired, int rescued, int kelp,
-            Map<String, Integer> families) {
+            int floaters, int ships, Map<String, Integer> families) {
         source.sendSuccess(() -> Component.literal(
             "blend: " + scanned + " chunk(s) scanned, " + withStarts
                 + " with structure start(s), " + filled + " block(s) filled, "
                 + cleaned + " block(s) cleaned, " + repaired + " block(s) re-supported, "
-                + rescued + " elder(s) rescued, " + kelp + " kelp stalk(s) re-landed"
+                + rescued + " elder(s) rescued, " + kelp + " kelp stalk(s) re-landed, "
+                + floaters + " floater(s) re-supported, " + ships + " shipwreck(s) settled"
                 + (families.isEmpty() ? "" : ", families " + families)), false);
     }
 

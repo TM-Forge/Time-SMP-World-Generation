@@ -110,6 +110,14 @@ public final class StructureBlender {
 	 * structure itself, so the deny-list still protects monuments and
 	 * ocean ruins from fill/clean/repair.
 	 *
+	 * <p>Two more passes cover the denied boxes only, where fill/clean/
+	 * repair never go: {@code supportFloaters} re-supports the gravel/sand
+	 * floaters the first cleanup sweep left in ocean and underground
+	 * boxes (same walk as {@code repair}), and {@code settleShipwreck}
+	 * sinks a floating shipwreck onto the seafloor it was placed above
+	 * (vanilla samples one heightmap point at the chunk centre; on this
+	 * terrain the floor under the hull ends up 3–6 blocks lower).
+	 *
 	 * @return the counts per counter plus the families that were seen
 	 */
 	public static Result blendStartChunk(ServerLevel level, ChunkAccess chunk) {
@@ -117,22 +125,26 @@ public final class StructureBlender {
 		LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
 		List<BoundingBox> boxes = new ArrayList<>();
 		List<BoundingBox> allBoxes = new ArrayList<>();
+		List<BoundingBox> deniedBoxes = new ArrayList<>();
+		List<BoundingBox> shipBoxes = new ArrayList<>();
 		for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
 			boolean repairable = isRepairable(level, entry.getKey());
 			StructureStart start = entry.getValue();
 			if (start == null || !start.isValid()) continue;
-			if (repairable) {
-				Identifier id = level.registryAccess()
-						.lookupOrThrow(Registries.STRUCTURE)
-						.getKey(entry.getKey());
-				String family = id == null ? "?" : id.getPath();
-				families.merge(family, start.getPieces().size(), Integer::sum);
-			}
+			Identifier id = level.registryAccess()
+					.lookupOrThrow(Registries.STRUCTURE)
+					.getKey(entry.getKey());
+			String family = id == null ? "?" : id.getPath();
+			if (repairable) families.merge(family, start.getPieces().size(), Integer::sum);
+			BoundingBox shipBox = null;
 			for (StructurePiece piece : start.getPieces()) {
 				BoundingBox box = piece.getBoundingBox();
 				allBoxes.add(box);
 				if (repairable) boxes.add(box);
+				else deniedBoxes.add(box);
+				if ("shipwreck".equals(family)) shipBox = union(shipBox, box);
 			}
+			if (shipBox != null) shipBoxes.add(shipBox);
 		}
 		int filled = 0;
 		int cleaned = 0;
@@ -144,7 +156,21 @@ public final class StructureBlender {
 		int kelpSupported = 0;
 		for (BoundingBox box : allBoxes) rescued += rescueElders(level, box);
 		for (BoundingBox box : allBoxes) kelpSupported += supportKelp(level, box);
-		return new Result(filled, cleaned, repaired, rescued, kelpSupported, families);
+		int floatersSupported = 0;
+		for (BoundingBox box : deniedBoxes) floatersSupported += supportFloaters(level, box);
+		int shipsSettled = 0;
+		for (BoundingBox box : shipBoxes) shipsSettled += settleShipwreck(level, box);
+		return new Result(filled, cleaned, repaired, rescued, kelpSupported,
+			floatersSupported, shipsSettled, families);
+	}
+
+	/** Union of two piece boxes ({@code a} may be null for the first piece). */
+	private static BoundingBox union(BoundingBox a, BoundingBox b) {
+		if (a == null) return b;
+		return new BoundingBox(
+			Math.min(a.minX(), b.minX()), Math.min(a.minY(), b.minY()),
+			Math.min(a.minZ(), b.minZ()), Math.max(a.maxX(), b.maxX()),
+			Math.max(a.maxY(), b.maxY()), Math.max(a.maxZ(), b.maxZ()));
 	}
 
 	// ---------------------------------------------------------------- fill
@@ -401,6 +427,168 @@ public final class StructureBlender {
 		return supported;
 	}
 
+	// -------------------------------------------------------- ocean passes
+
+	/**
+	 * Re-supports a gravel/sand/gravel floater inside a <em>denied</em>
+	 * box (ocean structure, mineshaft, …) — the floaters the first
+	 * cleanup sweep left there before the deny-list existed and that
+	 * {@code repair} can no longer reach. Same walk as
+	 * {@link #repairColumn}: through air/water/plain dirt, at most
+	 * {@link #MAX_FILL} down, dirt into the gap once real ground is hit.
+	 *
+	 * @return dirt blocks placed under floaters
+	 */
+	private static int supportFloaters(ServerLevel level, BoundingBox box) {
+		int supported = 0;
+		for (int x = box.minX(); x <= box.maxX(); x++) {
+			for (int z = box.minZ(); z <= box.maxZ(); z++) {
+				supported += repairColumn(level, x, z, box.minY(), box.maxY());
+			}
+		}
+		return supported;
+	}
+
+	/** Gaps below this are a normal dent in the seafloor, not a floating wreck. */
+	private static final int MIN_SETTLE = 3;
+	/** Never sink a wreck further than this, however deep the gap is. */
+	private static final int MAX_SETTLE = 8;
+
+	/**
+	 * Sinks a floating shipwreck onto the seafloor. Vanilla samples the
+	 * floor height at exactly one point (the start chunk's centre,
+	 * {@code getFirstOccupiedHeight} — the noise prediction, before caves
+	 * chew it); on this terrain the floor under the rest of the hull ends
+	 * up 3–6 blocks lower, so the wreck hangs over the dip.
+	 *
+	 * <p>Measure the deepest water/air gap under the hull; when it is at
+	 * least {@value #MIN_SETTLE}, read the whole wreck into memory (block
+	 * states plus every container's contents), clear the old cells to
+	 * water, write the same states {@code k} blocks lower
+	 * ({@code k = min(gap, MAX_SETTLE, seaLevel - top)} so the mast never
+	 * breaks the surface), then put the stashes back. Wrecks whose top
+	 * reaches above sea level (beached) are left alone. Idempotent: a
+	 * settled wreck measures gap 0 and is skipped next time.
+	 *
+	 * @return 1 when the wreck was sunk, 0 when it was left alone
+	 */
+	private static int settleShipwreck(ServerLevel level, BoundingBox box) {
+		if (box.maxY() > level.getSeaLevel()) return 0; // beached or mast above water
+
+		// 1) deepest gap under the hull, over every column of the box
+		int maxGap = 0;
+		for (int x = box.minX(); x <= box.maxX() && maxGap < 64; x++) {
+			for (int z = box.minZ(); z <= box.maxZ(); z++) {
+				int hullY = -1;
+				for (int y = box.maxY(); y >= box.minY(); y--) {
+					if (isHull(level.getBlockState(new BlockPos(x, y, z)))) {
+						hullY = y;
+						break;
+					}
+				}
+				if (hullY < 0) continue;
+				int gap = 0;
+				boolean grounded = false;
+				for (int d = 1; d <= 64; d++) {
+					BlockState s = level.getBlockState(new BlockPos(x, hullY - d, z));
+					if (s.isAir() || s.is(Blocks.WATER)) {
+						gap++;
+						continue;
+					}
+					grounded = s.isSolid() && s.getFluidState().isEmpty();
+					break;
+				}
+				if (grounded && gap > maxGap) maxGap = gap;
+			}
+		}
+		if (maxGap < MIN_SETTLE) return 0;
+		int k = Math.min(maxGap, MAX_SETTLE);
+		k = Math.min(k, level.getSeaLevel() - box.maxY());
+		if (k < 1) return 0;
+
+		// 2) read the wreck into memory: states + container contents
+		record HullCell(int x, int y, int z, BlockState state) { }
+		List<HullCell> cells = new ArrayList<>();
+		Map<BlockPos, List<net.minecraft.world.item.ItemStack>> stashes = new LinkedHashMap<>();
+		for (int x = box.minX(); x <= box.maxX(); x++) {
+			for (int z = box.minZ(); z <= box.maxZ(); z++) {
+				for (int y = box.minY(); y <= box.maxY(); y++) {
+					BlockPos pos = new BlockPos(x, y, z);
+					BlockState s = level.getBlockState(pos);
+					if (!isHull(s)) continue;
+					cells.add(new HullCell(x, y, z, s));
+					if (level.getBlockEntity(pos)
+							instanceof net.minecraft.world.Container container) {
+						List<net.minecraft.world.item.ItemStack> stash = new ArrayList<>();
+						for (int i = 0; i < container.getContainerSize(); i++) {
+							stash.add(container.getItem(i).copy());
+						}
+						stashes.put(pos, stash);
+					}
+				}
+			}
+		}
+		if (cells.isEmpty()) return 0;
+
+		// 3) clear the old hull, write it k lower, restore the stashes
+		for (HullCell c : cells) {
+			// UPDATE_CLIENTS (2) only — see fillColumn.
+			level.setBlock(new BlockPos(c.x(), c.y(), c.z()), WATER, 2, 512);
+		}
+		for (HullCell c : cells) {
+			level.setBlock(new BlockPos(c.x(), c.y() - k, c.z()), c.state(), 2, 512);
+		}
+		for (Map.Entry<BlockPos, List<net.minecraft.world.item.ItemStack>> e : stashes.entrySet()) {
+			BlockPos below = e.getKey().below(k);
+			if (level.getBlockEntity(below)
+					instanceof net.minecraft.world.Container container) {
+				List<net.minecraft.world.item.ItemStack> stash = e.getValue();
+				for (int i = 0; i < container.getContainerSize() && i < stash.size(); i++) {
+					container.setItem(i, stash.get(i));
+				}
+			}
+		}
+		return 1;
+	}
+
+	/** A shipwreck hull block — anything on the box that is not sea floor. */
+	private static boolean isHull(BlockState state) {
+		return !isSeaFloor(state);
+	}
+
+	/**
+	 * Sea floor / water / marine plants: the natural material a wreck can
+	 * sit in. Anything else inside a shipwreck box is hull and moves with
+	 * the wreck (wood, chests, barrels, crafting tables, …). Waterlogged
+	 * hull blocks are decided by their <em>block</em>, not their fluid.
+	 */
+	private static boolean isSeaFloor(BlockState s) {
+		if (s.is(Blocks.WATER) || s.is(Blocks.AIR) || s.is(Blocks.CAVE_AIR)) return true;
+		if (isKelp(s)) return true;
+		return s.is(Blocks.GRAVEL) || s.is(Blocks.SAND) || s.is(Blocks.RED_SAND)
+			|| s.is(Blocks.STONE) || s.is(Blocks.DIRT) || s.is(Blocks.COARSE_DIRT)
+			|| s.is(Blocks.ROOTED_DIRT) || s.is(Blocks.GRASS_BLOCK)
+			|| s.is(Blocks.DEEPSLATE) || s.is(Blocks.ANDESITE) || s.is(Blocks.DIORITE)
+			|| s.is(Blocks.GRANITE) || s.is(Blocks.CLAY) || s.is(Blocks.MUD)
+			|| s.is(Blocks.TUFF) || s.is(Blocks.CALCITE) || s.is(Blocks.BEDROCK)
+			|| s.is(Blocks.ICE) || s.is(Blocks.PACKED_ICE) || s.is(Blocks.BLUE_ICE)
+			|| s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.MOSS_BLOCK)
+			|| s.is(Blocks.SEA_PICKLE) || s.is(Blocks.CAVE_VINES)
+			|| s.is(Blocks.CAVE_VINES_PLANT)
+			|| s.is(Blocks.COAL_ORE) || s.is(Blocks.IRON_ORE) || s.is(Blocks.COPPER_ORE)
+			|| s.is(Blocks.GOLD_ORE) || s.is(Blocks.REDSTONE_ORE) || s.is(Blocks.LAPIS_ORE)
+			|| s.is(Blocks.DIAMOND_ORE) || s.is(Blocks.EMERALD_ORE)
+			|| s.is(Blocks.DEEPSLATE_COAL_ORE) || s.is(Blocks.DEEPSLATE_IRON_ORE)
+			|| s.is(Blocks.DEEPSLATE_COPPER_ORE) || s.is(Blocks.DEEPSLATE_GOLD_ORE)
+			|| s.is(Blocks.DEEPSLATE_REDSTONE_ORE) || s.is(Blocks.DEEPSLATE_LAPIS_ORE)
+			|| s.is(Blocks.DEEPSLATE_DIAMOND_ORE) || s.is(Blocks.DEEPSLATE_EMERALD_ORE)
+			|| s.is(Blocks.BRAIN_CORAL_BLOCK) || s.is(Blocks.BUBBLE_CORAL_BLOCK)
+			|| s.is(Blocks.FIRE_CORAL_BLOCK) || s.is(Blocks.HORN_CORAL_BLOCK)
+			|| s.is(Blocks.TUBE_CORAL_BLOCK) || s.is(Blocks.DEAD_BRAIN_CORAL_BLOCK)
+			|| s.is(Blocks.DEAD_BUBBLE_CORAL_BLOCK) || s.is(Blocks.DEAD_FIRE_CORAL_BLOCK)
+			|| s.is(Blocks.DEAD_HORN_CORAL_BLOCK) || s.is(Blocks.DEAD_TUBE_CORAL_BLOCK);
+	}
+
 	// -------------------------------------------------------------- tools
 
 	private static boolean isDirt(ServerLevel level, int x, int y, int z) {
@@ -422,7 +610,8 @@ public final class StructureBlender {
 	/** The blend counters plus the structure families that were seen. */
 	public record Result(int filled, int cleaned, int repaired,
 			int eldersRescued, int kelpSupported,
+			int floatersSupported, int shipsSettled,
 			Map<String, Integer> structures) {
-		static final Result NONE = new Result(0, 0, 0, 0, 0, Map.of());
+		static final Result NONE = new Result(0, 0, 0, 0, 0, 0, 0, Map.of());
 	}
 }
