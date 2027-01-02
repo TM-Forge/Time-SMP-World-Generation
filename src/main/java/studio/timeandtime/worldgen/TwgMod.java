@@ -54,9 +54,14 @@ public class TwgMod implements ModInitializer {
 		// system, and the chunk may be gone again by the time the tick runs.
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, existing) -> {
 			if (chunk.getAllStarts().isEmpty()) return;
+			int repairable = 0;
+			for (var entry : chunk.getAllStarts().entrySet()) {
+				if (StructureBlender.isRepairable(level, entry.getKey())) repairable++;
+			}
+			if (repairable == 0) return;
 			ChunkPos pos = chunk.getPos();
-			LOGGER.info("[blend] hook: chunk ({}, {}) has {} structure start(s), waiting for full load",
-				pos.x(), pos.z(), chunk.getAllStarts().size());
+			LOGGER.info("[blend] hook: chunk ({}, {}) has {} repairable structure start(s),"
+				+ " waiting for full load", pos.x(), pos.z(), repairable);
 			// The event fires while the chunk system is still promoting the
 			// chunk, so getChunkNow can miss it for a tick or two; retry on the
 			// server thread instead of giving up (the first version did, which
@@ -107,14 +112,19 @@ public class TwgMod implements ModInitializer {
 	private static void blendWhenReady(net.minecraft.server.level.ServerLevel level, ChunkPos pos, int tries) {
 		var now = level.getChunkSource().getChunkNow(pos.x(), pos.z());
 		if (now != null) {
-			if (now.getAllStarts().isEmpty()) {
-				LOGGER.warn("[blend] hook: chunk ({}, {}) is ready but has no structure starts",
-					pos.x(), pos.z());
+			int repairable = 0;
+			for (var entry : now.getAllStarts().entrySet()) {
+				if (StructureBlender.isRepairable(level, entry.getKey())) repairable++;
+			}
+			if (repairable == 0) {
+				LOGGER.warn("[blend] hook: chunk ({}, {}) is ready but has no repairable"
+					+ " structure starts", pos.x(), pos.z());
 				return;
 			}
-			int placed = StructureBlender.blendStartChunk(level, now);
-			LOGGER.info("[blend] hook: chunk ({}, {}) placed={} block(s)",
-				pos.x(), pos.z(), placed);
+			var result = StructureBlender.blendStartChunk(level, now);
+			LOGGER.info("[blend] hook: chunk ({}, {}) filled={} cleaned={} repaired={} {}",
+				pos.x(), pos.z(), result.filled(), result.cleaned(), result.repaired(),
+				result.structures());
 			return;
 		}
 		if (tries <= 0) {

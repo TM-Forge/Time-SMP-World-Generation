@@ -2,10 +2,13 @@ package studio.timeandtime.worldgen.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
@@ -106,12 +109,30 @@ public final class TwgCommand {
                 .then(Commands.literal("golden").executes(TwgCommand::golden))
                 .then(Commands.literal("peakcheck").executes(TwgCommand::peakcheck))
                 .then(Commands.literal("blend")
-                    .executes(ctx -> blend(ctx, 6))
+                    .executes(ctx -> blend(ctx, 6, null, null))
                     .then(Commands.argument("radius",
-                            com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 16))
+                            com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 32))
                         .executes(ctx -> blend(ctx,
                             com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(
-                                ctx, "radius")))))
+                                ctx, "radius"), null, null))
+                        .then(Commands.argument("x",
+                                com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                            .then(Commands.argument("z",
+                                    com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                                .executes(ctx -> blend(ctx,
+                                    com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(
+                                        ctx, "radius"),
+                                    com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(
+                                        ctx, "x"),
+                                    com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(
+                                        ctx, "z"))))))
+                    .then(Commands.literal("file")
+                        .executes(ctx -> blendFile(ctx, null))
+                        .then(Commands.argument("path",
+                                com.mojang.brigadier.arguments.StringArgumentType.string())
+                            .executes(ctx -> blendFile(ctx,
+                                com.mojang.brigadier.arguments.StringArgumentType.getString(
+                                    ctx, "path"))))))
                 .then(Commands.literal("probe")
                     .then(Commands.argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
                         .then(Commands.argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
@@ -130,38 +151,113 @@ public final class TwgCommand {
     // ---------------------------------------------------------------- blend
 
     /**
-     * {@code /twg blend [radiusChunks]} (default 6, max 16) — force-loads the
-     * chunks around the caller (world spawn from the console) and closes the
-     * air gap under every village building whose start lies in the sweep.
-     * The same pass already runs whenever a village chunk loads on its own,
-     * so this is the one-shot repair for an already-explored area.
+     * {@code /twg blend [radiusChunks] [x z]} (default 6, max 32) —
+     * force-loads the chunks in a square around the caller (world spawn
+     * from the console, or the block coordinates when given) and runs the
+     * fill/clean/repair pass over every repairable structure start in the
+     * sweep. The same pass already runs whenever a village chunk loads on
+     * its own, so this is the one-shot repair for an already-explored area.
      */
-    private static int blend(CommandContext<CommandSourceStack> ctx, int radius) {
+    private static int blend(CommandContext<CommandSourceStack> ctx, int radius,
+            Integer x, Integer z) {
         CommandSourceStack source = ctx.getSource();
         MinecraftServer server = source.getServer();
         ServerLevel level = server.overworld();
         ServerPlayer player = source.getPlayer();
-        ChunkPos center = player != null ? player.chunkPosition() : new ChunkPos(0, 0);
+        ChunkPos center = x != null && z != null ? new ChunkPos(x >> 4, z >> 4)
+            : player != null ? player.chunkPosition() : new ChunkPos(0, 0);
 
         int scanned = 0;
         int withStarts = 0;
-        int placed = 0;
+        int filled = 0;
+        int cleaned = 0;
+        int repaired = 0;
+        LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
         for (int cx = center.x() - radius; cx <= center.x() + radius; cx++) {
             for (int cz = center.z() - radius; cz <= center.z() + radius; cz++) {
                 LevelChunk chunk = level.getChunk(cx, cz);
                 scanned++;
                 if (chunk.getAllStarts().isEmpty()) continue;
                 withStarts++;
-                placed += StructureBlender.blendStartChunk(level, chunk);
+                StructureBlender.Result result = StructureBlender.blendStartChunk(level, chunk);
+                filled += result.filled();
+                cleaned += result.cleaned();
+                repaired += result.repaired();
+                result.structures().forEach((k, v) -> families.merge(k, v, Integer::sum));
             }
         }
-        final int scannedFinal = scanned;
-        final int startsFinal = withStarts;
-        final int placedFinal = placed;
+        reportBlend(source, scanned, withStarts, filled, cleaned, repaired, families);
+        return filled + cleaned + repaired;
+    }
+
+    /**
+     * {@code /twg blend file [path]} — the batch form of {@link #blend}:
+     * reads {@code chunkX chunkZ} pairs (one per line, {@code #} comments and
+     * blank lines skipped) from a file under the game directory and blends
+     * those chunks only. This is the safe sweep for a pregenerated world —
+     * a square sweep would load millions of chunks, a file sweep touches
+     * exactly the structure starts.
+     */
+    private static int blendFile(CommandContext<CommandSourceStack> ctx, String pathArg) {
+        CommandSourceStack source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        ServerLevel level = server.overworld();
+        Path gameDir = FabricLoader.getInstance().getGameDir().toAbsolutePath().normalize();
+        Path file = pathArg == null ? gameDir.resolve("blend-targets.txt")
+            : gameDir.resolve(pathArg);
+        if (!Files.isRegularFile(file)) {
+            source.sendFailure(Component.literal("blend file: not found: " + file
+                + " (one 'chunkX chunkZ' pair per line)"));
+            return 0;
+        }
+
+        int scanned = 0;
+        int withStarts = 0;
+        int filled = 0;
+        int cleaned = 0;
+        int repaired = 0;
+        LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+                String[] parts = trimmed.split("[,\\s]+");
+                if (parts.length < 2) continue;
+                int cx;
+                int cz;
+                try {
+                    cx = Integer.parseInt(parts[0]);
+                    cz = Integer.parseInt(parts[1]);
+                } catch (NumberFormatException bad) {
+                    continue;
+                }
+                LevelChunk chunk = level.getChunk(cx, cz);
+                scanned++;
+                if (chunk.getAllStarts().isEmpty()) continue;
+                withStarts++;
+                StructureBlender.Result result = StructureBlender.blendStartChunk(level, chunk);
+                filled += result.filled();
+                cleaned += result.cleaned();
+                repaired += result.repaired();
+                result.structures().forEach((k, v) -> families.merge(k, v, Integer::sum));
+            }
+        } catch (IOException e) {
+            source.sendFailure(Component.literal("blend file: cannot read " + file
+                + " (" + e.getMessage() + ")"));
+            return 0;
+        }
+        reportBlend(source, scanned, withStarts, filled, cleaned, repaired, families);
+        return filled + cleaned + repaired;
+    }
+
+    /** The one line both blend modes end with. */
+    private static void reportBlend(CommandSourceStack source, int scanned, int withStarts,
+            int filled, int cleaned, int repaired, Map<String, Integer> families) {
         source.sendSuccess(() -> Component.literal(
-            "blend: " + scannedFinal + " chunk(s) scanned, " + startsFinal
-                + " with structure start(s), " + placedFinal + " dirt block(s) placed"), false);
-        return placed;
+            "blend: " + scanned + " chunk(s) scanned, " + withStarts
+                + " with structure start(s), " + filled + " block(s) filled, "
+                + cleaned + " block(s) cleaned, " + repaired + " block(s) re-supported"
+                + (families.isEmpty() ? "" : ", families " + families)), false);
     }
 
     // ---------------------------------------------------------------- status

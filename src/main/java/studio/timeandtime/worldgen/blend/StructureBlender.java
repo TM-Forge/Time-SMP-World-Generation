@@ -1,10 +1,14 @@
 package studio.timeandtime.worldgen.blend;
 
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -20,74 +24,124 @@ import net.minecraft.world.level.levelgen.structure.StructureStart;
  * generating the chunk; on the Larion terrain (steep, domain-warped) that
  * estimate is frequently a block too high, so a house ends up hovering with
  * air underneath — the classic "หมู่บ้านลอย 1 บล็อก". This pass closes every
- * air gap directly beneath a solid block inside a village piece: the gap is
- * filled with dirt down to the first solid ground within {@link #MAX_FILL}
- * blocks.
+ * air gap directly beneath a solid block inside a piece: the gap is filled
+ * with dirt down to the first solid ground within {@link #MAX_FILL} blocks
+ * that lies below the piece box ({@code fill}), the stale dirt the earlier
+ * sweeps left wedged between stone inside a piece is removed again
+ * ({@code clean}), and every floating grass/sand/gravel top inside the box
+ * is re-supported from below ({@code repair}).
  *
- * <p>Only air is ever written. The building, the existing terrain and gaps
- * deeper than the limit (village bridges over ravines, paths over holes) are
- * untouched, water stops a column outright, and re-running the pass places
- * nothing — the routine is idempotent, which is what lets it run both from
- * the chunk-load hook and from {@code /twg blend}.
+ * <p>Structures that live in the ocean or underground are on a deny-list
+ * ({@link #isRepairable}): blending a monument or a mineshaft would only
+ * carve their walls. Only air, water and the dirt fill are ever written;
+ * a sensitive ceiling (grass, path, farmland, gravel, sand, snow) stops
+ * {@code clean} from eating the block a floater stands on, which is what
+ * made the first cleanup pass produce floating grass in the first place.
  */
 public final class StructureBlender {
 	/** Gaps deeper than this are left alone (bridges, ravine paths). */
 	public static final int MAX_FILL = 8;
 
 	private static final BlockState FILL = Blocks.DIRT.defaultBlockState();
+	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+
+	/** Exact ids that never blend (ocean loot / ocean portals). */
+	private static final Set<String> EXCLUDED_IDS = Set.of(
+		"shipwreck", "ruined_portal_ocean");
+
+	/** Families whose exact id or {@code id_} prefix never blend. */
+	private static final List<String> EXCLUDED_PREFIXES = List.of(
+		"ocean_ruin", "monument", "ocean_monument", "mineshaft", "stronghold",
+		"ancient_city", "trail_ruins", "trial_chambers", "buried_treasure");
 
 	private StructureBlender() {
 	}
 
-	/** True when the structure is one of the vanilla village families. */
-	public static boolean isVillage(ServerLevel level, Structure structure) {
+	/** True when the structure family may be blended (overworld + not denied). */
+	public static boolean isRepairable(ServerLevel level, Structure structure) {
+		if (!level.dimension().equals(Level.OVERWORLD)) return false;
 		Identifier id = level.registryAccess()
 				.lookupOrThrow(Registries.STRUCTURE)
 				.getKey(structure);
-		return id != null && id.getPath().contains("village");
+		if (id == null) return false;
+		String path = id.getPath();
+		if (EXCLUDED_IDS.contains(path)) return false;
+		for (String family : EXCLUDED_PREFIXES) {
+			if (path.equals(family) || path.startsWith(family + "_")) return false;
+		}
+		return true;
 	}
 
 	/**
-	 * Blends every village whose start lives in {@code chunk}. Pieces span
-	 * chunk borders, so columns outside the chunk are written through
-	 * {@code level} as well — call this deferred from a chunk-load event (or
-	 * from a command), never from inside the load itself.
-	 *
-	 * @return the number of dirt blocks placed
+	 * True for the blocks a floater stands on: {@code clean} must never delete
+	 * the dirt underneath them, and {@code repair} looks for exactly these
+	 * when re-supporting a floating top.
 	 */
-	public static int blendStartChunk(ServerLevel level, ChunkAccess chunk) {
-		int placed = 0;
-		for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
-			if (!isVillage(level, entry.getKey())) continue;
-			StructureStart start = entry.getValue();
-			if (start == null || !start.isValid()) continue;
-			for (StructurePiece piece : start.getPieces()) {
-				placed += blendPiece(level, piece.getBoundingBox());
-			}
-		}
-		return placed;
+	private static boolean isSensitive(BlockState state) {
+		return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT_PATH)
+			|| state.is(Blocks.FARMLAND) || state.is(Blocks.GRAVEL)
+			|| state.is(Blocks.SAND) || state.is(Blocks.RED_SAND)
+			|| state.is(Blocks.SNOW_BLOCK);
 	}
 
-	private static int blendPiece(ServerLevel level, BoundingBox box) {
-		int placed = 0;
+	/**
+	 * Blends every repairable structure whose start lives in {@code chunk}.
+	 * Pieces span chunk borders, so columns outside the chunk are written
+	 * through {@code level} as well — call this deferred from a chunk-load
+	 * event (or from a command), never from inside the load itself.
+	 *
+	 * @return the counts per counter plus the families that were seen
+	 */
+	public static Result blendStartChunk(ServerLevel level, ChunkAccess chunk) {
+		if (!level.dimension().equals(Level.OVERWORLD)) return Result.NONE;
+		int filled = 0;
+		int cleaned = 0;
+		int repaired = 0;
+		LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
+		for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
+			if (!isRepairable(level, entry.getKey())) continue;
+			StructureStart start = entry.getValue();
+			if (start == null || !start.isValid()) continue;
+			Identifier id = level.registryAccess()
+					.lookupOrThrow(Registries.STRUCTURE)
+					.getKey(entry.getKey());
+			String family = id == null ? "?" : id.getPath();
+			for (StructurePiece piece : start.getPieces()) {
+				BoundingBox box = piece.getBoundingBox();
+				filled += fillPiece(level, box);
+				cleaned += cleanPiece(level, box);
+				repaired += repairPiece(level, box);
+			}
+			families.merge(family, start.getPieces().size(), Integer::sum);
+		}
+		return new Result(filled, cleaned, repaired, families);
+	}
+
+	// ---------------------------------------------------------------- fill
+
+	private static int fillPiece(ServerLevel level, BoundingBox box) {
+		int filled = 0;
 		for (int x = box.minX(); x <= box.maxX(); x++) {
 			for (int z = box.minZ(); z <= box.maxZ(); z++) {
-				placed += fillColumn(level, x, z, box.minY(), box.maxY());
+				filled += fillColumn(level, x, z, box.minY(), box.maxY(), box.minY());
 			}
 		}
-		return placed;
+		return filled;
 	}
 
 	/**
 	 * One column: every solid block with air directly under it gets that air
-	 * closed down to solid ground, at most {@link #MAX_FILL} deep. Columns
-	 * that end in water, a plant or nothing solid within the limit are left
-	 * exactly as they are.
+	 * closed down to solid ground, at most {@link #MAX_FILL} deep — but only
+	 * when the ground lies below the piece box, so the fill never wedges dirt
+	 * inside the structure itself (that is {@code clean}'s job to refuse, and
+	 * a fill that touched the box floor would be deleted again by the next
+	 * piece that overlaps this column).
 	 *
 	 * @return dirt blocks placed in this column
 	 */
-	private static int fillColumn(ServerLevel level, int x, int z, int minY, int maxY) {
-		int placed = 0;
+	private static int fillColumn(ServerLevel level, int x, int z, int minY,
+			int maxY, int pieceMinY) {
+		int filled = 0;
 		for (int y = minY; y <= maxY; y++) {
 			BlockPos here = new BlockPos(x, y, z);
 			BlockState solid = level.getBlockState(here);
@@ -96,26 +150,149 @@ public final class StructureBlender {
 
 			// Walk down through pure air; stop at the first non-air block.
 			int depth = 0;
+			int groundY = y - 1;
 			boolean grounded = false;
-			while (depth < MAX_FILL) {
-				BlockState floor = level.getBlockState(new BlockPos(x, y - 1 - depth, z));
-				if (floor.isAir()) {
-					depth++;
-					continue;
-				}
+			for (depth = 0; depth < MAX_FILL; depth++) {
+				groundY = y - 1 - depth;
+				BlockState floor = level.getBlockState(new BlockPos(x, groundY, z));
+				if (floor.isAir()) continue;
 				grounded = floor.isSolid() && floor.getFluidState().isEmpty();
 				break;
 			}
-			if (!grounded) continue;
+			if (!grounded || groundY >= pieceMinY) continue;
 
 			for (int i = 0; i < depth; i++) {
 				// UPDATE_CLIENTS (2) only: dirt has no physics, and neighbour
 				// updates under a building are exactly what we do not want;
 				// 512 is the neighbour-update depth, unused with that flag.
 				level.setBlock(new BlockPos(x, y - 1 - i, z), FILL, 2, 512);
-				placed++;
+				filled++;
 			}
 		}
-		return placed;
+		return filled;
+	}
+
+	// --------------------------------------------------------------- clean
+
+	private static int cleanPiece(ServerLevel level, BoundingBox box) {
+		int cleaned = 0;
+		for (int x = box.minX(); x <= box.maxX(); x++) {
+			for (int z = box.minZ(); z <= box.maxZ(); z++) {
+				cleaned += cleanColumn(level, x, z, box.minY(), box.maxY(), box.minY());
+			}
+		}
+		return cleaned;
+	}
+
+	/**
+	 * Removes a run of plain dirt that sits entirely inside the piece box
+	 * ({@code low > pieceMinY}) wedged between a solid floor and a solid,
+	 * non-sensitive ceiling — the leftovers of an earlier fill pass that
+	 * dirtied the inside of a structure. A sensitive ceiling (grass, sand,
+	 * gravel…) stops the removal: that dirt is what a floater stands on.
+	 *
+	 * @return dirt blocks removed in this column
+	 */
+	private static int cleanColumn(ServerLevel level, int x, int z, int minY,
+			int maxY, int pieceMinY) {
+		int cleaned = 0;
+		int y = minY;
+		while (y <= maxY) {
+			if (!isDirt(level, x, y, z)) {
+				y++;
+				continue;
+			}
+			int low = y;
+			int high = y;
+			while (high + 1 <= maxY && isDirt(level, x, high + 1, z)) high++;
+			boolean sandwiched = low > pieceMinY
+				&& isSolidNonDirt(level, x, high + 1, z)
+				&& !isSensitive(level.getBlockState(new BlockPos(x, high + 1, z)))
+				&& isSolidNonDirt(level, x, low - 1, z);
+			if (sandwiched) {
+				for (int dy = low; dy <= high; dy++) {
+					// UPDATE_CLIENTS (2) only — see fillColumn.
+					level.setBlock(new BlockPos(x, dy, z), AIR, 2, 512);
+					cleaned++;
+				}
+			}
+			y = high + 1;
+		}
+		return cleaned;
+	}
+
+	// ------------------------------------------------------------- repair
+
+	private static int repairPiece(ServerLevel level, BoundingBox box) {
+		int repaired = 0;
+		for (int x = box.minX(); x <= box.maxX(); x++) {
+			for (int z = box.minZ(); z <= box.maxZ(); z++) {
+				repaired += repairColumn(level, x, z, box.minY(), box.maxY());
+			}
+		}
+		return repaired;
+	}
+
+	/**
+	 * Re-supports a floating sensitive top (grass, sand, gravel — the
+	 * floaters the first cleanup pass left behind): below a sensitive block,
+	 * walk down through air/water and plain dirt up to {@link #MAX_FILL};
+	 * when the walk reaches real ground, every air or water cell in the gap
+	 * becomes dirt. The dirt cells already in the column are left alone.
+	 *
+	 * @return dirt blocks placed in this column
+	 */
+	private static int repairColumn(ServerLevel level, int x, int z, int minY, int maxY) {
+		int repaired = 0;
+		for (int y = minY; y <= maxY; y++) {
+			if (!isSensitive(level.getBlockState(new BlockPos(x, y, z)))) continue;
+			int depth = 0;
+			int groundY = y - 1;
+			boolean grounded = false;
+			boolean gap = false;
+			while (depth < MAX_FILL) {
+				groundY = y - 1 - depth;
+				BlockState s = level.getBlockState(new BlockPos(x, groundY, z));
+				if (s.isAir() || s.is(Blocks.WATER)) {
+					gap = true;
+					depth++;
+					continue;
+				}
+				if (isDirt(level, x, groundY, z)) {
+					depth++;
+					continue;
+				}
+				grounded = s.isSolid() && s.getFluidState().isEmpty();
+				break;
+			}
+			if (!gap || !grounded) continue;
+			for (int i = 0; i < depth; i++) {
+				BlockPos here = new BlockPos(x, y - 1 - i, z);
+				BlockState s = level.getBlockState(here);
+				if (!s.isAir() && !s.is(Blocks.WATER)) continue;
+				// UPDATE_CLIENTS (2) only — see fillColumn.
+				level.setBlock(here, FILL, 2, 512);
+				repaired++;
+			}
+		}
+		return repaired;
+	}
+
+	// -------------------------------------------------------------- tools
+
+	private static boolean isDirt(ServerLevel level, int x, int y, int z) {
+		return level.getBlockState(new BlockPos(x, y, z)).is(Blocks.DIRT);
+	}
+
+	private static boolean isSolidNonDirt(ServerLevel level, int x, int y, int z) {
+		BlockState state = level.getBlockState(new BlockPos(x, y, z));
+		return state.isSolid() && state.getFluidState().isEmpty()
+			&& !state.is(Blocks.DIRT);
+	}
+
+	/** The three blend counters plus the structure families that were seen. */
+	public record Result(int filled, int cleaned, int repaired,
+			Map<String, Integer> structures) {
+		static final Result NONE = new Result(0, 0, 0, Map.of());
 	}
 }
