@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.phys.AABB;
 
 /**
  * "Structures that blend" — the ground work under village buildings.
@@ -45,6 +46,7 @@ public final class StructureBlender {
 
 	private static final BlockState FILL = Blocks.DIRT.defaultBlockState();
 	private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+	private static final BlockState WATER = Blocks.WATER.defaultBlockState();
 
 	/** Exact ids that never blend (ocean loot / ocean portals). */
 	private static final Set<String> EXCLUDED_IDS = Set.of(
@@ -91,13 +93,22 @@ public final class StructureBlender {
 	 * through {@code level} as well — call this deferred from a chunk-load
 	 * event (or from a command), never from inside the load itself.
 	 *
-	 * <p>The three passes run over <em>all</em> pieces in strict order —
-	 * clean, then fill, then repair. Interleaving them per piece would let a
-	 * later piece's {@code clean} delete the dirt an earlier piece just
-	 * filled (a village path box usually starts lower than the house box
-	 * that overlaps it): the counters then reported 947/947 every run while
-	 * the net block change was zero and the hover gap reopened at the end
-	 * of each pass. With clean first, the fill is always the last word.
+	 * <p>The three passes run over <em>all</em> repairable pieces in strict
+	 * order — clean, then fill, then repair. Interleaving them per piece
+	 * would let a later piece's {@code clean} delete the dirt an earlier
+	 * piece just filled (a village path box usually starts lower than the
+	 * house box that overlaps it): the counters then reported 947/947 every
+	 * run while the net block change was zero and the hover gap reopened
+	 * at the end of each pass. With clean first, the fill is always the
+	 * last word.
+	 *
+	 * <p>Two rescue passes run over <em>every</em> piece box, including the
+	 * denied ocean ones: {@code rescueElders} carves the water pocket an
+	 * elder guardian is wedged in (the manual escape fix, now automatic),
+	 * and {@code supportKelp} re-lands a kelp/seagrass stalk whose floor
+	 * was removed without a neighbour update. Neither touches the
+	 * structure itself, so the deny-list still protects monuments and
+	 * ocean ruins from fill/clean/repair.
 	 *
 	 * @return the counts per counter plus the families that were seen
 	 */
@@ -105,18 +116,23 @@ public final class StructureBlender {
 		if (!level.dimension().equals(Level.OVERWORLD)) return Result.NONE;
 		LinkedHashMap<String, Integer> families = new LinkedHashMap<>();
 		List<BoundingBox> boxes = new ArrayList<>();
+		List<BoundingBox> allBoxes = new ArrayList<>();
 		for (Map.Entry<Structure, StructureStart> entry : chunk.getAllStarts().entrySet()) {
-			if (!isRepairable(level, entry.getKey())) continue;
+			boolean repairable = isRepairable(level, entry.getKey());
 			StructureStart start = entry.getValue();
 			if (start == null || !start.isValid()) continue;
-			Identifier id = level.registryAccess()
-					.lookupOrThrow(Registries.STRUCTURE)
-					.getKey(entry.getKey());
-			String family = id == null ? "?" : id.getPath();
-			for (StructurePiece piece : start.getPieces()) {
-				boxes.add(piece.getBoundingBox());
+			if (repairable) {
+				Identifier id = level.registryAccess()
+						.lookupOrThrow(Registries.STRUCTURE)
+						.getKey(entry.getKey());
+				String family = id == null ? "?" : id.getPath();
+				families.merge(family, start.getPieces().size(), Integer::sum);
 			}
-			families.merge(family, start.getPieces().size(), Integer::sum);
+			for (StructurePiece piece : start.getPieces()) {
+				BoundingBox box = piece.getBoundingBox();
+				allBoxes.add(box);
+				if (repairable) boxes.add(box);
+			}
 		}
 		int filled = 0;
 		int cleaned = 0;
@@ -124,7 +140,11 @@ public final class StructureBlender {
 		for (BoundingBox box : boxes) cleaned += cleanPiece(level, box);
 		for (BoundingBox box : boxes) filled += fillPiece(level, box);
 		for (BoundingBox box : boxes) repaired += repairPiece(level, box);
-		return new Result(filled, cleaned, repaired, families);
+		int rescued = 0;
+		int kelpSupported = 0;
+		for (BoundingBox box : allBoxes) rescued += rescueElders(level, box);
+		for (BoundingBox box : allBoxes) kelpSupported += supportKelp(level, box);
+		return new Result(filled, cleaned, repaired, rescued, kelpSupported, families);
 	}
 
 	// ---------------------------------------------------------------- fill
@@ -288,10 +308,109 @@ public final class StructureBlender {
 		return repaired;
 	}
 
+	// -------------------------------------------------------- rescue passes
+
+	/**
+	 * Elder guardians that spawn wedged into the monument stone (the
+	 * classic "elder จม" — vanilla's surface estimate is off by a block on
+	 * this terrain). For every elder in the box, any solid cell inside its
+	 * 3×3×2 body box becomes water — the exact carve the manual escape
+	 * fix ran, so the fish can swim out on its own AI instead of
+	 * suffocating. Elders are only seen when their chunk is loaded, so
+	 * this is best-effort: a file/radius sweep covers every monument, the
+	 * chunk-load hook covers the ones it happens to load.
+	 *
+	 * @return elders that had at least one solid cell carved away
+	 */
+	private static int rescueElders(ServerLevel level, BoundingBox box) {
+		int rescued = 0;
+		AABB area = new AABB(box.minX(), box.minY(), box.minZ(),
+			box.maxX() + 1, box.maxY() + 1, box.maxZ() + 1);
+		for (var elder : level.getEntitiesOfClass(
+				net.minecraft.world.entity.monster.ElderGuardian.class, area, e -> true)) {
+			BlockPos feet = elder.blockPosition();
+			boolean stuck = false;
+			for (int dy = 0; dy <= 1 && !stuck; dy++) {
+				for (int dx = -1; dx <= 1 && !stuck; dx++) {
+					for (int dz = -1; dz <= 1 && !stuck; dz++) {
+						stuck = isSolidNonDirt(level,
+							feet.getX() + dx, feet.getY() + dy, feet.getZ() + dz);
+					}
+				}
+			}
+			if (!stuck) continue;
+			for (int dy = 0; dy <= 1; dy++) {
+				for (int dx = -1; dx <= 1; dx++) {
+					for (int dz = -1; dz <= 1; dz++) {
+						BlockPos cell = new BlockPos(
+							feet.getX() + dx, feet.getY() + dy, feet.getZ() + dz);
+						if (isSolidNonDirt(level, cell.getX(), cell.getY(), cell.getZ())) {
+							// UPDATE_CLIENTS (2) only — see fillColumn.
+							level.setBlock(cell, WATER, 2, 512);
+						}
+					}
+				}
+			}
+			rescued++;
+		}
+		return rescued;
+	}
+
+	/**
+	 * Re-lands a kelp/seagrass stalk whose floor vanished. The blend
+	 * writes with UPDATE_CLIENTS only (no neighbour updates — a building
+	 * must not shake), so a stalk whose support was removed keeps standing
+	 * in mid-water: this pass finds the break and fills it with dirt, the
+	 * same fix the manual kelp repair ran on disk. Only plain air or water
+	 * is replaced; a stalk that already reaches a floor is left alone.
+	 *
+	 * @return dirt blocks placed under stalks
+	 */
+	private static int supportKelp(ServerLevel level, BoundingBox box) {
+		int supported = 0;
+		for (int x = box.minX(); x <= box.maxX(); x++) {
+			for (int z = box.minZ(); z <= box.maxZ(); z++) {
+				for (int y = box.minY(); y <= box.maxY(); y++) {
+					if (!isKelp(level.getBlockState(new BlockPos(x, y, z)))) continue;
+					BlockState below = level.getBlockState(new BlockPos(x, y - 1, z));
+					boolean floating = below.isAir() || below.is(Blocks.WATER);
+					if (!floating) continue;
+					// Walk down through the gap; stop at the first real floor.
+					int depth = 0;
+					int groundY = y - 1;
+					boolean grounded = false;
+					for (depth = 0; depth < MAX_FILL; depth++) {
+						groundY = y - 1 - depth;
+						BlockState floor = level.getBlockState(new BlockPos(x, groundY, z));
+						if (floor.isAir() || floor.is(Blocks.WATER)) continue;
+						grounded = floor.isSolid() && floor.getFluidState().isEmpty();
+						break;
+					}
+					if (!grounded) continue;
+					for (int i = 0; i < depth; i++) {
+						BlockPos here = new BlockPos(x, y - 1 - i, z);
+						BlockState s = level.getBlockState(here);
+						if (!s.isAir() && !s.is(Blocks.WATER)) continue;
+						// UPDATE_CLIENTS (2) only — see fillColumn.
+						level.setBlock(here, FILL, 2, 512);
+						supported++;
+					}
+				}
+			}
+		}
+		return supported;
+	}
+
 	// -------------------------------------------------------------- tools
 
 	private static boolean isDirt(ServerLevel level, int x, int y, int z) {
 		return level.getBlockState(new BlockPos(x, y, z)).is(Blocks.DIRT);
+	}
+
+	/** Kelp and seagrass — the stalks that keep standing over a removed floor. */
+	private static boolean isKelp(BlockState state) {
+		return state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT)
+			|| state.is(Blocks.SEAGRASS) || state.is(Blocks.TALL_SEAGRASS);
 	}
 
 	private static boolean isSolidNonDirt(ServerLevel level, int x, int y, int z) {
@@ -300,9 +419,10 @@ public final class StructureBlender {
 			&& !state.is(Blocks.DIRT);
 	}
 
-	/** The three blend counters plus the structure families that were seen. */
+	/** The blend counters plus the structure families that were seen. */
 	public record Result(int filled, int cleaned, int repaired,
+			int eldersRescued, int kelpSupported,
 			Map<String, Integer> structures) {
-		static final Result NONE = new Result(0, 0, 0, Map.of());
+		static final Result NONE = new Result(0, 0, 0, 0, 0, Map.of());
 	}
 }

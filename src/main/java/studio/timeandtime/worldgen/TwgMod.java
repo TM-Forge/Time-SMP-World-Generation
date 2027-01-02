@@ -122,9 +122,10 @@ public class TwgMod implements ModInitializer {
 				return;
 			}
 			var result = StructureBlender.blendStartChunk(level, now);
-			LOGGER.info("[blend] hook: chunk ({}, {}) filled={} cleaned={} repaired={} {}",
+			LOGGER.info("[blend] hook: chunk ({}, {}) filled={} cleaned={} repaired={}"
+				+ " elders-rescued={} kelp-supported={} {}",
 				pos.x(), pos.z(), result.filled(), result.cleaned(), result.repaired(),
-				result.structures());
+				result.eldersRescued(), result.kelpSupported(), result.structures());
 			return;
 		}
 		if (tries <= 0) {
